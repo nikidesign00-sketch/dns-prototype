@@ -195,3 +195,6 @@ html { scrollbar-gutter: stable; }
 .quiz-dialog .modal-top .icon-btn { border-color: transparent; background: transparent; }
 .quiz-dialog .modal-foot .btn-primary { min-height: 44px; }
 @media (max-width: 500px) { .quiz-resolution { grid-template-columns: 1fr; } }
+.catalog-price-filter { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 8px 0 0; border: 0; border-top: 1px solid var(--dns-border-subtle); }
+.catalog-price-filter legend { font-weight: 700; padding-right: 8px; }
+.catalog-price-filter input { width: 100%; }

@@ -178,14 +178,19 @@ function renderCatalogFilters() {
   const brands = Array.from(new Set(PARTS[c.slot].map(item => extractBrand(item.name))));
   const canSize = c.slot === 'case' || c.slot === 'ram';
   return workDialog('Все фильтры', 'ok', `
-    <div class="catalog-filter-form">
+    <form class="catalog-filter-form" id="catalog-filter-form">
       <label>Совместимость<select class="input" id="all-filter-status">${options([
         ['all', 'Все модели'], ['no_conflict', 'Без конфликтов'], ['ok_only', 'Только совместимые'],
         ['issues_only', 'С замечаниями']
       ], c.onlyCompat ? 'ok_only' : c.statusFilter)}</select></label>
       <label>Бренд<select class="input" id="all-filter-brand">${options([['all', 'Все бренды'], ...brands.map(brand => [brand, brand])], c.brandFilter)}</select></label>
+      <fieldset class="catalog-price-filter">
+        <legend>Цена</legend>
+        <label>От, ₽<input class="input" id="all-filter-min" type="number" min="0" step="1" value="${c.minPrice ?? ''}"></label>
+        <label>До, ₽<input class="input" id="all-filter-max" type="number" min="0" step="1" value="${c.maxPrice ?? ''}"></label>
+      </fieldset>
       ${canSize ? `<label class="catalog-filter-check"><input id="all-filter-size" type="checkbox" ${c.compactOnly || c.lowRamOnly ? 'checked' : ''}> ${c.slot === 'case' ? 'Компактные корпуса до 380 мм' : 'Память до 40 мм'}</label>` : ''}
-    </div>
+    </form>
     <div class="modal-foot">
       <button class="btn" data-act="close_modal">Отмена</button>
       <button class="btn btn-primary" data-act="apply_all_filters">Показать товары</button>

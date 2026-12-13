@@ -3081,6 +3081,8 @@ function renderCatalog() {
     const q = state.catalog.search.trim().toLowerCase();
     baseItems = baseItems.filter(it => it.part.name.toLowerCase().includes(q) || it.part.specs.toLowerCase().includes(q));
   }
+  if (state.catalog.minPrice != null) baseItems = baseItems.filter(row => row.part.price >= state.catalog.minPrice);
+  if (state.catalog.maxPrice != null) baseItems = baseItems.filter(row => row.part.price <= state.catalog.maxPrice);
   if (state.catalog.brandFilter && state.catalog.brandFilter !== 'all') {
     baseItems = baseItems.filter(it => it.brand === state.catalog.brandFilter);
   }
@@ -3114,7 +3116,7 @@ function renderCatalog() {
   else if (state.catalog.sortBy === 'expensive') items.sort((a, b) => b.part.price - a.part.price);
   else if (state.catalog.sortBy === 'compact' && slot === 'case') items.sort((a, b) => a.part.lenMm - b.part.lenMm);
 
-  const hasActiveFilter = Boolean(state.catalog.spacious || state.catalog.similarTo) || !!(state.catalog.search.trim() || state.catalog.onlyCompat || state.catalog.statusFilter !== 'all' || state.catalog.brandFilter !== 'all' || state.catalog.compactOnly || state.catalog.lowRamOnly);
+  const hasActiveFilter = Boolean(state.catalog.spacious || state.catalog.similarTo || state.catalog.minPrice != null || state.catalog.maxPrice != null) || !!(state.catalog.search.trim() || state.catalog.onlyCompat || state.catalog.statusFilter !== 'all' || state.catalog.brandFilter !== 'all' || state.catalog.compactOnly || state.catalog.lowRamOnly);
 
   const itemsHtml = items.length === 0
     ? `<div class="card card-pad" style="display:flex; justify-content:space-between; align-items:center; gap:12px;"><span>Под выбранные фильтры ничего не нашлось.</span><button class="btn" data-act="reset_cat_filters">Сбросить фильтры</button></div>`
@@ -3177,6 +3179,8 @@ function renderCatalog() {
 
   const activeFilters = state.catalog.spacious ? 'С большим зазором' :
     state.catalog.similarTo ? 'Похожие корпуса' : state.catalog.onlyCompat ? 'Совместимые товары' : '';
+  const priceFilter = [state.catalog.minPrice == null ? '' : `от ${fmt(state.catalog.minPrice)}`,
+    state.catalog.maxPrice == null ? '' : `до ${fmt(state.catalog.maxPrice)}`].filter(Boolean).join(' ');
   return `
     <div class="scrim catalog-scrim" data-act="back_to_cfg">
     <section class="modal catalog-modal" role="dialog" aria-modal="true" aria-labelledby="catalog-title">
@@ -3245,7 +3249,11 @@ function renderCatalog() {
               ${slot === 'case' ? `<option value="compact" ${state.catalog.sortBy === 'compact' ? 'selected' : ''}>Сначала компактнее</option>` : ''}
             </select>
             </div>
-            ${activeFilters ? `<button class="dns-chip active" data-act="reset_cat_filters">${activeFilters} ×</button>` : ''}
+            ${activeFilters || priceFilter ? `<div class="catalog-filter-actions">
+              ${activeFilters ? `<span class="dns-chip active">${activeFilters}</span>` : ''}
+              ${priceFilter ? `<span class="dns-chip">${priceFilter}</span>` : ''}
+              <button class="btn-ghost-link" data-act="reset_cat_filters">Сбросить фильтры</button>
+            </div>` : ''}
             ${gpu ? `<p><strong>В вашей сборке:</strong> видеокарта ${gpu.lenMm} мм${ev.cpu ? `, ${esc(ev.cpu.socket)}` : ''}</p>` : ''}
           </div>
           ${itemsHtml}
@@ -3413,6 +3421,9 @@ function renderModal() {
   if (m.type === 'conflict') return renderConflictDialog(m);
   if (m.type === 'clearance') return renderClearanceDialog(m);
   if (m.type === 'catalog_filters') return renderCatalogFilters();
+  if (m.type === 'share') return workDialog('Ссылка на сборку', 'ok', `<label class="result-menu-label">Скопируйте ссылку
+    <input class="input" type="url" readonly value="${esc(m.url)}">
+    </label><div class="modal-foot"><button class="btn" data-act="close_modal">Закрыть</button></div>`);
   if (m.type === 'unknown_confirm') return workDialog('Нет данных для проверки', 'unknown', `
     <p>${esc(m.issue.title)}. Можно вернуться к выбору или сохранить деталь без проверки совместимости.</p>
     <div class="modal-foot">
@@ -3553,7 +3564,7 @@ function applyReplacement(entries, keep = false) {
 function showCompatibleCatalog(slot, options = {}) {
   Object.assign(state.catalog, {
     slot, search: '', onlyCompat: true, statusFilter: 'ok_only', brandFilter: 'all',
-    compactOnly: false, lowRamOnly: false, similarTo: null, spacious: false, ...options
+    compactOnly: false, lowRamOnly: false, similarTo: null, spacious: false, minPrice: null, maxPrice: null, ...options
   });
   state.drawer = null;
   state.modal = null;
@@ -3785,6 +3796,7 @@ document.addEventListener('click', (e) => {
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
     state.catalog.spacious = false; state.catalog.similarTo = null;
+    state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.catalog.compactOnly = false;
     state.catalog.lowRamOnly = false;
     state.screen = 'catalog';
@@ -3805,6 +3817,7 @@ document.addEventListener('click', (e) => {
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
     state.catalog.spacious = false; state.catalog.similarTo = null;
+    state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.screen = 'catalog';
     window.scrollTo(0, 0);
     render(); return;
@@ -3819,6 +3832,7 @@ document.addEventListener('click', (e) => {
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
     state.catalog.spacious = false; state.catalog.similarTo = null;
+    state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.screen = 'catalog';
     window.scrollTo(0, 0);
     render(); return;
@@ -3941,7 +3955,16 @@ document.addEventListener('click', (e) => {
     state.prevSnapshot = null; state.manualParts = {}; state.verifiedChecks = new Set(); state.pc3dSelected = null; state.loadedPresetName = null;
     render(); return;
   }
-  if (act === 'copy_link') { showToast('Ссылка на сборку скопирована (вход в аккаунт не нужен)'); return; }
+  if (act === 'copy_link') {
+    const url = new URL(location.href);
+    url.search = '';
+    url.hash = new URLSearchParams(Object.entries(state.build).filter(([, id]) => id)).toString();
+    (navigator.clipboard?.writeText(url.href) || Promise.reject()).then(() => showToast('Ссылка на сборку скопирована'), () => {
+      state.modal = { type: 'share', url: url.href };
+      render();
+    });
+    return;
+  }
   if (act === 'remove_part') {
     state.build[el.dataset.slot] = null;
     delete state.manualParts[el.dataset.slot];
@@ -3974,6 +3997,7 @@ document.addEventListener('click', (e) => {
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
     state.catalog.spacious = false; state.catalog.similarTo = null;
+    state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.catalog.lowRamOnly = false;
     state.catalog.compactOnly = (el.dataset.slot === 'case' && state.brief.caseSize === 'Компактный');
     state.screen = 'catalog';
@@ -3994,10 +4018,12 @@ document.addEventListener('click', (e) => {
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
     state.catalog.spacious = false; state.catalog.similarTo = null;
+    state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.catalog.compactOnly = false;
     state.catalog.lowRamOnly = false;
     state.catalog.sortBy = 'compat';
     state.catalog.spacious = false; state.catalog.similarTo = null;
+    state.catalog.minPrice = null; state.catalog.maxPrice = null;
     render(); return;
   }
   if (act === 'back_to_cfg') { state.screen = 'configurator'; window.scrollTo(0, 0); render(); return; }
@@ -4058,8 +4084,15 @@ document.addEventListener('click', (e) => {
     render(); return;
   }
   if (act === 'apply_all_filters') {
+    const form = document.getElementById('catalog-filter-form');
+    const min = document.getElementById('all-filter-min');
+    const max = document.getElementById('all-filter-max');
+    max.setCustomValidity(min.value && max.value && min.valueAsNumber > max.valueAsNumber ? 'Укажите цену не ниже нижней границы.' : '');
+    if (!form.reportValidity()) return;
     const status = document.getElementById('all-filter-status').value;
     const size = document.getElementById('all-filter-size')?.checked ?? false;
+    state.catalog.minPrice = min.value ? min.valueAsNumber : null;
+    state.catalog.maxPrice = max.value ? max.valueAsNumber : null;
     state.catalog.statusFilter = status;
     state.catalog.onlyCompat = status === 'ok_only';
     state.catalog.brandFilter = document.getElementById('all-filter-brand').value;
@@ -4109,6 +4142,12 @@ document.addEventListener('click', (e) => {
   if (act === 'open_club') { state.modal = { type: 'club' }; render(); return; }
   if (act === 'publish_club') { state.modal = null; render(); showToast('Демонстрация отправки вопроса'); return; }
   if (act === 'close_modal' || act === 'close_modal_scrim') { state.modal = null; render(); return; }
+});
+
+document.addEventListener('submit', (e) => {
+  if (e.target.id !== 'catalog-filter-form') return;
+  e.preventDefault();
+  document.querySelector('[data-act="apply_all_filters"]').click();
 });
 
 document.addEventListener('change', (e) => {
@@ -4178,6 +4217,7 @@ document.addEventListener('keydown', (e) => {
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
     state.catalog.spacious = false; state.catalog.similarTo = null;
+    state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.screen = 'catalog';
     window.scrollTo(0, 0);
     render();
@@ -4214,6 +4254,12 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+const sharedParts = new URLSearchParams(location.hash.slice(1));
+for (const { key } of ALL_SLOTS) {
+  const part = findPart(key, sharedParts.get(key));
+  if (part) state.build[key] = part.id;
+}
+if (Object.values(state.build).some(Boolean)) state.screen = 'configurator';
 render();
 </script>
 </body>
