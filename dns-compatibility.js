@@ -1,0 +1,193 @@
+function compatibilityTitle(level) {
+  return { conflict: 'Конфликт', unknown: 'Нет данных', check: 'Проверить', manual: 'Оставлена вручную', advice: 'Совет', ok: 'Совместимо' }[level];
+}
+
+function compatibleCases(build, requireGap = false) {
+  return PARTS.case.filter(part => part.id !== build.case).filter(part => {
+    const ev = evaluateBuild({ ...build, case: part.id }, {}, new Set());
+    return !ev.issues.some(issue => issue.slots.includes('case') &&
+      (['conflict', 'unknown'].includes(issue.level) || (requireGap && issue.level === 'check')));
+  });
+}
+
+function proposalRow(part, slot, description) {
+  return `<div class="work-dialog-row">
+    <span>${partImgHtml(slot, part, 52)}</span>
+    <div><strong>${esc(part.name.replace(/^Корпус /, ''))}</strong><small>${esc(description)}</small></div>
+    <b>${fmt(part.price)}</b>
+  </div>`;
+}
+
+function workDialog(title, level, content) {
+  const color = { check: 'amber', conflict: 'red', unknown: 'muted', advice: 'blue' }[level] || 'muted';
+  return `<div class="scrim" data-act="close_modal_scrim">
+    <section class="modal work-dialog" role="dialog" aria-modal="true" aria-labelledby="compat-modal-title">
+      <header class="work-dialog-head">
+        <h2 id="compat-modal-title"><span class="dot-6 dot-${color}"></span> ${esc(title)}</h2>
+        <button class="icon-btn" data-act="close_modal" aria-label="Закрыть">${uiSvg('close', 18)}</button>
+      </header>
+      <div class="work-dialog-body">${content}</div>
+    </section>
+  </div>`;
+}
+
+function renderCaseConflict(modal, part, issue) {
+  const board = findPart('mb', state.build.mb);
+  const cooler = findPart('cooler', state.build.cooler);
+  const cases = compatibleCases(state.build);
+  const samples = ['case_fv150_blk', 'case_rare_m6'].map(id => cases.find(item => item.id === id)).filter(Boolean);
+  return workDialog('Корпус не подходит к плате', 'conflict', `
+    <h3>Плата ${esc(board.form.replace('Standard-', ''))} не помещается в ${esc(part.name.replace(/^Корпус /, ''))}.</h3>
+    <p>Чтобы сохранить текущую плату, выберите корпус с поддержкой ${esc(board.form.replace('Standard-', ''))}.</p>
+    ${modal.issues.filter(item => item.id !== issue.id).map(item => `<p>${esc(item.title)}</p>`).join('')}
+    ${samples.length ? `
+      <div class="work-dialog-section"><strong>Например, подойдут</strong>
+        <button class="btn-ghost-link" data-act="find_similar_case" data-id="${part.id}">Показать похожие</button>
+      </div>
+      ${samples.map(item => {
+        const fit = window.measureCpuCooling(cooler, item);
+        return proposalRow(item, 'case', `ATX${Number.isFinite(fit?.gapMm) ? `, зазор над кулером ${fit.gapMm} мм` : ''}`);
+      }).join('')}` : ''}
+    <div class="modal-foot">
+      <button class="btn btn-primary" data-act="filter_compat_slot" data-slot="case">Показать совместимые</button>
+    </div>`);
+}
+
+function renderClearanceDialog(modal) {
+  const { issue } = modal;
+  const cooler = findPart('cooler', state.build.cooler);
+  const current = findPart('case', modal.caseId);
+  const list = compatibleCases({ ...state.build, case: current.id }, true);
+  const recommended = list.find(part => part.id === 'case_fv150_blk') || list[0];
+  const fit = window.measureCpuCooling(cooler, recommended);
+  const currentPrice = findPart('case', state.build.case)?.price || 0;
+  const fraction = Math.min(100, issue.partMm / issue.limitMm * 100);
+  return workDialog(`Зазор над кулером: ${issue.gapMm} мм`, 'check', `
+    <h3>${esc(current.name.replace(/^Корпус /, ''))} + ${esc(cooler.name.replace(/^Кулер для процессора /, 'кулер '))}</h3>
+    <div class="clearance-data">
+      <div>Высота кулера<strong>${issue.partMm} мм</strong></div>
+      <div>Лимит корпуса<strong>${issue.limitMm} мм</strong></div>
+    </div>
+    <div class="clearance-track" aria-hidden="true"><span style="width:${fraction}%"></span></div>
+    <p>Если концы трубок кулера упрутся в боковое стекло, оно может не закрыться или дребезжать при работе вентилятора.</p>
+    <div class="work-dialog-section"><strong>Если нужен больший зазор</strong>
+      ${recommended ? '<button class="btn-ghost-link" data-act="find_spacious_case">Показать похожие</button>' : ''}
+    </div>
+    ${recommended ? proposalRow(recommended, 'case',
+      `До ${fit.limitMm} мм, зазор ${fit.gapMm} мм, ${fmtSigned(recommended.price - currentPrice)} к сборке`) :
+      '<p>В тестовом каталоге нет подходящей замены с известными размерами.</p>'}
+    <div class="modal-foot">
+      <button class="btn" data-act="close_modal">Оставить текущий корпус</button>
+      ${recommended ? `<button class="btn btn-primary" data-act="select_part" data-slot="case" data-id="${recommended.id}">Заменить на ${recommended.id === 'case_fv150_blk' ? 'Cougar FV150' : 'этот корпус'}</button>`
+        : '<button class="btn btn-primary" data-act="filter_compat_slot" data-slot="case">Открыть каталог</button>'}
+    </div>`);
+}
+
+function renderConflictDialog(modal) {
+  const slot = modal.slot;
+  const part = findPart(slot, modal.partId || state.build[slot]);
+  if (!part) return '';
+  const trial = { ...state.build, [slot]: part.id };
+  const relevant = evaluateBuild(trial, {}, new Set()).issues.filter(issue => issue.level === 'conflict' && issue.slots.includes(slot));
+  const issue = relevant[0];
+  if (!issue) return '';
+  if (slot === 'case' && issue.id === 'mb_case_form') return renderCaseConflict({ ...modal, issues: relevant }, part, issue);
+
+  const otherSlot = issue.slots.find(key => key !== slot);
+  const otherLabel = ALL_SLOTS.find(item => item.key === otherSlot)?.label;
+  const currentPrice = evaluateBuild(state.build).partsTotal;
+  const allConflicts = evaluateBuild(trial, {}, new Set()).issues.filter(item => item.level === 'conflict');
+  const pair = (PARTS[otherSlot] || []).map(candidate => ({
+    candidate,
+    evaluated: evaluateBuild({ ...trial, [otherSlot]: candidate.id }, {}, new Set())
+  })).find(({ evaluated }) => allConflicts.length > 0 &&
+    !evaluated.issues.some(item => item.level === 'conflict' || item.level === 'unknown'));
+  return workDialog('Конфликт комплектующих', 'conflict', `
+    <h3>${esc(issue.title)}</h3>
+    ${relevant.slice(1).map(item => `<p>${esc(item.title)}</p>`).join('')}
+    ${pair ? `
+      <div class="work-dialog-section"><strong>Совместимая пара</strong></div>
+      ${proposalRow(pair.candidate, otherSlot, `Устраняет конфликт. Изменение стоимости сборки: ${fmtSigned(pair.evaluated.partsTotal - currentPrice)}.`)}
+      <div class="modal-foot">
+        <button class="btn" data-act="filter_compat_slot" data-slot="${slot}">Другие варианты</button>
+        <button class="btn btn-primary" data-act="apply_universal_fix" data-s1="${slot}" data-id1="${part.id}" data-s2="${otherSlot}" data-id2="${pair.candidate.id}">Заменить две детали</button>
+      </div>` : `
+      <p>${otherLabel ? `${esc(otherLabel)} и выбранная деталь требуют другой пары.` : 'Проверьте характеристики деталей.'}</p>
+      <div class="modal-foot"><button class="btn btn-primary" data-act="filter_compat_slot" data-slot="${slot}">Показать совместимые</button></div>`}
+  `);
+}
+
+function renderStatusDrawer(d) {
+  const level = d.type;
+  const issue = d.issue;
+  const part = findPart(d.slot, d.partId || state.build[d.slot]);
+  const slot = ALL_SLOTS.find(item => item.key === d.slot);
+  const title = issue?.title || (level === 'ok' ? 'Деталь совместима по проверенным параметрам' : 'Деталь оставлена вручную');
+  const adviceType = issue?.adviceType || d.adviceType;
+  const paragraphs = {
+    advice: {
+      fans: 'Дополнительные вентиляторы улучшают продув корпуса. Температура и шум зависят от того, как установлены вентиляторы.',
+      psu: 'Сверьте требования видеокарты к питанию и разъёмам перед обновлением сборки.',
+      m2: 'Обычно используют один радиатор. Сверьте инструкцию платы и накопителя перед установкой.'
+    }[adviceType],
+    unknown: d.slot === 'ram' ? 'В карточке нет высоты модулей. Сверьте размеры на сайте производителя и допустимую высоту под кулером.' :
+      'В карточке товара отсутствует характеристика для этой проверки. Сверьте руководство производителя.',
+    check: 'Сверьте размеры и место установки с руководством корпуса.',
+    ok: 'Для выбранной детали проверены доступные характеристики. Подробнее о конкретной паре можно узнать в списке комплектующих.',
+    manual: 'Вы сохранили деталь без проверки. Чтобы подтвердить совместимость, сверьте размеры по спецификации или выберите другую модель.'
+  }[level];
+  const statuses = d.issues || [];
+  const fans = adviceType === 'fans' && state.build.case && !state.build.fans;
+  const fan = fans ? PARTS.fans.find(item => item.fanMm === 120 || item.specs.includes('120 мм')) : null;
+  let primary = '';
+  if (fan) {
+    primary = `<button class="btn btn-primary" data-act="select_part" data-slot="fans" data-id="${fan.id}">Добавить вентилятор за ${fmt(fan.price)}</button>`;
+  } else if (issue?.checkType === 'tight_cooler') {
+    primary = `<button class="btn btn-primary" data-act="open_clearance" data-id="${d.slot === 'case' ? part.id : state.build.case}">Посмотреть зазор</button>`;
+  } else if (['unknown', 'manual', 'check'].includes(level)) {
+    primary = `<button class="btn btn-primary" data-act="filter_compat_slot" data-slot="${d.slot}">Показать совместимые</button>`;
+  }
+  return `<div class="drawer-scrim" data-act="close_drawer_scrim">
+    <section class="drawer" data-status-panel role="dialog" aria-modal="true" aria-labelledby="status-drawer-title">
+      <header class="drawer-hdr">
+        <div><div class="drawer-status-label">${compatibilityTitle(level)}</div>
+          <h2 id="status-drawer-title">${esc(title)}</h2>
+        </div>
+        <button class="icon-btn" data-act="close_drawer" aria-label="Закрыть">${uiSvg('close', 18)}</button>
+      </header>
+      <div class="drawer-body" data-study-scroll>
+        ${part ? `<div class="scheme-box"><strong>${esc(slot.label)}</strong><p>${esc(part.name)}</p></div>` : ''}
+        ${paragraphs ? `<p>${paragraphs}</p>` : ''}
+        ${Number.isFinite(issue?.gapMm) ? `
+          <div class="scheme-box"><h3>Размеры</h3><div>Деталь: ${issue.partMm} мм</div><div>Лимит: ${issue.limitMm} мм</div><div>Зазор: ${issue.gapMm} мм</div></div>` : ''}
+        ${statuses.length ? `<div class="scheme-box"><h3>Ещё в этой строке</h3>${statuses.map(item => `<p>${esc(item.title)}</p>`).join('')}</div>` : ''}
+        ${fan ? proposalRow(fan, 'fans', `Добавит вентилятор 120 мм. К сборке +${fmt(fan.price)}.`) : ''}
+      </div>
+      ${primary ? `<footer class="drawer-foot">
+        ${level === 'unknown' && d.from === 'catalog' ? `<button class="btn" data-act="keep_without_check" data-slot="${d.slot}" data-id="${part.id}">Заменить без проверки</button>` : ''}
+        ${primary}
+      </footer>` : ''}
+    </section>
+  </div>`;
+}
+
+function renderCatalogFilters() {
+  const c = state.catalog;
+  const options = (values, active) => values.map(([key, name]) =>
+    `<option value="${esc(key)}" ${key === active ? 'selected' : ''}>${esc(name)}</option>`).join('');
+  const brands = Array.from(new Set(PARTS[c.slot].map(item => extractBrand(item.name))));
+  const canSize = c.slot === 'case' || c.slot === 'ram';
+  return workDialog('Все фильтры', 'ok', `
+    <div class="catalog-filter-form">
+      <label>Совместимость<select class="input" id="all-filter-status">${options([
+        ['all', 'Все модели'], ['no_conflict', 'Без конфликтов'], ['ok_only', 'Только совместимые'],
+        ['issues_only', 'С замечаниями']
+      ], c.onlyCompat ? 'ok_only' : c.statusFilter)}</select></label>
+      <label>Бренд<select class="input" id="all-filter-brand">${options([['all', 'Все бренды'], ...brands.map(brand => [brand, brand])], c.brandFilter)}</select></label>
+      ${canSize ? `<label class="catalog-filter-check"><input id="all-filter-size" type="checkbox" ${c.compactOnly || c.lowRamOnly ? 'checked' : ''}> ${c.slot === 'case' ? 'Компактные корпуса до 380 мм' : 'Память до 40 мм'}</label>` : ''}
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-act="close_modal">Отмена</button>
+      <button class="btn btn-primary" data-act="apply_all_filters">Показать товары</button>
+    </div>`);
+}

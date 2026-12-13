@@ -1,0 +1,4220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<title>DNS — интернет-магазин цифровой и бытовой техники (прототип Конфигуратора ПК)</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:,">
+<link href="./home-assets/fonts/pt-sans.css" rel="stylesheet">
+<style>
+  :root {
+    --dns-orange-400: #FFA218;
+    --dns-orange-500: #FC8507;
+    --dns-orange-600: #E57300;
+    --dns-orange-50: #FFF4E5;
+    --dns-brand-grad: linear-gradient(180deg, #FFA218 0%, #FC8507 100%);
+    --dns-brand-grad-hover: linear-gradient(180deg, #FFAC2E 0%, #FF8C1A 100%);
+
+    --dns-bg-page: #F6F6F6;
+    --dns-bg-surface: #FFFFFF;
+    --dns-bg-subtle: #F7F7F7;
+    --dns-bg-control: #F2F2F2;
+
+    --dns-border-subtle: #EEEEEE;
+    --dns-border-control: #E5E5E5;
+    --dns-border-default: #D9D9D9;
+    --dns-border-strong: #BDBDBD;
+
+    --dns-text-primary: #333333;
+    --dns-text-secondary: #6E6E6E;
+    --dns-text-muted: #8C8C8C;
+    --dns-text-inverse: #FFFFFF;
+
+    --dns-link: #0D61AF;
+    --dns-link-soft: #EBF4FC;
+    --dns-green: #3BB54A;
+    --dns-progress: #4ED576;
+    --dns-green-soft: #EAF8EC;
+    --dns-amber: #F59E0B;
+    --dns-amber-text: #D97706;
+    --dns-amber-soft: #FEF6E6;
+    --dns-red: #D93025;
+    --dns-red-soft: #FDECEC;
+
+    --dns-shadow-card: 0 1px 4px rgba(0, 0, 0, 0.06);
+    --dns-shadow-modal: 0 12px 36px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.06);
+    --dns-shadow-tab: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PT Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--dns-bg-page);
+    color: var(--dns-text-primary);
+    font-size: 14px;
+    line-height: 1.43;
+    -webkit-font-smoothing: antialiased;
+  }
+  body.screen-home { background: #FFFFFF; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: none; }
+
+  /* Prototype switcher strip */
+  .proto-bar {
+    background: #1F242D;
+    color: #E5E7EB;
+    font-size: 12px;
+    padding: 7px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 80;
+  }
+  .proto-bar-left { display: flex; align-items: center; gap: 10px; font-weight: 700; color: #FFFFFF; }
+  .proto-tag {
+    background: rgba(252, 133, 7, 0.18);
+    color: #FFA218;
+    border: 1px solid rgba(252, 133, 7, 0.45);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .proto-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .proto-btn {
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: #2C3340;
+    border: 1px solid #404959;
+    color: #E5E7EB;
+    font-size: 12px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
+  .proto-btn:hover { background: #3A4354; }
+  .proto-btn.active { background: var(--dns-orange-500); border-color: var(--dns-orange-500); color: #FFFFFF; font-weight: 700; }
+  .proto-btn.diff-active { background: #16A34A; border-color: #16A34A; color: #FFFFFF; font-weight: 700; }
+  .proto-diff-pill {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: rgba(22, 163, 74, 0.18);
+    border: 1px solid #22C55E;
+    color: #86EFAC;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  body.diff-mode .proto-diff-pill { display: inline-flex; }
+
+  /* Live DNS Global Header (1440px, 2 rows) */
+  .dns-header {
+    background: var(--dns-bg-surface);
+    border-bottom: 1px solid var(--dns-border-subtle);
+  }
+  .dns-header-inner {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 10px 64px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .dns-header-inner.home-mode {
+    padding: 10px 22px 14px;
+  }
+  .dns-header-inner.home-mode .dns-brand-pill {
+    width: 283px;
+  }
+  .dns-util-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 13px;
+    color: var(--dns-text-secondary);
+    min-height: 28px;
+  }
+  .dns-util-left { display: flex; align-items: center; gap: 16px; color: var(--dns-text-primary); }
+  .dns-util-nav { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .dns-util-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .dns-orange-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--dns-orange-500); display: inline-block; }
+
+  .dns-main-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: 60px;
+    position: relative;
+  }
+  .dns-brand-pill {
+    width: 266px;
+    height: 60px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: var(--dns-brand-grad);
+    padding: 0 10px 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .dns-wordmark {
+    color: #FFFFFF;
+    font-size: 29px;
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: -0.5px;
+    line-height: 1;
+    transition: opacity 120ms ease;
+  }
+  .dns-wordmark:hover { opacity: 0.9; }
+  .dns-catalog-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    right: 0;
+    background: var(--dns-bg-surface);
+    border: 1px solid var(--dns-border-subtle);
+    border-radius: 16px;
+    box-shadow: var(--dns-shadow-modal);
+    z-index: 85;
+    display: grid;
+    grid-template-columns: 268px minmax(0, 1fr);
+    overflow: hidden;
+    animation: modalPop 160ms ease-out;
+  }
+  .dns-catdrop-left {
+    background: var(--dns-bg-surface);
+    padding: 12px 10px;
+    border-right: 1px solid var(--dns-border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    max-height: 540px;
+    overflow-y: auto;
+  }
+  .dns-catdrop-item {
+    width: 100%;
+    text-align: left;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--dns-text-primary);
+  }
+  .dns-catdrop-item:hover, .dns-catdrop-item.active-cat {
+    background: var(--dns-orange-50);
+    color: var(--dns-orange-600);
+    font-weight: 700;
+  }
+  .dns-catdrop-right {
+    padding: 20px 26px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    background: var(--dns-bg-surface);
+    max-height: 540px;
+    overflow-y: auto;
+  }
+  .catdrop-sec-title { font-size: 15px; font-weight: 700; color: var(--dns-text-primary); margin-bottom: 10px; }
+  .catdrop-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 24px; }
+  .catdrop-link {
+    text-align: left;
+    font-size: 13px;
+    color: var(--dns-text-primary);
+    padding: 3px 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .catdrop-link:hover { color: var(--dns-orange-600); }
+  .catdrop-cnt { color: var(--dns-text-muted); font-size: 12px; }
+  .dns-catalog-btn {
+    width: 116px;
+    height: 42px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .dns-catalog-btn:hover { background: rgba(255, 255, 255, 0.30); }
+
+  .dns-global-search {
+    flex: 1;
+    height: 60px;
+    background: var(--dns-bg-subtle);
+    border-radius: 12px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: relative;
+    border: 1px solid transparent;
+    transition: border-color 140ms ease, background 140ms ease;
+  }
+  .dns-global-search:focus-within { background: #FFFFFF; border-color: var(--dns-orange-500); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); }
+  .global-search-drop {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    background: #FFFFFF;
+    border: 1px solid var(--dns-border-control);
+    border-radius: 14px;
+    box-shadow: var(--dns-shadow-modal);
+    z-index: 95;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 440px;
+    overflow-y: auto;
+  }
+  .gs-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    text-align: left;
+    width: 100%;
+    transition: background 120ms ease;
+  }
+  .gs-item:hover { background: var(--dns-bg-subtle); }
+  .gs-thumb {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px solid var(--dns-border-subtle);
+    background: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .gs-thumb img { max-width: 34px; max-height: 34px; object-fit: contain; }
+  .gs-foot {
+    margin-top: 4px;
+    padding-top: 6px;
+    border-top: 1px solid var(--dns-border-subtle);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .flt-brand-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .flt-brand-chip {
+    padding: 4px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--dns-border-control);
+    background: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--dns-text-secondary);
+  }
+  .flt-brand-chip:hover { border-color: var(--dns-orange-400); color: var(--dns-text-primary); }
+  .flt-brand-chip.active { background: var(--dns-orange-50); border-color: var(--dns-orange-500); color: var(--dns-orange-600); }
+  .dns-global-search input {
+    border: none;
+    background: transparent;
+    width: 100%;
+    outline: none;
+    font-size: 14px;
+    color: var(--dns-text-primary);
+  }
+  .dns-global-search input::placeholder { color: var(--dns-text-muted); }
+  .dns-search-tools { display: flex; align-items: center; gap: 12px; flex-shrink: 0; color: var(--dns-text-muted); }
+  .dns-vdiv { width: 1px; height: 22px; background: var(--dns-border-default); }
+
+  .dns-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex-shrink: 0;
+  }
+  .dns-hdr-act {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 12px;
+    color: var(--dns-text-primary);
+    position: relative;
+    white-space: nowrap;
+  }
+  .dns-hdr-act:hover { color: var(--dns-orange-600); }
+  .dns-cart-badge {
+    position: absolute;
+    top: -4px;
+    right: 2px;
+    background: var(--dns-orange-500);
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 0 5px;
+    line-height: 15px;
+    border-radius: 999px;
+  }
+
+  /* Main Container (1312px inner) */
+  .wrap {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 26px 64px 64px;
+  }
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .section-title-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 28px; line-height: 34px; font-weight: 700; color: var(--dns-text-primary); }
+  h2 { font-size: 16px; line-height: 22px; font-weight: 700; color: var(--dns-text-primary); }
+  .tag-chip {
+    background: var(--dns-bg-surface);
+    border: 1px solid var(--dns-border-default);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    color: var(--dns-text-secondary);
+    font-weight: 700;
+  }
+
+  /* Buttons (UI Kit DNS) */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 400;
+    border: 1px solid var(--dns-border-default);
+    background: var(--dns-bg-surface);
+    color: var(--dns-text-primary);
+    transition: background 0.12s, border-color 0.12s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--dns-bg-subtle); }
+  .btn-m { height: 40px; padding: 0 18px; font-size: 14px; font-weight: 700; }
+  .btn-l { height: 48px; padding: 0 22px; font-size: 15px; font-weight: 700; width: 100%; }
+  .btn-primary {
+    background: var(--dns-brand-grad);
+    border-color: transparent;
+    color: #FFFFFF;
+    font-weight: 700;
+  }
+  .btn-primary:hover { background: var(--dns-brand-grad-hover); }
+  .btn-soft {
+    background: var(--dns-bg-subtle);
+    border-color: transparent;
+    color: var(--dns-text-primary);
+    font-weight: 700;
+  }
+  .btn-soft:hover { background: var(--dns-bg-control); }
+  .btn-danger {
+    background: var(--dns-red-soft);
+    border-color: var(--dns-red);
+    color: var(--dns-red);
+    font-weight: 700;
+  }
+  .btn-danger:hover { background: #FADCDC; }
+  .btn-disabled {
+    background: var(--dns-bg-control);
+    border-color: transparent;
+    color: var(--dns-text-muted);
+    cursor: not-allowed;
+    font-weight: 700;
+  }
+  .btn-ghost-link {
+    background: transparent;
+    border: none;
+    color: var(--dns-link);
+    font-size: 13px;
+    padding: 4px 6px;
+    height: auto;
+  }
+  .btn-ghost-link:hover { text-decoration: underline; }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--dns-bg-surface);
+    border: 1px solid var(--dns-border-control);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--dns-text-secondary);
+    flex-shrink: 0;
+  }
+  .icon-btn:hover { background: var(--dns-bg-subtle); color: var(--dns-text-primary); }
+  .qty-stepper {
+    width: 78px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--dns-bg-control);
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--dns-text-primary);
+    flex-shrink: 0;
+  }
+
+  /* Toggle Switch (DNS exact pill) */
+  .dns-toggle {
+    position: relative;
+    display: inline-block;
+    width: 36px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+  .dns-toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .dns-toggle-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: var(--dns-border-default);
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+  .dns-toggle-track::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: var(--dns-shadow-tab);
+    transition: transform 0.15s;
+  }
+  .dns-toggle input:checked + .dns-toggle-track { background: var(--dns-orange-500); }
+  .dns-toggle input:checked + .dns-toggle-track::after { transform: translateX(16px); }
+  .dns-toggle input:disabled + .dns-toggle-track { opacity: 0.45; cursor: not-allowed; }
+
+  /* Cards & Surfaces */
+  .card {
+    background: var(--dns-bg-surface);
+    border-radius: 12px;
+    box-shadow: var(--dns-shadow-card);
+    overflow: hidden;
+  }
+  .card-pad { padding: 16px 18px; }
+
+  /* Status Badges (DNS faithful) */
+  .status-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    color: var(--dns-text-primary);
+  }
+  .dot-6 { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .dot-green { background: var(--dns-green); }
+  .dot-blue { background: var(--dns-link); }
+  .dot-amber { background: var(--dns-amber); }
+  .dot-red { background: var(--dns-red); }
+  .dot-muted { background: var(--dns-text-muted); }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 26px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: left;
+  }
+  .pill-click { cursor: pointer; }
+  .pill-click:hover { filter: brightness(0.96); }
+  .pill-advice { background: var(--dns-link-soft); color: var(--dns-link); }
+  .pill-check { background: var(--dns-amber-soft); color: var(--dns-amber-text); }
+  .pill-conflict { background: var(--dns-red-soft); color: var(--dns-red); }
+  .pill-manual { background: var(--dns-bg-control); color: #4D4D4D; }
+  .pill-ok { background: var(--dns-green-soft); color: #258A33; }
+
+  /* Configurator 2-Column Layout (Вариант 1: 68% список слева + 376px sticky 3D и итог справа) */
+  .cols-cfg {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 376px;
+    gap: 20px;
+    align-items: start;
+  }
+  .sticky-side {
+    position: sticky;
+    top: 52px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Unified Left Card & Slot Rows */
+  .slot-group-hdr {
+    padding: 16px 20px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .slot-group-right { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+  .slot-progress-track { width: 100%; height: 4px; background: var(--dns-border-subtle); overflow: hidden; }
+  .slot-progress-fill { height: 100%; background: var(--dns-progress); transition: width 0.2s; }
+
+  .slot-row {
+    padding: 16px 20px;
+    border-top: 1px solid var(--dns-border-subtle);
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) 210px 236px;
+    gap: 16px;
+    align-items: center;
+    background: var(--dns-bg-surface);
+  }
+  .slot-row.slot-empty {
+    min-height: 72px;
+    padding: 14px 20px;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+  }
+  .slot-row.slot-conflict {
+    box-shadow: inset 4px 0 0 var(--dns-red);
+    background: #FFFDFD;
+  }
+  .slot-thumb {
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
+    background: #FFFFFF;
+    border: 1px solid var(--dns-border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 4px;
+    overflow: hidden;
+  }
+  .slot-title { font-size: 14px; font-weight: 400; color: var(--dns-text-primary); margin-bottom: 3px; }
+  .slot-specs { font-size: 12px; color: var(--dns-text-muted); margin-bottom: 5px; }
+  .slot-avail { font-size: 13px; color: var(--dns-text-primary); line-height: 1.35; }
+  .dns-link { color: var(--dns-link); cursor: pointer; }
+  .dns-link:hover { text-decoration: underline; }
+  .slot-mid { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+  .slot-controls { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .slot-price { font-size: 16px; font-weight: 700; color: var(--dns-text-primary); min-width: 78px; text-align: right; }
+
+  /* Right Sidebar Cards (328px) */
+  .side-row-split {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--dns-border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .side-row-split:last-child { border-bottom: none; }
+  .side-checkout-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--dns-border-subtle); }
+  .side-totals { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .side-price-lg { font-size: 20px; line-height: 24px; font-weight: 700; color: var(--dns-text-primary); text-align: right; }
+  .side-sub { font-size: 12px; color: var(--dns-text-muted); }
+  .side-sec-btns { display: flex; gap: 8px; align-items: center; }
+  .side-sec-btns .btn-soft { flex: 1; height: 40px; }
+
+  .pass-row {
+    width: 100%;
+    padding: 10px 16px;
+    border-top: 1px solid var(--dns-border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    text-align: left;
+    background: var(--dns-bg-surface);
+  }
+  .pass-row:hover { background: var(--dns-bg-subtle); }
+  .pass-row.clickable-warn { background: #FFFDF8; }
+
+  .acc-row-btn {
+    width: 100%;
+    height: 46px;
+    padding: 0 16px;
+    border-top: 1px solid var(--dns-border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    color: var(--dns-text-primary);
+    text-align: left;
+  }
+  .acc-row-btn:first-child { border-top: none; }
+  .acc-row-btn:hover { background: var(--dns-bg-subtle); }
+  .acc-panel {
+    padding: 10px 16px 14px;
+    background: var(--dns-bg-subtle);
+    border-top: 1px solid var(--dns-border-subtle);
+    font-size: 12px;
+    color: var(--dns-text-secondary);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* Segmented Tabs (sf_dns_6.jpg style) */
+  .seg-group {
+    background: var(--dns-bg-subtle);
+    padding: 4px;
+    border-radius: 8px;
+    display: inline-flex;
+    gap: 4px;
+  }
+  .seg-btn {
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--dns-text-secondary);
+  }
+  .seg-btn.active {
+    background: var(--dns-bg-surface);
+    color: var(--dns-text-primary);
+    font-weight: 700;
+    box-shadow: var(--dns-shadow-tab);
+  }
+
+  /* Chips */
+  .dns-chip {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: var(--dns-bg-surface);
+    border: 1px solid var(--dns-border-default);
+    font-size: 13px;
+    color: var(--dns-text-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dns-chip:hover { background: var(--dns-bg-subtle); }
+  .dns-chip.soft { background: var(--dns-bg-subtle); }
+  .dns-chip.active {
+    background: var(--dns-orange-50);
+    border-color: var(--dns-orange-500);
+    border-width: 1.5px;
+    color: var(--dns-orange-500);
+    font-weight: 700;
+  }
+
+  /* Inline Alert */
+  .inline-alert {
+    border-radius: 12px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    border: 1px solid;
+  }
+  .alert-success { background: var(--dns-green-soft); border-color: var(--dns-green); }
+  .alert-warning { background: var(--dns-amber-soft); border-color: var(--dns-amber); }
+  .alert-danger { background: var(--dns-red-soft); border-color: var(--dns-red); }
+  .alert-info { background: var(--dns-link-soft); border-color: var(--dns-link); }
+
+  /* Answers Header & Presets (3-up 1312px grid) */
+  .answer-bar {
+    background: var(--dns-bg-surface);
+    border-radius: 12px;
+    box-shadow: var(--dns-shadow-card);
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    position: relative;
+  }
+  .answer-bar-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .answer-chips { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .chip-wrap { position: relative; }
+  .popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 50;
+    width: 390px;
+    background: var(--dns-bg-surface);
+    border: 1.5px solid var(--dns-orange-500);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: var(--dns-shadow-modal);
+  }
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+  }
+  .preset-card {
+    background: var(--dns-bg-surface);
+    border: 1px solid var(--dns-border-subtle);
+    border-radius: 12px;
+    box-shadow: var(--dns-shadow-card);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .preset-card.best { border: 1.5px solid var(--dns-orange-500); }
+  .preset-media {
+    height: 112px;
+    border-radius: 10px;
+    background: var(--dns-bg-subtle);
+    border: 1px solid var(--dns-border-subtle);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .preset-media-main {
+    height: 92px;
+    width: 112px;
+    object-fit: contain;
+  }
+  .preset-media-minis {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .preset-mini-box {
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
+    background: #FFFFFF;
+    border: 1px solid var(--dns-border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+  }
+  .preset-parts-txt {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--dns-text-primary);
+    min-height: 54px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .preset-tag {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    align-self: flex-start;
+    background: var(--dns-bg-subtle);
+    color: var(--dns-text-secondary);
+  }
+  .preset-card.best .preset-tag { background: var(--dns-orange-50); color: var(--dns-orange-500); }
+  .preset-why {
+    background: var(--dns-bg-subtle);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 12px;
+    min-height: 118px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .preset-perf {
+    background: var(--dns-bg-subtle);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .perf-subblock { display: flex; flex-direction: column; gap: 4px; }
+  .perf-subblock + .perf-subblock { border-top: 1px solid var(--dns-border-default); padding-top: 10px; }
+
+  /* Configurator Hybrid Visual Showcase + Interactive 3D PC Card */
+  .cfg-showcase-card {
+    background: var(--dns-bg-surface);
+    border-radius: 12px;
+    box-shadow: var(--dns-shadow-card);
+    padding: 16px 20px 18px;
+    margin-bottom: 16px;
+  }
+  .cfg-showcase-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .cfg-photo-grid {
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+  .cfg-case-stage {
+    border-radius: 12px;
+    background: linear-gradient(180deg, #F8FAFC 0%, #F1F5F9 100%);
+    border: 1px solid var(--dns-border-subtle);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: border-color 140ms ease;
+  }
+  .cfg-case-stage:hover { border-color: var(--dns-orange-400); }
+  .cfg-case-stage img { width: 176px; height: 176px; object-fit: contain; }
+  .cfg-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .cfg-mini-tile {
+    border-radius: 10px;
+    background: var(--dns-bg-surface);
+    border: 1px solid var(--dns-border-subtle);
+    padding: 10px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: transform 120ms ease, border-color 120ms ease;
+  }
+  .cfg-mini-tile:hover { transform: translateY(-1px); border-color: var(--dns-orange-400); }
+  .cfg-mini-tile.st-conflict { border-color: var(--dns-red); background: #FFF7F7; }
+  .cfg-mini-tile.st-check { border-color: var(--dns-amber); background: #FFFBF2; }
+  .cfg-mini-tile.st-advice { border-color: var(--dns-link); background: #F5FAFF; }
+  .cfg-mini-imgbox {
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .cfg-mini-name {
+    font-size: 11px;
+    line-height: 14px;
+    color: var(--dns-text-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 28px;
+  }
+  .pc3d-stage {
+    position: relative;
+    border-radius: 12px;
+    background: radial-gradient(circle at 50% 42%, #293242 0%, #171B23 100%);
+    overflow: hidden;
+    border: 1px solid #2E3748;
+  }
+  .pc3d-canvas {
+    width: 100%;
+    height: 360px;
+    display: block;
+    cursor: grab;
+  }
+  .pc3d-canvas:active { cursor: grabbing; }
+  .pc3d-overlay-top {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+    flex-wrap: wrap;
+  }
+  .pc3d-ctrl-group { display: flex; gap: 6px; pointer-events: auto; flex-wrap: wrap; }
+  .pc3d-btn {
+    padding: 5px 10px;
+    border-radius: 7px;
+    background: rgba(17, 24, 39, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #F3F4F6;
+    font-size: 11px;
+    font-weight: 700;
+    backdrop-filter: blur(4px);
+  }
+  .pc3d-btn:hover { background: rgba(252, 133, 7, 0.85); border-color: #FFA218; color: #FFFFFF; }
+  .pc3d-hud {
+    position: absolute;
+    bottom: 12px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: rgba(17, 24, 39, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 9px 14px;
+    color: #F9FAFB;
+    backdrop-filter: blur(6px);
+  }
+  .pc3d-slot-bar {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .pc3d-slot-chip {
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: var(--dns-bg-subtle);
+    border: 1px solid var(--dns-border-subtle);
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pc3d-slot-chip.active { border-color: var(--dns-orange-500); background: var(--dns-orange-50); font-weight: 700; }
+  .pc3d-slot-chip.st-conflict { border-color: var(--dns-red); color: var(--dns-red); background: var(--dns-red-soft); }
+  .pc3d-slot-chip.st-check { border-color: var(--dns-amber); color: var(--dns-amber-text); background: var(--dns-amber-soft); }
+  .pc3d-slot-chip.st-advice { border-color: var(--dns-link); color: var(--dns-link); background: var(--dns-link-soft); }
+
+  /* Catalog Layout (280 + 24 + 1008 = 1312px) */
+  .cols-cat {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .flt-panel {
+    background: var(--dns-bg-surface);
+    border-radius: 12px;
+    box-shadow: var(--dns-shadow-card);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .flt-group { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--dns-border-subtle); }
+  .flt-group:first-child { border-top: none; padding-top: 0; }
+  .flt-opt { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; cursor: pointer; }
+  .flt-opt-l { display: flex; align-items: center; gap: 8px; }
+  .flt-opt input[type="checkbox"], .flt-opt input[type="radio"] { accent-color: var(--dns-orange-500); width: 16px; height: 16px; cursor: pointer; }
+
+  .cat-card {
+    background: var(--dns-bg-surface);
+    border: 1px solid var(--dns-border-subtle);
+    border-radius: 12px;
+    box-shadow: var(--dns-shadow-card);
+    padding: 18px 20px;
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) 236px 200px;
+    gap: 18px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .cat-card.cat-conflict { border: 1.5px solid var(--dns-red); }
+  .cat-thumb {
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    background: #FFFFFF;
+    border: 1px solid var(--dns-border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    overflow: hidden;
+  }
+
+  /* Progress / MM Bars */
+  .bar-track { height: 6px; border-radius: 999px; background: var(--dns-border-subtle); overflow: hidden; }
+  .bar-fill-green { height: 100%; background: var(--dns-green); border-radius: 999px; }
+  .bar-fill-amber { height: 100%; background: var(--dns-amber); border-radius: 999px; }
+  .bar-fill-red { height: 100%; background: var(--dns-red); border-radius: 999px; }
+  .tier-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 6px 0 4px; }
+  .tier-seg { height: 6px; border-radius: 999px; background: var(--dns-border-subtle); }
+  .tier-seg.on { background: var(--dns-green); }
+  .tier-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--dns-text-muted); }
+
+  /* Modals & Right Slide-Out Drawer */
+  .scrim {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.45);
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .modal {
+    width: 100%;
+    max-width: 640px;
+    background: var(--dns-bg-surface);
+    border-radius: 16px;
+    box-shadow: var(--dns-shadow-modal);
+    padding: 22px 24px 24px;
+    max-height: 90vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .modal-lg { max-width: 720px; }
+  .modal-sm { max-width: 520px; }
+  .modal-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .modal-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  .quiz-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .quiz-opt {
+    text-align: left;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--dns-border-default);
+    background: var(--dns-bg-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .quiz-opt:hover { background: var(--dns-bg-subtle); }
+  .quiz-opt.selected {
+    background: var(--dns-orange-50);
+    border: 1.5px solid var(--dns-orange-500);
+  }
+  .quiz-opt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 14px; }
+  .quiz-opt.selected .quiz-opt-head { color: var(--dns-orange-500); }
+  .quiz-check-box {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1.5px solid var(--dns-border-strong);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #FFFFFF;
+    flex-shrink: 0;
+  }
+  .quiz-opt.selected .quiz-check-box { background: var(--dns-orange-500); border-color: var(--dns-orange-500); }
+
+  .stepper-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+  .stepper-seg { height: 6px; border-radius: 999px; background: var(--dns-border-subtle); }
+  .stepper-seg.on { background: var(--dns-orange-500); }
+
+  .rep-row {
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: var(--dns-bg-subtle);
+    border: 1px solid var(--dns-border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .rep-row.rep-best {
+    background: var(--dns-orange-50);
+    border: 1.5px solid var(--dns-orange-500);
+  }
+
+  .drawer-scrim {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.45);
+    z-index: 95;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .drawer {
+    width: 100%;
+    max-width: 460px;
+    height: 100%;
+    background: var(--dns-bg-surface);
+    box-shadow: var(--dns-shadow-modal);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .drawer-hdr {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--dns-border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .drawer-body { padding: 20px 24px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+  .drawer-foot {
+    padding: 16px 24px 20px;
+    border-top: 1px solid var(--dns-border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .scheme-box {
+    background: var(--dns-bg-subtle);
+    border: 1px solid var(--dns-border-subtle);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .input {
+    height: 40px;
+    border: 1px solid var(--dns-border-default);
+    background: var(--dns-bg-surface);
+    border-radius: 8px;
+    padding: 0 12px;
+    font-size: 14px;
+    color: var(--dns-text-primary);
+    outline: none;
+  }
+  .input:focus { border-color: var(--dns-orange-500); }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1F242D;
+    color: #FFFFFF;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    z-index: 120;
+    box-shadow: var(--dns-shadow-modal);
+  }
+
+  @keyframes modalPop {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+  }
+  .modal-pop { animation: modalPop 200ms ease-out; }
+
+  /* Version 2: Green outline diff highlights for newly added cards & screens */
+  body.diff-mode .card.new-added {
+    overflow: visible;
+  }
+  body.diff-mode .card.new-added .pass-row:last-child {
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+  }
+  body.diff-mode .sticky-side {
+    gap: 24px;
+  }
+  body.diff-mode .new-added {
+    outline: 2.5px solid #16A34A;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.14);
+    position: relative;
+  }
+  body.diff-mode .new-added::after {
+    content: attr(data-new-tag);
+    position: absolute;
+    top: -11px;
+    left: 12px;
+    background: #16A34A;
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 4px 8px;
+    border-radius: 999px;
+    z-index: 25;
+    pointer-events: none;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(22, 163, 74, 0.28);
+  }
+  body.diff-mode .new-added-inside::after {
+    top: 0;
+    left: 20px;
+    border-radius: 0 0 8px 8px;
+  }
+  body.diff-mode .modal.new-added-inside { padding-top: 28px; }
+  body.diff-mode .drawer.new-added-inside .drawer-hdr { padding-top: 28px; }
+  body.diff-mode .new-added-compact::after {
+    top: -10px;
+    left: 6px;
+    font-size: 9px;
+    padding: 3px 7px;
+  }
+  body.diff-mode .results-stage.new-added {
+    border-radius: 16px;
+    padding: 16px;
+    background: rgba(22, 163, 74, 0.03);
+  }
+
+  /* 1-in-1 Live DNS Homepage */
+  .wrap-home {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 20px 22px 0;
+  }
+  .home-tiles-track {
+    display: flex;
+    align-items: stretch;
+    gap: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px 2px 8px;
+  }
+  .home-tiles-track::-webkit-scrollbar { display: none; }
+  .home-tile {
+    flex: 0 0 183px;
+    height: 206px;
+    border-radius: 16px;
+    padding: 16px 16px 14px;
+    position: relative;
+    overflow: hidden;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    transition: transform 140ms ease, box-shadow 140ms ease;
+  }
+  .home-tile:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08); }
+  .home-tile-wide {
+    flex: 0 0 283px;
+    justify-content: space-between;
+  }
+  .home-tile-title { font-size: 16px; line-height: 20px; font-weight: 700; color: var(--dns-text-primary); position: relative; z-index: 2; }
+  .home-tile-sub { font-size: 13px; line-height: 17px; color: var(--dns-text-secondary); position: relative; z-index: 2; max-width: 152px; }
+  .home-tile-wide .home-tile-sub { max-width: 225px; }
+  .home-tile-art { position: absolute; right: 0; bottom: 0; pointer-events: none; z-index: 1; }
+  .home-tile-btns { display: flex; gap: 8px; position: relative; z-index: 2; }
+  .home-pill-white {
+    background: #FFFFFF;
+    color: var(--dns-text-primary);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+  .home-pill-white:hover { background: #FAFAFA; }
+  .home-new-badge {
+    display: inline-block;
+    align-self: flex-start;
+    background: var(--dns-orange-500);
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    margin-top: 2px;
+    position: relative;
+    z-index: 2;
+  }
+  .home-tile-build-pc:hover { outline: 2px solid var(--dns-orange-500); outline-offset: -2px; }
+  .home-tile-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    align-self: flex-start;
+    margin-top: 2px;
+    background: #EAF8EC;
+    color: #258A33;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .home-tile-art-img {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    max-width: 146px;
+    max-height: 116px;
+    object-fit: contain;
+    object-position: right bottom;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .home-tile-wide .home-tile-art-img { max-width: 148px; max-height: 118px; }
+  .home-tile-video .home-tile-art-img { max-width: 152px; max-height: 112px; right: 12px; bottom: 0; object-position: center bottom; }
+
+  .home-collections-grid {
+    margin-top: 36px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+  }
+  @media (max-width: 1140px) {
+    .home-collections-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .home-col-title { font-size: 17px; line-height: 22px; font-weight: 700; color: var(--dns-text-primary); margin-bottom: 12px; }
+  .home-col-body { display: flex; align-items: flex-start; gap: 14px; }
+  .home-col-thumb {
+    width: 92px;
+    height: 92px;
+    border-radius: 14px;
+    background: #FFFFFF;
+    border: 1px solid #F0F0F0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .home-col-thumb img { max-width: 78px; max-height: 78px; object-fit: contain; display: block; }
+  .home-col-links { display: flex; flex-direction: column; gap: 6px; }
+  .home-col-link {
+    text-align: left;
+    font-size: 13px;
+    color: var(--dns-text-secondary);
+    transition: color 120ms ease;
+  }
+  .home-col-link:hover { color: var(--dns-orange-600); }
+
+  .home-brands-track {
+    margin-top: 42px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 0 4px;
+  }
+  .home-brands-track::-webkit-scrollbar { display: none; }
+  .home-brand-tile {
+    flex: 0 0 132px;
+    height: 69px;
+    border-radius: 12px;
+    background: #FFFFFF;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+  }
+
+  .home-feed-wrap { margin-top: 42px; }
+  .home-feed-pills { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .home-feed-pill {
+    padding: 7px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    background: #EFEFEF;
+    color: var(--dns-text-primary);
+  }
+  .home-feed-pill.active {
+    background: #FFFFFF;
+    box-shadow: var(--dns-shadow-tab);
+  }
+  .home-stories-track {
+    display: flex;
+    align-items: stretch;
+    gap: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+  .home-stories-track::-webkit-scrollbar { display: none; }
+  .home-story-vac {
+    flex: 0 0 356px;
+    height: 248px;
+    border-radius: 16px;
+    background: #FFFFFF;
+    border: 1px solid var(--dns-border-subtle);
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .home-story-banner {
+    flex: 0 0 368px;
+    height: 224px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #1E2430;
+    position: relative;
+    transition: transform 140ms ease;
+  }
+  .home-story-banner:hover { transform: translateY(-2px); }
+  .home-story-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .home-story-card {
+    flex: 0 0 188px;
+    height: 224px;
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+    text-align: left;
+    color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    transition: transform 140ms ease;
+  }
+  .home-story-card:hover { transform: translateY(-2px); }
+  .home-story-cover { width: 100%; height: 120px; object-fit: cover; display: block; flex-shrink: 0; }
+  .home-story-body {
+    flex: 1;
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .home-story-txt { font-size: 12.5px; line-height: 16px; font-weight: 700; color: #FFFFFF; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .dns-footer {
+    margin-top: 52px;
+    background: #333333;
+    color: #D4D4D4;
+    padding: 36px 0 34px;
+    font-size: 13px;
+  }
+  .dns-footer-inner {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 22px;
+  }
+  .dns-footer-brands {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #444444;
+    margin-bottom: 24px;
+  }
+  .dns-footer-cols {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr 1.15fr;
+    gap: 32px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid #444444;
+  }
+  .dns-footer-h { font-size: 14px; font-weight: 700; color: #FFFFFF; margin-bottom: 14px; }
+  .dns-footer-list { display: flex; flex-direction: column; gap: 9px; color: #B5B5B5; font-size: 13px; }
+  .dns-footer-qr-box {
+    background: #3D3D3D;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-top: 16px;
+  }
+  .home-float-ctrls {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 75;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .home-float-up {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #EBEBEB;
+    color: #333333;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .home-float-orb {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #FFE074 0%, #FFA218 58%, #FC8507 100%);
+    box-shadow: 0 6px 16px rgba(252, 133, 7, 0.35);
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  @media (max-width: 1240px) {
+    .dns-header-inner, .wrap, .wrap-home, .dns-footer-inner { padding-left: 24px; padding-right: 24px; }
+    .dns-util-nav { display: none; }
+    .cols-cfg, .cols-cat, .preset-grid, .home-collections-grid, .dns-catalog-dropdown, .catdrop-cols, .dns-footer-cols, .cfg-photo-grid { grid-template-columns: 1fr; }
+    .cfg-mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sticky-side { position: static; }
+    .slot-row, .cat-card { grid-template-columns: 56px minmax(0, 1fr); }
+    .quiz-grid-2 { grid-template-columns: 1fr; }
+  }
+  .pc3d-stage{background:#f2f1ef;border-color:#e0ded9;border-radius:12px 12px 0 0;border:none;border-bottom:1px solid var(--dns-border-subtle);}
+  .pc3d-stage.is-modal-stage{border-radius:0;border:none;}
+  .pc3d-loading{min-height:256px;display:grid;place-items:center;color:#68645d;font-size:13px;}
+  .pc-viewer-surface{height:256px;background:radial-gradient(ellipse at 40% 30%,#faf9f7,#eeedea);}
+  .pc-viewer-surface.is-modal{height:500px;}
+  .pc-viewer-surface canvas{width:100%;height:100%;touch-action:none;display:block;}
+  .pc3d-hud{position:static;border-radius:0;background:#343330;padding:8px 12px;}
+  .pc3d-overlay-top{padding:0;top:10px;left:10px;right:10px;}
+  .pc3d-overlay-top .pc3d-btn{background:#ffffffeb;border:1px solid #d8d6d1;color:#36332e;padding:4px 8px;font-size:11px;border-radius:7px;}
+  .pc3d-overlay-top .pc3d-btn:hover,.pc3d-overlay-top .pc3d-btn.active{background:var(--dns-orange-500);color:#FFFFFF;border-color:var(--dns-orange-500);}
+  .side-3d-photo-box{height:256px;background:radial-gradient(ellipse at 50% 45%,#ffffff,#f4f4f2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;position:relative;border-bottom:1px solid var(--dns-border-subtle);}
+  .side-3d-photo-box img{max-height:178px;max-width:85%;object-fit:contain;display:block;}
+  .side-buy-compact .side-row-split{padding:10px 14px;}
+  .side-buy-compact .side-checkout-body{padding:12px 14px;gap:10px;}
+  .side-buy-compact .side-price-lg{font-size:21px;line-height:24px;}
+  .side-buy-compact .btn-l{height:42px;font-size:15px;}
+  .side-buy-compact .pass-row{padding:9px 14px;font-size:12.5px;}
+  .modal-3d{max-width:820px;padding:0;overflow:hidden;}
+</style>
+<link rel="stylesheet" href="./dns-release.css">
+</head>
+<body>
+<div id="app"></div>
+
+<script src="./dns-parts-data.js"></script>
+<script src="./dns-performance.js"></script>
+<script src="./dns-compatibility.js"></script>
+<script src="./dns-study.js"></script>
+<script>
+// ==================== DATA CATALOG ====================
+const SLOTS = [
+  { key: 'cpu', label: 'Процессор', req: true },
+  { key: 'mb', label: 'Материнская плата', req: true },
+  { key: 'case', label: 'Корпус', req: true },
+  { key: 'gpu', label: 'Видеокарта', req: false },
+  { key: 'ram', label: 'Оперативная память', req: true },
+  { key: 'cooler', label: 'Охлаждение процессора', req: true },
+  { key: 'ssd', label: 'Накопитель SSD', req: true },
+  { key: 'psu', label: 'Блок питания', req: true }
+];
+
+const EXTRA_SLOTS = [
+  { key: 'ssd2', label: 'Дополнительный накопитель', hint: '2-й SSD или HDD под игры и проекты' },
+  { key: 'fans', label: 'Корпусные вентиляторы', hint: 'Дополнительный продув и подсветка корпуса' },
+  { key: 'paste', label: 'Термопаста', hint: 'Если нужна улучшенная вместо комплектной' },
+  { key: 'os', label: 'Операционная система', hint: 'Лицензия Windows 11 или защита' },
+  { key: 'monitor', label: 'Монитор', hint: 'Full HD, 2K или 4K под задачи сборки' },
+  { key: 'periph', label: 'Периферия', hint: 'Клавиатура, мышь или гарнитура' }
+];
+
+const ALL_SLOTS = [...SLOTS, ...EXTRA_SLOTS];
+const VIEWER_SLOTS = [...SLOTS, ...EXTRA_SLOTS.filter(s => ['ssd2', 'fans'].includes(s.key))];
+const CORE_SLOT_KEYS = new Set(SLOTS.map(s => s.key));
+
+const PARTS = (typeof window !== 'undefined' && window.DNS_PARTS_DATA) ? window.DNS_PARTS_DATA : {};
+
+function findPart(slot, id) {
+  if (!id) return null;
+  return (PARTS[slot] || []).find(p => p.id === id) || null;
+}
+
+const PRESET_BUILDS = (typeof window !== 'undefined' && window.DNS_PRESETS_DATA) ? window.DNS_PRESETS_DATA : {};
+
+// ==================== STATE ====================
+const state = {
+  screen: 'home',
+  quizOpen: false,
+  justEnteredQuiz: false,
+  quizStep: 1,
+  catalogMenuOpen: false,
+  catalogMenuTab: 'created_dns',
+  homeFeedTab: 'all',
+  cfgViewMode: '3d',
+  pc3dSelected: null,
+  pc3dHover: null,
+  pc3dYaw: 0.52,
+  pc3dPitch: -0.18,
+  pc3dZoom: 1,
+  brief: {
+    tasks: ['games', '3d'],
+    gameRes: '2K (1440p)',
+    d3Level: 'Рабочий рендер',
+    videoLevel: '4K-монтаж',
+    codeLevel: 'Обычная разработка',
+    caseSize: 'Обычный',
+    priority: 'Баланс',
+    budget: 230000,
+    dnsAssembly: false
+  },
+  budgetManuallyEdited: false,
+  loadedPresetName: null,
+  build: { cpu: null, mb: null, case: null, gpu: null, ram: null, cooler: null, ssd: null, psu: null, ssd2: null, fans: null, paste: null, os: null, monitor: null, periph: null },
+  prevSnapshot: null,
+  verifiedChecks: new Set(),
+  drawer: null,
+  modal: null,
+  openPopover: null,
+  catalog: { slot: 'case', onlyCompat: false, statusFilter: 'all', brandFilter: 'all', compactOnly: false, lowRamOnly: false, inStockOnly: true, sortBy: 'compat', search: '' },
+  globalSearch: '',
+  globalSearchOpen: false,
+  perfTab: 'both',
+  selectedGame: 'cyberpunk',
+  manualParts: {},
+  acc: { extraSlots: true, compatDetails: false, perfPicker: false, verified: false, power: false, connectors: false },
+  toast: null
+};
+
+const KNOWN_BRANDS = ['Palit', 'MSI', 'GIGABYTE', 'ASUS', 'ASRock', 'PowerColor', 'Intel', 'AMD', 'ARDOR GAMING', 'DEEPCOOL', 'Cougar', 'ZALMAN', 'DEXP', 'MONTECH', 'Corsair', 'Kingston', 'ADATA', 'Patriot', 'ID-COOLING', 'Thermalright', 'Samsung', 'WD', 'Crucial', 'Chieftec', 'Thermaltake', 'AeroCool', 'Team Group', 'Sapphire', 'ARCTIC', 'Thermal Grizzly', 'Microsoft', 'Kaspersky', 'Logitech', 'HyperX'];
+function extractBrand(name) {
+  const low = (name || '').toLowerCase();
+  for (const b of KNOWN_BRANDS) {
+    if (low.includes(b.toLowerCase())) return b === 'ARDOR GAMING' ? 'ARDOR' : b;
+  }
+  return 'Другие';
+}
+
+function searchAllParts(query) {
+  const q = (query || '').trim().toLowerCase();
+  if (q.length < 2) return [];
+  const res = [];
+  for (const s of ALL_SLOTS) {
+    for (const p of (PARTS[s.key] || [])) {
+      const hay = `${p.name} ${p.specs} ${s.label}`.toLowerCase();
+      if (hay.includes(q)) {
+        res.push({ slot: s.key, slotLabel: s.label, part: p });
+      }
+    }
+  }
+  return res;
+}
+
+function fmt(num) {
+  return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽';
+}
+function fmtSigned(num) {
+  if (num === 0) return '0 ₽';
+  return (num > 0 ? '+' : '−') + fmt(Math.abs(num));
+}
+function showToast(msg) {
+  state.toast = msg;
+  render();
+  setTimeout(() => {
+    if (state.toast === msg) { state.toast = null; render(); }
+  }, 2800);
+}
+
+// ==================== ENGINE ====================
+function evaluateBuild(b, overrideManual = null, overrideVerified = state.verifiedChecks) {
+  const cpu = findPart('cpu', b.cpu);
+  const mb = findPart('mb', b.mb);
+  const cs = findPart('case', b.case);
+  const gpu = findPart('gpu', b.gpu);
+  const ram = findPart('ram', b.ram);
+  const cooler = findPart('cooler', b.cooler);
+  const ssd = findPart('ssd', b.ssd);
+  const psu = findPart('psu', b.psu);
+
+  const issues = [];
+  const okChecks = [];
+  const manual = overrideManual || state.manualParts;
+
+  if (cpu && mb) {
+    if (cpu.socket !== mb.socket) {
+      issues.push({
+        id: 'socket_mismatch', level: 'conflict', slots: ['cpu', 'mb'],
+        title: `Разъём процессора (${cpu.socket}) не подходит к плате (${mb.socket})`,
+        short: `сокет ${cpu.socket} и ${mb.socket}`,
+        physical: true
+      });
+    } else {
+      okChecks.push(`Процессор и плата совместимы (${cpu.socket})`);
+    }
+  }
+
+  if (mb && ram) {
+    if (mb.ramType !== ram.ramType) {
+      issues.push({
+        id: 'ram_type_mismatch', level: 'conflict', slots: ['mb', 'ram'],
+        title: `Плата работает только с ${mb.ramType}, а выбрана память ${ram.ramType}`,
+        short: `нужна ${mb.ramType} вместо ${ram.ramType}`,
+        physical: true
+      });
+    } else {
+      okChecks.push(`Тип памяти ${ram.ramType} совпадает с материнской платой`);
+    }
+  }
+
+  if (mb && cs) {
+    if (mb.form === 'Standard-ATX' && !cs.supportsAtx) {
+      issues.push({
+        id: 'mb_case_form', level: 'conflict', slots: ['mb', 'case'],
+        title: `Плата Standard-ATX не поместится в компактный корпус (${cs.formFactor})`,
+        short: `плата ATX не влезет в ${cs.formFactor}`,
+        physical: true
+      });
+    } else {
+      okChecks.push(`Формат платы (${mb.form}) подходит к корпусу`);
+    }
+  }
+
+  const gpuFit = window.measureGpuFit(gpu, cs);
+  if (gpuFit.length) {
+    const gap = gpuFit.length.gapMm;
+    if (gap < 0) {
+      issues.push({
+        id: 'case_gpu_conflict', level: 'conflict', slots: ['case', 'gpu'],
+        title: `Видеокарта ${gpu.lenMm} мм не поместится в корпус (лимит ${cs.maxGpuMm} мм)`,
+        short: `карта длиннее на ${Math.abs(gap)} мм`,
+        physical: true, limitMm: cs.maxGpuMm, partMm: gpu.lenMm, gapMm: gap
+      });
+    } else if (gap <= 15) {
+      if (!overrideVerified.has('case_gpu_tight')) {
+        issues.push({
+          id: 'case_gpu_tight', level: 'check', slots: ['case', 'gpu'],
+          title: `Впритык: зазор ${gap} мм (${gpu.lenMm} из ${cs.maxGpuMm} мм)`,
+          short: `зазор ${gap} мм`,
+          checkType: 'tight', limitMm: cs.maxGpuMm, partMm: gpu.lenMm, gapMm: gap
+        });
+      } else {
+        okChecks.push(`Зазор видеокарты проверен вручную (${gpu.lenMm} / ${cs.maxGpuMm} мм)`);
+      }
+    } else {
+      okChecks.push(`Видеокарта проходит по длине (запас ${gap} мм)`);
+    }
+  }
+
+  const gpuThickness = gpuFit.thickness;
+  if (gpuThickness) {
+    if (gpuThickness.gapMm < 0) {
+      issues.push({
+        id: 'case_gpu_thickness', level: 'conflict', slots: ['case', 'gpu'], physical: true,
+        title: `Видеокарта толщиной ${gpuThickness.partMm} мм выступает за границу отсека (лимит ${gpuThickness.limitMm} мм)`,
+        short: `карта толще на ${-gpuThickness.gapMm} мм`, ...gpuThickness
+      });
+    } else {
+      okChecks.push(`Видеокарта проходит по толщине (запас ${gpuThickness.gapMm} мм)`);
+    }
+  }
+
+  const coolingFit = window.measureCpuCooling(cooler, cs);
+  if (coolingFit) {
+    const air = coolingFit.kind === 'air_height';
+    const level = coolingFit.kind.includes('unknown') ? 'unknown' : coolingFit.fitsFront ? 'check' : coolingFit.level;
+    if (level === 'ok') {
+      okChecks.push(coolingFit.title);
+    } else {
+      issues.push({
+        ...coolingFit, level, slots: ['cooler', 'case'],
+        id: air ? (level === 'conflict' ? 'cooler_height' : 'cooler_tight') : coolingFit.kind,
+        physical: level === 'conflict',
+        checkType: air ? 'tight_cooler' : 'radiator_clearance'
+      });
+    }
+  }
+
+  if (cpu && cooler && cooler.sockets && !cooler.sockets.includes(cpu.socket)) {
+    issues.push({
+      id: 'cooler_socket', level: 'conflict', slots: ['cooler', 'cpu'],
+      title: `У кулера нет крепления под сокет ${cpu.socket}`,
+      short: `нет крепления под ${cpu.socket}`,
+      physical: true
+    });
+  }
+
+  if (ram && cooler && !cooler.radiator) {
+    if (!Number.isFinite(ram.heightMm)) {
+      if (!overrideVerified.has('ram_height_null')) {
+        issues.push({
+          id: 'ram_height_null', level: 'unknown', slots: ['ram', 'cooler'],
+          title: 'Высота памяти не указана в карточке DNS',
+          short: 'нет высоты в базе',
+          checkType: 'null_ram'
+        });
+      } else {
+        okChecks.push('Высота памяти и кулера проверена вручную');
+      }
+    } else {
+      okChecks.push(`Высота модулей памяти ${ram.heightMm} мм`);
+    }
+  }
+
+  if (mb && ssd && mb.hasM2Heatsink && ssd.hasHeatsink) {
+    issues.push({
+      id: 'm2_heatsink', level: 'advice', slots: ['mb', 'ssd'],
+      title: 'Два радиатора M.2 (на плате и на SSD)',
+      short: 'два радиатора M.2',
+      adviceType: 'm2'
+    });
+  }
+
+  if (cs && cs.fans <= 1) {
+    issues.push({
+      id: 'case_fans', level: 'advice', slots: ['case'],
+      title: cs.fans === 0 ? 'В комплекте с корпусом нет вентиляторов' : 'В комплекте с корпусом только 1 вентилятор',
+      short: cs.fans === 0 ? '0 вентиляторов в комплекте' : '1 вентилятор в комплекте',
+      adviceType: 'fans'
+    });
+  }
+
+  const estWatts = (cpu ? cpu.tdp : 0) + (gpu ? gpu.tdp : 0) + 125;
+  if (psu) {
+    if (psu.watt < estWatts + 40) {
+      issues.push({
+        id: 'psu_conflict', level: 'conflict', slots: ['psu', 'gpu'],
+        title: `Мощности БП (${psu.watt} Вт) недостаточно для нагрузки системы (~${estWatts} Вт с запасом)`,
+        short: `мало Вт (${psu.watt} Вт)`,
+        physical: true
+      });
+    } else if (psu.watt < estWatts + 120) {
+      issues.push({
+        id: 'psu_low', level: 'advice', slots: ['psu'],
+        title: 'Блок питания работает близко к пределу нагрузки',
+        short: 'малый запас Вт',
+        adviceType: 'psu'
+      });
+    } else {
+      okChecks.push(`Мощности блока питания хватает (${estWatts} из ${psu.watt} Вт)`);
+    }
+  }
+  if (ssd && mb) okChecks.push('Разъём M.2 на плате совместим с накопителем');
+
+  const ssd2 = findPart('ssd2', b.ssd2);
+  if (ssd2 && mb && ssd2.iface === 'M.2' && (mb.m2Slots || 2) <= 1 && b.ssd) {
+    issues.push({
+      id: 'ssd2_m2_conflict', level: 'conflict', slots: ['ssd2', 'mb'],
+      title: 'На материнской плате только 1 слот M.2 (уже занят основным SSD)',
+      short: 'нет 2-го слота M.2',
+      physical: true
+    });
+  } else if (ssd2) {
+    okChecks.push('Дополнительный накопитель совместим с платой');
+  }
+
+  const coolerOptional = !!(cpu && cpu.boxCooler);
+  const gpuOptional = !!(cpu && cpu.igpu);
+  const emptyRequired = SLOTS.filter(s => {
+    if (b[s.key]) return false;
+    if (s.key === 'cooler' && coolerOptional) return false;
+    if (s.key === 'gpu' && gpuOptional) return false;
+    return true;
+  });
+
+  let partsTotal = 0;
+  let extraCount = 0;
+  for (const s of ALL_SLOTS) {
+    const p = findPart(s.key, b[s.key]);
+    if (p) {
+      partsTotal += p.price;
+      if (!CORE_SLOT_KEYS.has(s.key)) extraCount++;
+    }
+  }
+  const reqFilledCount = SLOTS.filter(s => b[s.key]).length;
+  const totalItemsCount = reqFilledCount + extraCount;
+
+  for (const [slot, id] of Object.entries(manual)) {
+    if (b[slot] === id) issues.push({ id: `manual_${slot}`, level: 'manual', slots: [slot], short: 'совместимость не подтверждена' });
+  }
+  const hasConflict = issues.some(i => i.level === 'conflict');
+  const hasManual = issues.some(i => i.level === 'manual');
+  let dnsBlockedReason = null;
+  if (emptyRequired.length > 0) dnsBlockedReason = `Не выбраны обязательные детали: ${emptyRequired.map(s => s.label).join(', ')}`;
+  else if (hasConflict) dnsBlockedReason = 'В сборке есть конфликт совместимости';
+  else if (hasManual) dnsBlockedReason = 'Одна деталь оставлена вручную — сборка DNS недоступна';
+
+  const dnsServiceFee = (state.brief.dnsAssembly && !dnsBlockedReason) ? 5099 : 0;
+  const totalWithService = partsTotal + dnsServiceFee;
+
+  const rank = { conflict: 6, manual: 5, unknown: 4, check: 3, advice: 2, ok: 1 };
+  const slotStatus = {};
+  for (const s of ALL_SLOTS) {
+    if (!b[s.key]) continue;
+    const rel = issues.filter(i => i.slots.includes(s.key)).sort((a, b2) => rank[b2.level] - rank[a.level]);
+    if (rel.length === 0) {
+      slotStatus[s.key] = { level: 'ok', label: 'Совместимо', note: '', extra: 0, mainIssue: null };
+    } else {
+      const m = rel[0];
+      const lvlLabel = compatibilityTitle(m.level);
+      slotStatus[s.key] = { level: m.level, label: `${lvlLabel}: ${m.short}`, note: m.short, extra: rel.length - 1, mainIssue: m };
+    }
+  }
+
+  return { issues, okChecks, slotStatus, emptyRequired, coolerOptional, gpuOptional, partsTotal, dnsServiceFee, totalWithService, dnsBlockedReason, estWatts, psuWatt: psu ? psu.watt : 0, cpu, gpu, extraCount, totalItemsCount };
+}
+
+function previewPartStatus(slot, candidatePart, baseBuild) {
+  const testBuild = { ...baseBuild, [slot]: candidatePart.id };
+  const ev = evaluateBuild(testBuild, {}, new Set());
+  const st = ev.slotStatus[slot];
+  return { st, ev };
+}
+
+// ==================== SVG ICONS (Matched to UI Kit DNS) ====================
+function esc(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function hwSvg(slot, size = 40, color = '#8C8C8C') {
+  const paths = {
+    cpu: '<rect x="12" y="12" width="16" height="16"/><rect x="16" y="16" width="8" height="8"/><path d="M15 8v4M20 8v4M25 8v4M15 28v4M20 28v4M25 28v4M8 15h4M8 20h4M8 25h4M28 15h4M28 20h4M28 25h4"/>',
+    mb: '<rect x="9" y="8" width="22" height="24" rx="1"/><rect x="14" y="13" width="8" height="8"/><path d="M26 13v11M13 26h12M13 29h12"/>',
+    case: '<rect x="12" y="7" width="16" height="26" rx="1.5"/><path d="M16 11h8M16 15h8M25 7v26"/><circle cx="16" cy="27" r="1"/>',
+    gpu: '<rect x="7" y="13" width="26" height="13" rx="1.5"/><path d="M7 11v18"/><circle cx="14" cy="19.5" r="4.5"/><circle cx="25" cy="19.5" r="4.5"/>',
+    ram: '<rect x="8" y="14" width="24" height="11" rx="1"/><rect x="12" y="17" width="3" height="5"/><rect x="18.5" y="17" width="3" height="5"/><rect x="25" y="17" width="3" height="5"/><path d="M11 25v3M16 25v3M24 25v3M29 25v3"/>',
+    cooler: '<rect x="10" y="10" width="20" height="20" rx="2"/><circle cx="20" cy="20" r="7"/><path d="M20 13v7l6 3.5M20 20l-6 3.5"/>',
+    ssd: '<rect x="9" y="13" width="22" height="14" rx="1.5"/><rect x="14" y="17" width="7" height="6"/><path d="M25 17v6M9 18h2M9 22h2"/>',
+    psu: '<rect x="8" y="11" width="22" height="18" rx="1.5"/><circle cx="17" cy="20" r="6"/><circle cx="17" cy="20" r="1.5"/><path d="M30 22h4v6"/>',
+    ssd2: '<rect x="9" y="11" width="22" height="18" rx="2"/><circle cx="20" cy="20" r="5"/><path d="M13 25h14"/>',
+    fans: '<circle cx="20" cy="20" r="11"/><circle cx="20" cy="20" r="3"/><path d="M20 9v8M29.5 25.5L22.6 21.5M10.5 25.5l6.9-4"/>',
+    paste: '<path d="M13 27l12-12 3 3-12 12-4 1 1-4z"/><path d="M23 13l4-4 3 3-4 4"/>',
+    os: '<rect x="9" y="10" width="10" height="9" rx="1"/><rect x="21" y="10" width="10" height="9" rx="1"/><rect x="9" y="21" width="10" height="9" rx="1"/><rect x="21" y="21" width="10" height="9" rx="1"/>',
+    monitor: '<rect x="7" y="9" width="26" height="17" rx="2"/><path d="M16 30h8M20 26v4"/>',
+    periph: '<rect x="7" y="15" width="18" height="11" rx="2"/><path d="M10 19h2M14 19h2M18 19h2M11 23h9"/><rect x="28" y="15" width="6" height="11" rx="3"/>'
+  };
+  return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths[slot] || paths.cpu}</svg>`;
+}
+
+function uiSvg(name, size = 18) {
+  const map = {
+    trash: '<path d="M4 5.5h12M7.5 5.5v-2h5v2M5.5 5.5l.8 10.5h7.4l.8-10.5M8.5 8.5v4.7M11.5 8.5v4.7"/>',
+    replace: '<path d="M4.5 8C5.5 5.2 8.2 3.8 11.5 4.2c2.3.3 3.7 1.8 4.5 3.3M13.2 7.5h3l-.2-3M15.5 12c-1 2.8-3.7 4.2-7 3.8-2.3-.3-3.7-1.8-4.5-3.3M6.8 12.5h-3l.2 3"/>',
+    more: '<circle cx="5" cy="10" r="1.2" fill="currentColor"/><circle cx="10" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/>',
+    close: '<path d="M5 5l10 10M15 5L5 15"/>',
+    info: '<circle cx="10" cy="10" r="7"/><path d="M8.4 8.2c.3-1.2 1.3-1.7 2.2-1.5.9.2 1.4 1.1.9 2-.5.8-1.5 1.1-1.5 2.3M10 13.6h.1"/>',
+    search: '<circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/>',
+    cam: '<path d="M3 7h3l1.5-2.5h5L14 7h3v9H3z"/><circle cx="10" cy="11" r="2.5"/>',
+    pin: '<path d="M7 13s4.5-4.2 4.5-7.2A4.5 4.5 0 007 1.3 4.5 4.5 0 002.5 5.8C2.5 8.8 7 13 7 13z"/><circle cx="7" cy="5.5" r="1.5"/>'
+  };
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${name === 'pin' ? 14 : 20} ${name === 'pin' ? 14 : 20}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${map[name] || ''}</svg>`;
+}
+
+function partImgHtml(slot, part, sizePx = 48) {
+  if (!part || !part.img) return hwSvg(slot, Math.round(sizePx * 0.78), '#4D4D4D');
+  return `<img src="${esc(part.img)}" alt="${esc(part.name)}" referrerpolicy="no-referrer" style="width:${sizePx}px; height:${sizePx}px; object-fit:contain; display:block;" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline-flex';"><span style="display:none; align-items:center; justify-content:center;">${hwSvg(slot, Math.round(sizePx * 0.78), '#4D4D4D')}</span>`;
+}
+
+function presetPrice(key) {
+  return evaluateBuild(PRESET_BUILDS[key].parts, null, new Set()).totalWithService;
+}
+
+function firstPresetForBrief(brief) {
+  const high = (brief.tasks.includes('games') && brief.gameRes === '4K') ||
+    (brief.tasks.includes('3d') && brief.d3Level === 'Тяжёлые проекты и движки');
+  if (high) return 'opt';
+  const medium = (brief.tasks.includes('games') && brief.gameRes === '2K (1440p)') ||
+    brief.tasks.includes('3d') || brief.tasks.includes('video');
+  return medium ? 'eco' : 'lowfit';
+}
+
+function getMinRealisticBudget(brief) {
+  return Math.ceil(presetPrice(firstPresetForBrief(brief)) / 5000) * 5000;
+}
+
+function getQuizBudgetChips(minReq) {
+  const c1 = Math.max(95000, minReq);
+  const c2 = Math.round((c1 + 50000) / 10000) * 10000;
+  const c3 = Math.round((c1 + 90000) / 10000) * 10000;
+  const c4 = Math.round((c1 + 160000) / 10000) * 10000;
+  return [c1, c2, c3, c4];
+}
+
+function getBuildPresetKeys(budget) {
+  return budget < presetPrice('opt') ? ['lowfit', 'eco', 'opt'] : ['eco', 'opt', 'pro'];
+}
+
+const DNS_MEGA_CATEGORIES = [
+  { id: 'created_dns', label: 'Создано DNS' },
+  { id: 'appliances', label: 'Бытовая техника' },
+  { id: 'beauty', label: 'Красота и здоровье' },
+  { id: 'smartphones', label: 'Смартфоны и фототехника' },
+  { id: 'tv', label: 'ТВ, консоли и аудио' },
+  { id: 'pc_laptops', label: 'ПК, ноутбуки, периферия' },
+  { id: 'pc_parts', label: 'Комплектующие для ПК' },
+  { id: 'office', label: 'Офис и мебель' },
+  { id: 'network', label: 'Сетевое оборудование' },
+  { id: 'outdoor', label: 'Активный отдых и туризм' },
+  { id: 'repair', label: 'Ремонт и строительство' },
+  { id: 'garden', label: 'Садовая техника' },
+  { id: 'dishes', label: 'Посуда, освещение' },
+  { id: 'smarthome', label: 'Умный дом' },
+  { id: 'auto', label: 'Автотовары' },
+  { id: 'acc', label: 'Аксессуары и услуги' },
+  { sep: true },
+  { id: 'sale', label: 'Распродажа' },
+  { id: 'discount', label: 'Уценённые товары' }
+];
+
+// ==================== RENDERERS ====================
+function renderCatalogDropdown() {
+  if (!state.catalogMenuOpen) return '';
+  const tab = state.catalogMenuTab || 'created_dns';
+
+  const leftList = DNS_MEGA_CATEGORIES.map(c => {
+    if (c.sep) return '<div style="border-top:1px solid var(--dns-border-subtle); margin:6px 8px;"></div>';
+    const active = tab === c.id;
+    return `<button class="dns-catdrop-item ${active ? 'active-cat' : ''}" data-act="set_cat_tab" data-id="${c.id}">
+      <span>${c.label}</span>
+      ${c.id === 'pc_parts' ? '<span style="font-size:11px; color:var(--dns-orange-600); font-weight:700;">Конфигуратор</span>' : '<span style="color:var(--dns-text-muted);">›</span>'}
+    </button>`;
+  }).join('');
+
+  let rightPanel = '';
+  if (tab === 'pc_parts') {
+    rightPanel = `
+      <div class="new-added" data-new-tag="Новый вход в Конфигуратор" style="display:flex; align-items:center; justify-content:space-between; gap:14px; padding:16px 20px; border-radius:12px; background:var(--dns-bg-subtle); border:1px solid var(--dns-border-subtle);">
+        <div>
+          <div style="font-size:16px; font-weight:700; color:var(--dns-text-primary);">Конфигуратор ПК</div>
+          <div style="font-size:13px; color:var(--dns-text-secondary); margin-top:2px;">Соберите компьютер с проверкой размеров корпуса, мощности БП и подбором за 4 шага</div>
+        </div>
+        <button class="btn btn-primary btn-m" data-act="enter_configurator">Собрать ПК</button>
+      </div>
+      <div>
+        <div class="catdrop-sec-title">Основные комплектующие</div>
+        <div class="catdrop-cols">
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="cpu"><span>Процессоры</span><span class="catdrop-cnt">184 ›</span></button>
+            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="mb"><span>Материнские платы</span><span class="catdrop-cnt">312 ›</span></button>
+            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="gpu"><span>Видеокарты</span><span class="catdrop-cnt">249 ›</span></button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="ram"><span>Оперативная память</span><span class="catdrop-cnt">428 ›</span></button>
+            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="case"><span>Корпуса</span><span class="catdrop-cnt">295 ›</span></button>
+            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="ssd"><span>Накопители SSD</span><span class="catdrop-cnt">376 ›</span></button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="psu"><span>Блоки питания</span><span class="catdrop-cnt">219 ›</span></button>
+            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="cooler"><span>Охлаждение процессора</span><span class="catdrop-cnt">340 ›</span></button>
+            <button class="catdrop-link" style="color:var(--dns-orange-600); font-weight:700;" data-act="jump" data-to="results"><span>Готовые сборки под задачи</span><span>›</span></button>
+          </div>
+        </div>
+      </div>
+    `;
+  } else {
+    rightPanel = `
+      <div>
+        <div class="catdrop-sec-title">Компьютерная техника и периферия «Создано DNS»</div>
+        <div class="catdrop-cols">
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <button class="catdrop-link" data-act="jump" data-to="results"><span>Персональные компьютеры</span><span class="catdrop-cnt">310</span></button>
+            <button class="catdrop-link" data-act="home_stub"><span>Ноутбуки</span><span class="catdrop-cnt">42</span></button>
+            <button class="catdrop-link" data-act="home_stub"><span>Моноблоки</span><span class="catdrop-cnt">6</span></button>
+            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="case"><span>Корпуса</span><span class="catdrop-cnt">87</span></button>
+            <button class="catdrop-link" data-act="enter_configurator"><span>Комплектующие для ПК</span><span class="catdrop-cnt">311 ›</span></button>
+            <button class="catdrop-link" data-act="home_stub"><span>Мониторы</span><span class="catdrop-cnt">86</span></button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <button class="catdrop-link" data-act="home_stub"><span>Мыши</span><span class="catdrop-cnt">314</span></button>
+            <button class="catdrop-link" data-act="home_stub"><span>Клавиатуры</span><span class="catdrop-cnt">192</span></button>
+            <button class="catdrop-link" data-act="home_stub"><span>Игровые наборы</span><span class="catdrop-cnt">36</span></button>
+            <button class="catdrop-link" data-act="home_stub"><span>Наушники и гарнитуры</span><span class="catdrop-cnt">225</span></button>
+            <button class="catdrop-link" style="color:var(--dns-orange-600); font-weight:700;" data-act="enter_configurator"><span>Конфигуратор сборки ПК</span><span>›</span></button>
+            <button class="catdrop-link" data-act="home_stub"><span>Веб-камеры</span><span class="catdrop-cnt">14</span></button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <button class="catdrop-link" data-act="home_stub"><span>Сетевое оборудование</span><span class="catdrop-cnt">204 ›</span></button>
+            <button class="catdrop-link" data-act="home_stub"><span>Питание</span><span class="catdrop-cnt">461 ›</span></button>
+            <button class="catdrop-link" data-act="home_stub"><span>Оргтехника</span><span class="catdrop-cnt">308 ›</span></button>
+            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="ssd"><span>Накопители, кабели, аксессуары</span><span class="catdrop-cnt">375 ›</span></button>
+            <button class="catdrop-link" data-act="home_stub"><span>Рюкзаки, сумки, чехлы</span><span class="catdrop-cnt">163 ›</span></button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="catdrop-sec-title">Бытовая техника и товары для дома «Создано DNS»</div>
+        <div class="catdrop-cols">
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <button class="catdrop-link" data-act="home_stub"><span>Кухонная техника</span><span class="catdrop-cnt">1334 ›</span></button>
+            <button class="catdrop-link" data-act="home_stub"><span>Климатическая техника</span><span class="catdrop-cnt">307 ›</span></button>
+            <button class="catdrop-link" data-act="home_stub"><span>Уход за одеждой</span><span class="catdrop-cnt">220 ›</span></button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <button class="catdrop-link" data-act="home_stub"><span>Техника для уборки</span><span class="catdrop-cnt">195 ›</span></button>
+            <button class="catdrop-link" data-act="home_stub"><span>Техника для красоты и ухода</span><span class="catdrop-cnt">256 ›</span></button>
+            <button class="catdrop-link" data-act="home_stub"><span>Умный дом</span><span class="catdrop-cnt">22 ›</span></button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <button class="catdrop-link" data-act="home_stub"><span>Освещение</span><span class="catdrop-cnt">33 ›</span></button>
+            <button class="catdrop-link" data-act="home_stub"><span>Посуда</span><span class="catdrop-cnt">328 ›</span></button>
+            <button class="catdrop-link" data-act="home_stub"><span>Бытовая химия</span><span class="catdrop-cnt">39 ›</span></button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="dns-catalog-dropdown" data-stop="1">
+      <div class="dns-catdrop-left">${leftList}</div>
+      <div class="dns-catdrop-right">${rightPanel}</div>
+    </div>
+  `;
+}
+
+function renderHeader() {
+  const ev = evaluateBuild(state.build);
+  const filledCount = ev.totalItemsCount;
+  const isHome = state.screen === 'home';
+
+  return `
+    <header class="dns-header ${state.catalogMenuOpen ? 'with-catalog-menu' : ''}">
+      <div class="dns-header-inner ${isHome ? 'home-mode' : ''}">
+        <div class="dns-util-row">
+          <div class="dns-util-left">
+            <span class="dns-util-item">
+              <svg width="18" height="12" viewBox="0 0 18 12" style="border-radius:2px; border:1px solid #D9D9D9;"><rect width="18" height="4" fill="#FFF"/><rect y="4" width="18" height="4" fill="#0039A6"/><rect y="8" width="18" height="4" fill="#D52B1E"/></svg>
+              <span>Ru ▾</span>
+            </span>
+            <span class="dns-util-item">${uiSvg('pin', 14)} Москва</span>
+          </div>
+          <div class="dns-util-nav">
+            <span class="dns-util-item">DNS Видео <span class="dns-orange-dot"></span></span>
+            <span>Магазины</span>
+            <span>Доставка</span>
+            <span>Покупателям ▾</span>
+            <span>Юрлицам</span>
+            <button style="color:inherit;" data-act="open_club">Клуб DNS</button>
+            <span>Предложения брендов</span>
+            <span>Сотрудничество ▾</span>
+          </div>
+          <span>8-800-77-07-999</span>
+        </div>
+
+        <div class="dns-main-row">
+          <div class="dns-brand-pill">
+            <button class="dns-wordmark" data-act="jump" data-to="home" title="На главную DNS">DNS</button>
+            <button class="dns-catalog-btn" data-act="toggle_catalog_menu">Каталог ▾</button>
+          </div>
+
+          <div class="dns-global-search">
+            <input type="text" id="global-search-inp" value="${esc(state.globalSearch)}" placeholder="Поиск по сайту (например: RTX 5090, Ryzen, DEEPCOOL, AM4)..." autocomplete="off">
+            <div class="dns-search-tools">
+              ${state.globalSearch ? `<button style="font-size:16px; color:var(--dns-text-muted); padding:0 4px;" data-act="clear_global_search" title="Очистить поиск">×</button>` : uiSvg('cam', 20)}
+              <span class="dns-vdiv"></span>
+              <button style="display:flex; align-items:center;" data-act="submit_global_search" title="Найти">${uiSvg('search', 20)}</button>
+            </div>
+            ${renderGlobalSearchDropdown()}
+          </div>
+
+          <div class="dns-header-actions">
+            <button class="dns-hdr-act" data-act="home_stub">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 16v-6M10 16V5M15 16V8"/></svg>
+              <span>Сравнение</span>
+            </button>
+            <button class="dns-hdr-act" data-act="home_stub">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M10 16.5l-6.2-5.9c-1.5-1.5-1.5-3.9 0-5.4 1.4-1.4 3.7-1.3 5.1.2L10 6.6l1.1-1.2c1.4-1.5 3.7-1.6 5.1-.2 1.5 1.5 1.5 3.9 0 5.4z"/></svg>
+              <span>Избранное</span>
+            </button>
+            <button class="dns-hdr-act" data-act="${filledCount ? 'open_cart' : 'empty_cart_toast'}">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4H5l2 9h8.5l2-6.5H5.8"/><circle cx="8" cy="15.5" r="1"/><circle cx="14.5" cy="15.5" r="1"/></svg>
+              ${filledCount ? `<span class="dns-cart-badge">${filledCount}</span>` : ''}
+              <strong style="font-size:12px;">${filledCount ? fmt(ev.totalWithService) : 'Корзина'}</strong>
+            </button>
+            <button class="dns-hdr-act" data-act="home_stub">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="6.5" r="3.5"/><path d="M4 17c.8-3 3.1-4.5 6-4.5s5.2 1.5 6 4.5"/></svg>
+              <span>Войти</span>
+            </button>
+          </div>
+
+          ${renderCatalogDropdown()}
+        </div>
+      </div>
+    </header>
+  `;
+}
+
+function renderGlobalSearchDropdown() {
+  if (!state.globalSearchOpen) return '';
+  const q = state.globalSearch.trim();
+  if (q.length < 2) return '';
+  const hits = searchAllParts(q);
+  const hasAny = SLOTS.some(s => state.build[s.key]);
+  if (hits.length === 0) {
+    return `
+      <div class="global-search-drop">
+        <div style="padding:12px; font-size:13px; color:var(--dns-text-muted);">По запросу «${esc(q)}» ничего не нашлось. Попробуйте RTX 5090, Ryzen 7, DEEPCOOL или B550.</div>
+      </div>
+    `;
+  }
+  const rows = hits.slice(0, 8).map(h => {
+    const { st } = hasAny ? previewPartStatus(h.slot, h.part, state.build) : { st: null };
+    const dotCls = !st ? 'dot-muted' : ({ conflict: 'dot-red', check: 'dot-amber', advice: 'dot-blue', ok: 'dot-green' }[st?.level] || 'dot-green');
+    return `
+      <button class="gs-item" data-act="pick_global_part" data-slot="${h.slot}" data-id="${h.part.id}">
+        <div class="gs-thumb">${partImgHtml(h.slot, h.part, 34)}</div>
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:13px; font-weight:700; color:var(--dns-text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(h.part.name)}</div>
+          <div style="font-size:11px; color:var(--dns-text-muted);">${esc(h.slotLabel)}</div>
+        </div>
+        ${st ? `<span class="status-inline" style="font-size:11px; flex-shrink:0;"><span class="dot-6 ${dotCls}"></span><span>${st.level === 'conflict' ? 'Конфликт' : (st.level === 'check' ? 'Проверить' : 'Подходит')}</span></span>` : ''}
+        <strong style="font-size:13px; white-space:nowrap; margin-left:6px;">${fmt(h.part.price)}</strong>
+      </button>
+    `;
+  }).join('');
+  return `
+    <div class="global-search-drop">
+      ${rows}
+      <div class="gs-foot">
+        <span style="font-size:12px; color:var(--dns-text-muted);">Найдено позиций: ${hits.length}</span>
+        <button class="btn-ghost-link" style="font-size:12px;" data-act="submit_global_search">Открыть в каталоге «${esc(hits[0].slotLabel)}» →</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderHome() {
+  const filledCount = SLOTS.filter(s => state.build[s.key]).length;
+
+  const storiesData = [
+    { type: 'news', bg: '#8635A7', img: 'home-assets/story-1.webp', title: 'Новинка! Портативная аудиосистема Fiero Hipe Cube FRPA-120', act: 'home_stub' },
+    { type: 'reviews', bg: '#9E9EA0', img: 'home-assets/story-2.webp', title: 'Обзор, сравнение и тесты блоков питания мощностью 650 Вт: Thermaltake, POWERMAN...', act: 'open_club' },
+    { type: 'blogs', bg: '#4D5354', img: 'home-assets/story-3.webp', title: 'Как установить кулер процессора', act: 'enter_configurator' },
+    { type: 'news', bg: '#423F3E', img: 'home-assets/story-4.webp', title: 'Новинка! Пылесос DEXP DVC-1800H', act: 'home_stub' },
+    { type: 'blogs', bg: '#878A76', img: 'home-assets/story-5.webp', title: 'Как легко настроить EasyMesh на двух роутерах — расширяем Wi-Fi в доме', act: 'home_stub' }
+  ];
+  const filteredStories = state.homeFeedTab === 'all' ? storiesData : storiesData.filter(s => s.type === state.homeFeedTab);
+
+  return `
+    <div class="wrap-home">
+      <div class="home-tiles-track">
+        <div class="home-tile home-tile-wide" style="background:#FFF7DA;">
+          <div>
+            <div class="home-tile-title">Личный кабинет</div>
+            <div class="home-tile-sub" style="margin-top:6px;">Получайте бонусы, отслеживайте заказы и делитесь мнением</div>
+          </div>
+          <div class="home-tile-btns">
+            <button class="home-pill-white" data-act="home_stub">Войти</button>
+            <button class="home-pill-white" data-act="home_stub">Мои заказы</button>
+          </div>
+          <img class="home-tile-art-img" src="home-assets/tile-lk.webp" alt="">
+        </div>
+
+        <button class="home-tile" style="background:linear-gradient(145deg, #FEF4EA 0%, #FCECE0 100%);" data-act="home_stub">
+          <div class="home-tile-title">Создано DNS</div>
+          <div class="home-tile-sub">Большой выбор техники для дома и вас</div>
+          <img class="home-tile-art-img" src="home-assets/tile-created.png" alt="">
+        </button>
+
+        <button class="home-tile home-tile-video" style="background:linear-gradient(145deg, #FEF4EA 0%, #FCECE0 100%);" data-act="home_stub">
+          <div class="home-tile-title">DNS Видео</div>
+          <div class="home-tile-sub">короткие видео о товарах</div>
+          <span class="home-new-badge">НОВИНКА</span>
+          <img class="home-tile-art-img" src="home-assets/tile-video.png" alt="">
+        </button>
+
+        <button class="home-tile home-tile-build-pc" style="background:linear-gradient(145deg, #F5F6F8 0%, #ECEEF1 100%);" data-act="enter_configurator" title="Открыть Конфигуратор ПК DNS">
+          <div class="home-tile-title">Собрать ПК</div>
+          <div class="home-tile-sub">Без проблем с совместимостью</div>
+          ${filledCount ? `<span class="home-tile-status">В сборке ${filledCount}/8</span>` : ''}
+          <img class="home-tile-art-img" src="home-assets/tile-buildpc.png" alt="">
+        </button>
+
+        <button class="home-tile" style="background:linear-gradient(145deg, #F2EFFB 0%, #EAE5F8 100%);" data-act="home_stub">
+          <div class="home-tile-title">Подарочные карты</div>
+          <div class="home-tile-sub">Дарите любимым</div>
+          <img class="home-tile-art-img" src="home-assets/tile-gift.png" alt="">
+        </button>
+
+        <button class="home-tile" style="background:linear-gradient(145deg, #ECF5FC 0%, #E3F0FA 100%);" data-act="jump" data-to="results" title="Открыть 3 готовые сборки под ваши задачи">
+          <div class="home-tile-title">Рейтинг сборок ПК</div>
+          <div class="home-tile-sub">Сборки ПК от пользователей</div>
+          <img class="home-tile-art-img" src="home-assets/tile-rating.png" alt="">
+        </button>
+
+        <button class="home-tile" style="background:linear-gradient(145deg, #ECF8EE 0%, #E3F5E6 100%);" data-act="home_stub">
+          <div class="home-tile-title">Предложения брендов</div>
+          <div class="home-tile-sub">Скидки, выгодные комплекты, предзаказы</div>
+          <img class="home-tile-art-img" src="home-assets/tile-brands.png" alt="">
+        </button>
+      </div>
+
+      <section class="home-collections-grid">
+        <div>
+          <div class="home-col-title">Персональная подборка</div>
+          <div class="home-col-body">
+            <div class="home-col-thumb"><img src="home-assets/col-personal.jpg" alt="Персональная подборка"></div>
+            <div class="home-col-links">
+              <button class="home-col-link" data-act="home_stub">Наушники и гарнитуры</button>
+              <button class="home-col-link" data-act="enter_configurator_slot" data-slot="case">Корпуса</button>
+              <button class="home-col-link" data-act="home_stub">Смартфоны</button>
+              <button class="home-col-link" data-act="enter_configurator_slot" data-slot="mb">Материнские платы</button>
+              <button class="home-col-link" data-act="enter_configurator_slot" data-slot="gpu">Видеокарты</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="home-col-title">Сезонные товары</div>
+          <div class="home-col-body">
+            <div class="home-col-thumb"><img src="home-assets/col-seasonal.jpg" alt="Сезонные товары"></div>
+            <div class="home-col-links">
+              <button class="home-col-link" data-act="home_stub">Конвекторы</button>
+              <button class="home-col-link" data-act="home_stub">Электрические инфракрасные ...</button>
+              <button class="home-col-link" data-act="home_stub">Масляные обогреватели</button>
+              <button class="home-col-link" data-act="home_stub">Пуско-зарядные устройства</button>
+              <button class="home-col-link" data-act="home_stub">Умные розетки</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="home-col-title">Умный дом</div>
+          <div class="home-col-body">
+            <div class="home-col-thumb"><img src="home-assets/col-smarthome.jpg" alt="Умный дом"></div>
+            <div class="home-col-links">
+              <button class="home-col-link" data-act="home_stub">Датчики</button>
+              <button class="home-col-link" data-act="home_stub">Освещение</button>
+              <button class="home-col-link" data-act="home_stub">Центры управления</button>
+              <button class="home-col-link" data-act="home_stub">Розетки</button>
+              <button class="home-col-link" data-act="home_stub">Выключатели</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="home-col-title">Комплектующие для ПК</div>
+          <div class="home-col-body">
+            <div class="home-col-thumb"><img src="home-assets/col-pcparts.jpg" alt="Комплектующие для ПК"></div>
+            <div class="home-col-links">
+              <button class="home-col-link" data-act="enter_configurator_slot" data-slot="cpu">Процессоры</button>
+              <button class="home-col-link" data-act="enter_configurator_slot" data-slot="mb">Материнские платы</button>
+              <button class="home-col-link" data-act="enter_configurator_slot" data-slot="gpu">Видеокарты</button>
+              <button class="home-col-link" data-act="enter_configurator_slot" data-slot="ram">Оперативная память</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="home-brands-track">
+        <div class="home-brand-tile" style="font-weight:700; font-size:20px; letter-spacing:2px;">DEXP</div>
+        <div class="home-brand-tile" style="font-weight:700; font-size:15px; letter-spacing:1.5px; gap:5px;">
+          <svg width="18" height="14" viewBox="0 0 18 14"><path d="M2 2l7 10L16 2h-4l-3 5-3-5H2z" fill="#DC2626"/></svg>
+          <span>ARDOR</span>
+        </div>
+        <div class="home-brand-tile" style="font-style:italic; font-weight:700; font-size:16px;">FinePower</div>
+        <div class="home-brand-tile" style="font-size:22px; letter-spacing:1px;">eigen</div>
+        <div class="home-brand-tile" style="font-weight:700; font-size:16px; letter-spacing:1px;">SAMSUNG</div>
+        <div class="home-brand-tile">
+          <div style="width:28px; height:28px; border-radius:8px; background:#FF6900; color:#FFFFFF; font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center;">mi</div>
+        </div>
+        <div class="home-brand-tile" style="font-weight:700; font-size:17px; letter-spacing:1px;">HONOR</div>
+        <div class="home-brand-tile" style="font-size:17px; font-weight:700; gap:4px;">
+          <span></span><span>Apple</span>
+        </div>
+        <div class="home-brand-tile" style="font-weight:700; font-size:21px;">Haier</div>
+        <div class="home-brand-tile" style="font-weight:700; font-size:15px; color:#CF0A2C;">HUAWEI</div>
+        <div class="home-brand-tile" style="font-weight:700; font-size:18px; font-style:italic;">MSI</div>
+        <div class="home-brand-tile" style="font-weight:700; font-size:18px; color:#A50034;">LG</div>
+      </div>
+
+      <section class="home-feed-wrap">
+        <div class="home-feed-pills">
+          ${[
+            ['all', 'Все'],
+            ['news', 'Новости'],
+            ['blogs', 'Блоги'],
+            ['reviews', 'Обзоры']
+          ].map(([k, lbl]) => `
+            <button class="home-feed-pill ${state.homeFeedTab === k ? 'active' : ''}" data-act="set_home_feed" data-val="${k}">${lbl}</button>
+          `).join('')}
+        </div>
+
+        <div class="home-stories-track">
+          ${state.homeFeedTab === 'all' ? `
+            <button class="home-story-banner" data-act="home_stub">
+              <img src="home-assets/story-0-banner.png" alt="Акция DNS">
+            </button>
+          ` : ''}
+
+          ${filteredStories.map(s => `
+            <button class="home-story-card" style="background:${s.bg};" data-act="${s.act}">
+              <img class="home-story-cover" src="${s.img}" alt="">
+              <div class="home-story-body">
+                <div class="home-story-txt">${s.title}</div>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+      </section>
+    </div>
+
+    <footer class="dns-footer">
+      <div class="dns-footer-inner">
+        <div class="dns-footer-brands">
+          <div style="font-size:20px; font-weight:700; font-style:italic; color:var(--dns-orange-500);">DNS</div>
+          <div style="font-size:18px; font-weight:700; font-style:italic; color:var(--dns-orange-500);">DNS <span style="background:#1F242D; color:#FFFFFF; font-style:normal; font-size:11px; padding:2px 6px; border-radius:4px;">КЛУБ</span></div>
+          <div style="font-size:18px; font-weight:700; font-style:italic; color:var(--dns-orange-500);">DNS <span style="color:#FFFFFF; font-style:normal;">&lt;tech</span></div>
+          <div style="font-size:18px; font-weight:700; font-style:italic; color:var(--dns-orange-500);">DNS <span style="border:1px solid var(--dns-orange-500); font-style:normal; font-size:11px; padding:1px 6px; border-radius:4px; color:#FFFFFF;">GROUP</span></div>
+        </div>
+
+        <div class="dns-footer-cols">
+          <div>
+            <div class="dns-footer-h">Компания</div>
+            <div class="dns-footer-list">
+              <span>О компании</span>
+              <span>Новости</span>
+              <span>Партнерам (аренда, сотрудничество)</span>
+              <span>Вакансии</span>
+              <span>Политика компании в отношении обработки персональных данных</span>
+              <span>Правила продаж</span>
+              <span>Правила пользования сайта</span>
+              <span>Сервисные центры</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="dns-footer-h">Покупателям</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+              <div class="dns-footer-list">
+                <span>Как оформить заказ</span>
+                <span>Способы оплаты</span>
+                <span>Кредиты</span>
+                <span>Доставка</span>
+                <span>Статус заказа</span>
+                <span>Обмен, возврат, гарантия</span>
+                <span>Проверка статуса ремонта</span>
+              </div>
+              <div class="dns-footer-list">
+                <span>Юридическим лицам</span>
+                <span>Проверка счета</span>
+                <span>Корпоративные отделы</span>
+                <span>Подарочные карты</span>
+                <span>Бонусная программа</span>
+                <span>Помощь</span>
+                <span>Обратная связь</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="dns-footer-h">Оставайтесь на связи</div>
+            <div style="font-weight:700; color:#FFFFFF; margin-bottom:6px;">8-800-77-07-999 (с 03:00 до 22:00)</div>
+            <div style="color:#B5B5B5; margin-bottom:14px;">Адреса магазинов</div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="width:28px; height:28px; border-radius:6px; background:#4A4A4A; color:#FFFFFF; font-weight:700; display:inline-flex; align-items:center; justify-content:center;">VK</span>
+              <span style="width:28px; height:28px; border-radius:6px; background:#4A4A4A; color:#FFFFFF; font-weight:700; display:inline-flex; align-items:center; justify-content:center;">▶</span>
+              <span style="margin-left:auto; font-weight:700; color:#FFFFFF;">сбп</span>
+              <span style="background:#0D61AF; color:#FFFFFF; font-size:10px; font-weight:700; padding:3px 7px; border-radius:999px;">АКИТ</span>
+            </div>
+            <div class="dns-footer-qr-box">
+              <div style="font-weight:700; color:#FFFFFF; margin-bottom:10px;">DNS всегда под рукой</div>
+              <div style="display:flex; align-items:center; gap:14px;">
+                <svg width="56" height="56" viewBox="0 0 56 56" fill="none" style="background:#FFFFFF; border-radius:6px; flex-shrink:0;">
+                  <rect x="6" y="6" width="16" height="16" stroke="#111" stroke-width="3"/>
+                  <rect x="11" y="11" width="6" height="6" fill="#111"/>
+                  <rect x="34" y="6" width="16" height="16" stroke="#111" stroke-width="3"/>
+                  <rect x="39" y="11" width="6" height="6" fill="#111"/>
+                  <rect x="6" y="34" width="16" height="16" stroke="#111" stroke-width="3"/>
+                  <rect x="11" y="39" width="6" height="6" fill="#111"/>
+                  <path d="M28 8v10M28 24v24M8 28h16M36 34h14M36 44h10" stroke="#111" stroke-width="3"/>
+                </svg>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; font-size:12px; color:#E5E5E5;">
+                  <span>▶ Google Play</span>
+                  <span> App Store</span>
+                  <span>AppGallery</span>
+                  <span>RuStore</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="padding-top:20px; color:#8C8C8C; font-size:12px;">
+          © 2002–2026 Компания DNS. Прототип главной страницы и сценария Конфигуратора ПК.
+        </div>
+      </div>
+    </footer>
+
+    <div class="home-float-ctrls">
+      <button class="home-float-up" data-act="scroll_top" title="Наверх">↑</button>
+      <button class="home-float-orb" data-act="enter_configurator" title="Открыть Конфигуратор ПК">ПК</button>
+    </div>
+  `;
+}
+
+function renderResults() {
+  const b = state.brief;
+  const tasksMap = { games: `Игры ${b.gameRes}`, '3d': `3D: ${b.d3Level}`, video: `Видео: ${b.videoLevel}`, code: `Код: ${b.codeLevel}`, office: 'Офис и учёба' };
+  const activeTasksText = b.tasks.map(t => tasksMap[t] || t).join(', ') || 'Не выбрано';
+  const minThreshold = getMinRealisticBudget(b);
+  const minimumKey = firstPresetForBrief(b);
+  const minimumPrice = presetPrice(minimumKey);
+  const lowfitPrice = presetPrice('lowfit');
+  const isLowBudget = b.budget < minimumPrice;
+  const chips = getQuizBudgetChips(minThreshold);
+  const presetKeys = getBuildPresetKeys(b.budget);
+  const recommended = [...presetKeys].reverse().find(key => presetPrice(key) >= minimumPrice && presetPrice(key) <= b.budget);
+
+  const popTasksHtml = state.openPopover === 'tasks' ? `
+    <div class="popover">
+      <div class="modal-top" style="margin-bottom:10px;">
+        <strong>Задачи и нагрузка</strong>
+        <button class="icon-btn" style="width:30px;height:30px;" data-act="close_pop">${uiSvg('close', 16)}</button>
+      </div>
+      <div class="result-menu-group" style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;">
+        ${[['games', 'Игры'], ['3d', '3D и рендер'], ['video', 'Видеомонтаж и фото'], ['code', 'Программирование и ИИ'], ['office', 'Офис и учёба']].map(([k, lbl]) => {
+          const on = b.tasks.includes(k);
+          return `<button class="quiz-opt ${on ? 'selected' : ''}" style="padding:8px 12px;" data-act="toggle_task" data-val="${k}">
+            <div class="quiz-opt-head" style="font-size:13px;"><span>${lbl}</span><span class="quiz-check-box">${on ? '✓' : ''}</span></div>
+          </button>`;
+        }).join('')}
+      </div>
+      ${b.tasks.includes('games') ? `
+        <div style="font-size:12px; font-weight:700; margin-bottom:6px;">Разрешение игр:</div>
+        <div style="display:flex; gap:6px; margin-bottom:12px;">
+          ${['Full HD', '2K (1440p)', '4K'].map(r => `<button class="dns-chip ${b.gameRes === r ? 'active' : ''}" data-act="set_res" data-val="${r}">${r}</button>`).join('')}
+        </div>
+      ` : ''}
+      ${b.tasks.includes('3d') ? `<label class="result-menu-label">Нагрузка в Blender
+        <select class="input" id="results-d3">${['Базовые сцены', 'Рабочий рендер', 'Тяжёлые проекты и движки'].map(level =>
+          `<option ${level === b.d3Level ? 'selected' : ''}>${level}</option>`).join('')}</select>
+      </label>` : ''}
+      <button class="btn btn-m" style="width:100%;" data-act="close_pop">Готово</button>
+    </div>
+  ` : '';
+
+  const popPrefsHtml = state.openPopover === 'prefs' ? `
+    <div class="popover">
+      <div class="modal-top" style="margin-bottom:10px;">
+        <strong>Корпус и приоритет</strong>
+        <button class="icon-btn" style="width:30px;height:30px;" data-act="close_pop">${uiSvg('close', 16)}</button>
+      </div>
+      <div style="font-size:12px; font-weight:700; margin-bottom:6px;">Размер корпуса:</div>
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        ${['Обычный', 'Компактный'].map(v => `<button class="dns-chip ${b.caseSize === v ? 'active' : ''}" data-act="set_pref" data-field="caseSize" data-val="${v}">${v}</button>`).join('')}
+      </div>
+      <div style="font-size:12px; font-weight:700; margin-bottom:6px;">Приоритет:</div>
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        ${['Баланс', 'Мощность', 'Потише'].map(v => `<button class="dns-chip ${b.priority === v ? 'active' : ''}" data-act="set_pref" data-field="priority" data-val="${v}">${v}</button>`).join('')}
+      </div>
+      <button class="btn btn-m" style="width:100%;" data-act="close_pop">Применить</button>
+    </div>
+  ` : '';
+
+  const popBudgetHtml = state.openPopover === 'budget' ? `
+    <div class="popover">
+      <div class="modal-top" style="margin-bottom:8px;">
+        <strong>Изменить бюджет</strong>
+        <button class="icon-btn" style="width:30px;height:30px;" data-act="close_pop">${uiSvg('close', 16)}</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;">
+        ${[
+          [chips[0], `от ${fmt(chips[0])} (под выбранные задачи)`],
+          [chips[1], `до ${fmt(chips[1])} (оптимальный баланс)`],
+          [chips[2], `до ${fmt(chips[2])} (с запасом)`],
+          [90000, '90 000 ₽']
+        ].map(([val, lbl]) => `
+          <button class="quiz-opt ${b.budget === val ? 'selected' : ''}" style="padding:8px 12px;" data-act="set_budget" data-val="${val}">
+            <div class="quiz-opt-head" style="font-size:13px;"><span>${lbl}</span><span class="quiz-check-box">${b.budget === val ? '✓' : ''}</span></div>
+          </button>
+        `).join('')}
+      </div>
+      <input class="input" style="width:100%; margin-bottom:10px;" type="number" min="1" step="1" required id="pop-budget-inp" value="${b.budget}">
+      <label class="flt-opt" style="margin-bottom:12px;">
+        <span class="flt-opt-l"><input type="checkbox" id="chk-dns-asm-res" ${b.dnsAssembly ? 'checked' : ''}> Учесть сборку DNS (+5 099 ₽)</span>
+      </label>
+      <button class="btn btn-m" style="width:100%;" data-act="apply_budget_inp">Применить</button>
+    </div>
+  ` : '';
+
+  const lowBudgetBanner = isLowBudget ? `
+    <div class="inline-alert alert-warning result-budget-alert">
+      <div>
+        <strong>Бюджета ${fmt(b.budget)} не хватает</strong>
+        <div>${minimumKey === 'lowfit' ? '' : `Для Full HD есть вариант за ${fmt(lowfitPrice)}. `}Ближайший вариант для выбранного сценария стоит ${fmt(minimumPrice)}.</div>
+      </div>
+      <button class="btn btn-primary btn-m" data-act="set_budget_and_close" data-val="${minThreshold}">Поднять бюджет до ${fmt(minThreshold)}</button>
+    </div>` : '';
+
+  const cardsHtml = presetKeys.map(key => {
+    const p = PRESET_BUILDS[key];
+    const ev = evaluateBuild(p.parts, null, new Set());
+    const price = ev.totalWithService;
+    const delta = b.budget - price;
+    const csPart = findPart('case', p.parts.case);
+    const casePhoto = { lowfit: './home-assets/recommendations/rare-m6.jpg', eco: './home-assets/recommendations/rare-m6.jpg',
+      opt: './home-assets/recommendations/cg530.jpg', pro: './home-assets/recommendations/fv150.jpg' }[key];
+    const isRecommended = key === recommended;
+    const fps = fpsForScenario(key, 'cyberpunk', b.gameRes);
+    const blender = comparisonBlender.classroom[key];
+    const partSummary = [
+      ['Процессор', findPart('cpu', p.parts.cpu).name.replace(/^Процессор | OEM$/g, '')],
+      ['Видеокарта', comparisonGpu[key]],
+      ['Память', findPart('ram', p.parts.ram).specs.split(',')[0]],
+      ['SSD', findPart('ssd', p.parts.ssd).name.replace(/^.*?накопитель /, '')]
+    ];
+    const why = [
+      b.tasks.includes('games') && (key === 'lowfit' ? 'Графика для Full HD. В 2K может потребоваться снизить настройки.' :
+        fps ? 'Сравните средний FPS в Cyberpunk 2077 на одинаковых настройках.' : 'Для выбранного разрешения пока нет сопоставимых тестов.'),
+      b.tasks.includes('3d') && (blender ? 'Для Blender можно сравнить скорость рендера в одинаковой сцене.' : 'Для рендера Blender в этом варианте нет данных.'),
+      b.tasks.includes('video') && 'Для монтажа указаны характеристики процессора, памяти и накопителя.',
+      (b.tasks.includes('code') || b.tasks.includes('office')) && 'Для рабочих задач можно сравнить объём памяти и накопителя.'
+    ].filter(Boolean);
+    const role = isRecommended ? 'Рекомендуем для этого сценария' : key === 'lowfit' ? 'Базовый Full HD' :
+      key === 'pro' ? 'С запасом' : key === 'eco' ? 'Экономнее' : 'Больше видеопамяти';
+    return `
+      <article class="preset-card ${isRecommended ? 'result-recommended' : ''}">
+        <div class="preset-media">
+          ${casePhoto ? `<img class="preset-media-main" src="${casePhoto}" alt="">` : hwSvg('case', 72)}
+        </div>
+        <div class="result-case-label">Корпус: ${esc(csPart.name.replace(/^Корпус /, ''))}</div>
+        <span class="preset-tag">${role}</span>
+        <div>
+          <strong class="result-price">${fmt(price)}</strong>
+          <div class="result-match ${delta < 0 ? 'price-over' : ''}">${delta < 0 ? `${fmt(-delta)} сверх бюджета` : `${fmt(delta)} ниже бюджета`}${ev.dnsServiceFee ? ', со сборкой' : ''}</div>
+        </div>
+        <div class="status-inline"><span class="dot-6 dot-green"></span>Комплектующие по тестовому каталогу</div>
+        <div class="preset-why"><strong>Почему этот вариант</strong>${why.map(line => `<div>${line}</div>`).join('')}</div>
+        <strong>Комплектующие</strong>
+        <dl class="result-parts">${partSummary.map(([label, value]) => `<dt>${label}</dt><dd>${esc(value)}</dd>`).join('')}</dl>
+        <div class="preset-perf">
+          <strong>Производительность</strong>
+          <div class="perf-subblock"><span>Cyberpunk 2077, ${esc(b.gameRes)}</span><strong>${fps === null ? 'Нет данных' : `≈ ${fps} FPS`}</strong></div>
+          <div class="perf-subblock"><span>Blender, Classroom</span><strong>${blender ? `${integerFormat.format(blender)} сэмплов/мин` : 'Нет данных'}</strong></div>
+          <button class="result-disclosure" data-act="open_comparison" data-id="${key}">Проверить на других настройках</button>
+        </div>
+        <button class="btn ${isRecommended ? 'btn-primary' : ''} btn-m" style="margin-top:auto; width:100%;" data-act="load_preset" data-id="${key}">Открыть в конфигураторе</button>
+      </article>`;
+  }).join('');
+
+  return `
+    <div class="wrap">
+      <div class="section-head">
+        <h1>Подобрали 3 сборки под ваши задачи</h1>
+        <button class="btn-ghost-link" data-act="open_quiz">Пройти опрос заново</button>
+      </div>
+      <div class="results-stage new-added" data-new-tag="Новый экран: 3 сборки под задачи">
+      <div class="answer-bar new-added" data-new-tag="Новые кликабельные ответы">
+        <div class="answer-bar-top">
+          <div class="answer-chips result-summary">
+            <div class="chip-wrap">
+              <button class="result-control" data-act="open_pop" data-pop="tasks">Задачи: ${esc(activeTasksText)} ▾</button>
+              ${popTasksHtml}
+            </div>
+            <div class="chip-wrap">
+              <button class="result-control" data-act="open_pop" data-pop="prefs">Корпус и приоритет: ${esc(b.caseSize.toLowerCase())}, ${esc(b.priority.toLowerCase())} ▾</button>
+              ${popPrefsHtml}
+            </div>
+            <div class="chip-wrap">
+              <button class="result-control" data-act="open_pop" data-pop="budget">Бюджет: ${fmt(b.budget)} ▾</button>
+              ${popBudgetHtml}
+            </div>
+          </div>
+          <span class="result-match">Цены для теста</span>
+        </div>
+      </div>
+      ${lowBudgetBanner}
+      <div class="preset-grid">${cardsHtml}</div>
+      </div>
+    </div>
+  `;
+}
+
+function getPc3dPartLabel(slot, part) {
+  return slot === 'gpu' ? window.graphicsArchetypeName(part.fans) : (part.archetypeName || part.name);
+}
+
+function renderSidebarViewer(ev, b) {
+  const cs = findPart('case', b.case);
+  const confCnt = ev.issues.filter(i => i.level === 'conflict').length;
+  const chkCnt = ev.issues.filter(i => i.level === 'check').length;
+  const selSlot = state.pc3dSelected || ev.issues[0]?.slots[0] || SLOTS.find(s => b[s.key])?.key || 'gpu';
+  const selPart = findPart(selSlot, b[selSlot]);
+  const selSt = ev.slotStatus[selSlot];
+  const selObj = VIEWER_SLOTS.find(s => s.key === selSlot) || SLOTS[0];
+  const hudTitle = selPart
+    ? esc(getPc3dPartLabel(selSlot, selPart))
+    : `${selObj.label}: не выбрано`;
+
+  if (state.cfgViewMode === 'photo') {
+    return `
+      <div class="side-3d-photo-box">
+        <div class="pc3d-overlay-top">
+          <div class="pc3d-ctrl-group">
+            <button class="pc3d-btn" data-act="set_cfg_view" data-val="3d">3D-макет</button>
+            <button class="pc3d-btn active" data-act="set_cfg_view" data-val="photo">Фото</button>
+          </div>
+          <div class="pc3d-ctrl-group">
+            <button class="pc3d-btn" data-act="open_viewer_modal">Развернуть ↗</button>
+          </div>
+        </div>
+        ${cs ? `<img src="${esc(cs.img)}" alt="${esc(cs.name)}" referrerpolicy="no-referrer">` : hwSvg('case', 110, '#8C8C8C')}
+        <div style="font-size:12px; font-weight:700; color:var(--dns-text-primary); text-align:center;">${cs ? esc(cs.name) : 'Корпус не выбран'}</div>
+      </div>
+    `;
+  }
+
+  const isModalOpen = state.modal && state.modal.type === 'viewer3d';
+  const hudAction = selSt && selSt.level !== 'ok'
+    ? `<button class="btn btn-primary" style="height:26px; padding:0 9px; font-size:11px; width:auto;" data-act="open_issue" data-slot="${selSlot}">Разобрать</button>`
+    : `<button class="btn" style="height:26px; padding:0 9px; font-size:11px; background:#FFFFFF; color:#111827;" data-act="open_viewer_modal">Детальнее</button>`;
+
+  return `
+    <div class="pc3d-stage">
+      ${isModalOpen ? `<div class="pc3d-loading">3D открыто в большом окне</div>` : `<div id="pc-viewer-mount"></div>`}
+      <div class="pc3d-overlay-top">
+        <div class="pc3d-ctrl-group">
+          <button class="pc3d-btn" data-act="pc3d_preset" data-cam="iso">Изометрия</button>
+          <button class="pc3d-btn" data-act="pc3d_preset" data-cam="side">Сбоку</button>
+          <button class="pc3d-btn" data-act="pc3d_preset" data-cam="front">Спереди</button>
+        </div>
+        <div class="pc3d-ctrl-group">
+          <button class="pc3d-btn" data-act="set_cfg_view" data-val="photo" title="Показать фото корпуса">Фото</button>
+          <button class="pc3d-btn" data-act="open_viewer_modal" title="Открыть 3D на весь экран">Развернуть ↗</button>
+        </div>
+      </div>
+      <div class="pc3d-hud">
+        <div style="min-width:0; flex:1;">
+          <div style="font-size:11.5px; font-weight:700; color:#FFFFFF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${hudTitle}</div>
+          <div style="font-size:11px; color:${selSt && selSt.level === 'conflict' ? '#FCA5A5' : (selSt && selSt.level === 'check' ? '#FCD34D' : '#A7F3D0')};">${selSt ? esc(selSt.label) : (confCnt ? `Конфликты: ${confCnt}` : (chkCnt ? `Проверить: ${chkCnt}` : 'Совместимо'))}</div>
+        </div>
+        <div style="flex-shrink:0;">${hudAction}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderConfigurator() {
+  const b = state.build;
+  const ev = evaluateBuild(b);
+  const filledCount = SLOTS.filter(s => b[s.key]).length;
+  const hasAny = filledCount > 0;
+  const progressPct = hasAny ? Math.round((filledCount / 8) * 100) : 0;
+
+  const recalcBanner = state.prevSnapshot && hasAny ? `
+    <div class="update-notice"><span role="status">Сборка обновлена${ev.partsTotal === state.prevSnapshot.totalPrice ? '' : `, ${fmtSigned(ev.partsTotal - state.prevSnapshot.totalPrice)}`}</span>
+      <button data-act="revert_snapshot">Отменить замену</button>
+      <button data-act="dismiss_update" aria-label="Скрыть уведомление">×</button>
+    </div>` : '';
+
+  const filledOrder = ['cpu', 'mb', 'psu', 'case', 'gpu', 'cooler', 'ram', 'ssd'];
+  const slotsHtml = (hasAny ? filledOrder.map(key => SLOTS.find(slot => slot.key === key)) : SLOTS).map(s => {
+    const p = findPart(s.key, b[s.key]);
+    if (!p) {
+      let reqLabel = s.req ? 'Обязательно' : '';
+      if (s.key === 'cooler' && ev.coolerOptional) reqLabel = 'Кулер в комплекте CPU';
+      if (s.key === 'gpu' && ev.gpuOptional) reqLabel = 'Необязательно (есть встройка)';
+      return `
+        <div class="slot-row slot-empty">
+          ${hwSvg(s.key, 40, '#8C8C8C')}
+          <div style="font-size:15px; color:var(--dns-text-primary);">${s.label}</div>
+          <div style="display:flex; align-items:center; gap:18px;">
+            ${reqLabel ? `<span style="font-size:13px; color:var(--dns-text-muted);">${reqLabel}</span>` : ''}
+            <button class="btn ${s.key === 'case' ? 'btn-primary' : ''}" data-act="open_catalog" data-slot="${s.key}">Добавить</button>
+          </div>
+        </div>
+      `;
+    }
+    const st = ev.slotStatus[s.key];
+    const pillMap = {
+      conflict: 'pill-conflict',
+      manual: 'pill-manual',
+      check: 'pill-check',
+      advice: 'pill-advice'
+    };
+    const statusBlock = `<button class="status-detail ${st.level === 'ok' ? 'status-inline' : `pill ${pillMap[st.level] || 'pill-check'} pill-click`}" data-act="open_issue" data-slot="${s.key}">${st.level === 'ok' ? '<span class="dot-6 dot-green"></span>' : ''}${esc(compatibilityTitle(st.level))} ›</button>`;
+
+    return `
+      <div class="slot-row ${st.level === 'conflict' ? 'slot-conflict' : ''}">
+        <div class="slot-thumb">${partImgHtml(s.key, p, 48)}</div>
+        <div>
+          <div class="slot-title">${esc(p.name)}</div>
+          <div class="slot-specs">${esc(p.specs)}</div>
+          <div class="slot-avail">В наличии <span class="dns-link">${p.stores}</span></div>
+          <div class="slot-avail">Пункты выдачи <span class="dns-link">доступны</span></div>
+        </div>
+        <div class="slot-mid ${st.level !== 'ok' ? 'new-added new-added-compact' : ''}" ${st.level !== 'ok' ? 'data-new-tag="Новый статус"' : ''}>${statusBlock}</div>
+        <div class="slot-controls">
+          <button class="icon-btn" title="Убрать" data-act="remove_part" data-slot="${s.key}">${uiSvg('trash', 18)}</button>
+          <div class="qty-stepper"><span>−</span><span>1</span><span>+</span></div>
+          <button class="icon-btn" title="Заменить" data-act="open_catalog" data-slot="${s.key}">${uiSvg('replace', 18)}</button>
+          <div class="slot-price">${fmt(p.price)}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const extraSlotsHtml = EXTRA_SLOTS.map(s => {
+    const p = findPart(s.key, b[s.key]);
+    if (!p) {
+      return `
+        <div class="slot-row slot-empty">
+          ${hwSvg(s.key, 38, '#8C8C8C')}
+          <div>
+            <div style="font-size:15px; color:var(--dns-text-primary);">${s.label}</div>
+            <div style="font-size:12px; color:var(--dns-text-muted);">${s.hint}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:14px;">
+            <span style="font-size:12px; color:var(--dns-text-muted);">По желанию</span>
+            <button class="btn" data-act="open_catalog" data-slot="${s.key}">Добавить</button>
+          </div>
+        </div>
+      `;
+    }
+    const st = ev.slotStatus[s.key] || { level: 'ok', label: 'Совместимо' };
+    const statusBlock = st.level === 'ok'
+      ? `<span class="status-inline"><span class="dot-6 dot-green"></span><span>Совместимо</span></span>`
+      : `<button class="pill pill-conflict pill-click" data-act="open_issue" data-slot="${s.key}">${esc(st.label)}</button>`;
+    return `
+      <div class="slot-row ${st.level === 'conflict' ? 'slot-conflict' : ''}">
+        <div class="slot-thumb">${partImgHtml(s.key, p, 48)}</div>
+        <div>
+          <div class="slot-title">${esc(p.name)}</div>
+          <div class="slot-specs">${esc(p.specs)}</div>
+          <div class="slot-avail">В наличии <span class="dns-link">${p.stores}</span></div>
+        </div>
+        <div class="slot-mid">${statusBlock}</div>
+        <div class="slot-controls">
+          <button class="icon-btn" title="Убрать" data-act="remove_part" data-slot="${s.key}">${uiSvg('trash', 18)}</button>
+          <div class="qty-stepper"><span>−</span><span>1</span><span>+</span></div>
+          <button class="icon-btn" title="Заменить" data-act="open_catalog" data-slot="${s.key}">${uiSvg('replace', 18)}</button>
+          <div class="slot-price">${fmt(p.price)}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Compatibility counters
+  const confCnt = ev.issues.filter(i => i.level === 'conflict' || i.level === 'manual').length;
+  const chkCnt = ev.issues.filter(i => i.level === 'check').length;
+  const advCnt = ev.issues.filter(i => i.level === 'advice').length;
+
+  // Right Sidebar (Вариант 1: компактный 3D-квадрат прямо над Buy Box + сворачиваемая совместимость)
+  let topSidebarCard = '';
+  if (!hasAny) {
+    topSidebarCard = `
+      <div class="card card-pad new-added" data-new-tag="Новая карточка: подбор по задачам" style="display:flex; flex-direction:column; gap:14px;">
+        <div>
+          <h2>Не знаете, с чего начать?</h2>
+          <div style="font-size:13px; color:var(--dns-text-secondary); margin-top:4px;">Ответьте на 4 вопроса — подберём 3 готовые сборки с проверкой размеров и наличия</div>
+        </div>
+        <button class="btn btn-primary btn-l" data-act="open_quiz">Подобрать ПК по задачам</button>
+        <div style="border-top:1px solid var(--dns-border-subtle); padding-top:12px;">
+          <div style="font-weight:700; font-size:14px;">Выберите комплектующие</div>
+          <div style="font-size:12px; color:var(--dns-text-muted); margin-top:3px;">Начинайте с любой категории, всё остальное отфильтруем автоматически</div>
+        </div>
+      </div>
+    `;
+  } else {
+    const compatSummaryDot = confCnt ? 'dot-red' : (chkCnt ? 'dot-amber' : (advCnt ? 'dot-blue' : 'dot-green'));
+    const compatSummaryText = confCnt
+      ? `Есть конфликты (${confCnt})`
+      : (chkCnt ? `Совместимо (${filledCount}/8), проверить (${chkCnt})` : (advCnt ? `Совместимо (${filledCount}/8), советов: ${advCnt}` : `Полностью совместимо (${filledCount}/8)`));
+    const compatRowBg = confCnt ? '#FEF2F2' : (chkCnt ? '#FFFDF5' : '#FFFFFF');
+    const compatExpanded = state.acc.compatDetails || confCnt > 0;
+
+    topSidebarCard = `
+      <div class="card side-buy-compact">
+        <div class="side-totals configuration-total">
+          <div><strong>${ev.totalItemsCount} товаров</strong><div class="side-sub">Тестовый каталог</div></div>
+          <div class="side-price-lg">${fmt(ev.totalWithService)}</div>
+        </div>
+        <div class="side-row-split">
+          <span style="display:inline-flex; align-items:center; gap:6px; font-size:13px;">
+            <span>Услуга сборки 5 099 ₽</span>
+            <span style="color:var(--dns-text-muted);">${uiSvg('info', 15)}</span>
+          </span>
+          <label class="dns-toggle" title="${ev.dnsBlockedReason ? esc(ev.dnsBlockedReason) : 'Включить сборку DNS'}">
+            <input type="checkbox" id="chk-dns-asm-cfg" ${state.brief.dnsAssembly && !ev.dnsBlockedReason ? 'checked' : ''} ${ev.dnsBlockedReason ? 'disabled' : ''}>
+            <span class="dns-toggle-track"></span>
+          </label>
+        </div>
+        ${ev.dnsBlockedReason ? `<div style="padding:7px 14px; background:var(--dns-bg-subtle); font-size:11px; color:var(--dns-text-muted); border-bottom:1px solid var(--dns-border-subtle);">${esc(ev.dnsBlockedReason)}</div>` : ''}
+        <button class="pass-row" style="width:100%; background:${compatRowBg};" data-act="toggle_acc" data-key="compatDetails">
+          <span class="status-inline"><span class="dot-6 ${compatSummaryDot}"></span><strong style="font-size:12.5px;">${compatSummaryText}</strong></span>
+          <span class="dns-link" style="font-size:12px; font-weight:700;">${compatExpanded ? 'Свернуть ▴' : 'Детали ▾'}</span>
+        </button>
+        ${compatExpanded ? `
+          <div class="pass-row">
+            <span class="status-inline"><span class="dot-6 dot-green"></span><span>${ev.okChecks.length} проверок пройдено</span></span>
+            <span style="font-size:12px; color:var(--dns-text-muted);">совместимо</span>
+          </div>
+          ${ev.issues.map(iss => {
+            const dotCls = { conflict: 'dot-red', manual: 'dot-muted', unknown: 'dot-muted', check: 'dot-amber', advice: 'dot-blue' }[iss.level];
+            return `
+              <button class="pass-row ${iss.level === 'check' || iss.level === 'conflict' ? 'clickable-warn' : ''}" data-act="open_issue_by_id" data-id="${iss.id}">
+                <span class="status-inline"><span class="dot-6 ${dotCls}"></span><span>${esc(iss.short)}</span></span>
+                <span class="dns-link" style="font-size:12px;">открыть</span>
+              </button>
+            `;
+          }).join('')}
+        ` : ''}
+        <div class="side-checkout-body">
+          <button class="btn btn-primary btn-l" data-act="open_cart">Перейти к оформлению</button>
+          <div class="side-sec-btns">
+            <button class="btn btn-soft" style="height:34px; font-size:13px;" data-act="copy_link">Сохранить</button>
+            <button class="btn btn-soft" style="height:34px; font-size:13px;" data-act="clear_build">Очистить</button>
+            <button class="icon-btn" style="width:34px; height:34px;" data-act="open_club" title="Обсудить в Клубе DNS">${uiSvg('more', 17)}</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  const compatPassportHtml = '';
+
+  const performanceKey = Object.keys(PRESET_BUILDS).find(key => {
+    const p = PRESET_BUILDS[key].parts;
+    return ['cpu', 'gpu', 'ram'].every(slot => p[slot] === b[slot]);
+  });
+  const blenderKey = Object.keys(PRESET_BUILDS).find(key => PRESET_BUILDS[key].parts.gpu === b.gpu);
+  const game = comparisonGames.find(([key]) => key === state.selectedGame);
+  const fps = fpsForScenario(performanceKey, state.selectedGame, state.brief.gameRes);
+  const blender = comparisonBlender.classroom[blenderKey];
+  const perfHtml = !ev.gpu ? '' : `
+    <div class="card cfg-performance">
+      <div class="cfg-perf-heading">
+        <h2>Производительность</h2>
+        <label><span class="a11y-hidden">Выбрать игру</span><select data-game-select="1">
+          ${comparisonGames.map(([id, name]) => `<option value="${id}" ${id === state.selectedGame ? 'selected' : ''}>${name}</option>`).join('')}
+        </select></label>
+      </div>
+      <div class="cfg-perf-row"><img src="${comparisonImage(game[0])}" alt=""><span><strong>${game[1]}</strong><small>${esc(state.brief.gameRes)}</small></span><b>${fps === null ? 'Нет данных' : `≈ ${fps} FPS`}</b></div>
+      <div class="cfg-perf-row"><img src="${comparisonImage('classroom')}" alt=""><span><strong>Blender</strong><small>Сцена Classroom</small></span><b>${blender ? `${integerFormat.format(blender)}<small>сэмплов/мин</small>` : 'Нет данных'}</b></div>
+    </div>`;
+
+  return `
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-title-group">
+          <h1>${hasAny ? (confCnt ? 'Конфигуратор ПК — есть конфликт' : (state.prevSnapshot ? 'Конфигуратор ПК — после замены' : 'Конфигуратор ПК')) : 'Конфигуратор ПК'}</h1>
+        </div>
+        <div style="display:flex; gap:14px; align-items:center;">
+          ${hasAny ? `<button class="btn-ghost-link" data-act="jump" data-to="results">← К 3 вариантам</button>` : ''}
+          <button class="btn-ghost-link" data-act="copy_link">Поделиться</button>
+        </div>
+      </div>
+
+      <div class="cols-cfg">
+        <div>
+          ${recalcBanner}
+          <div class="card">
+            <div class="slot-group-hdr">
+              <h2>Обязательные комплектующие</h2>
+              <div class="slot-group-right">
+                <span class="dot-6 ${hasAny ? 'dot-green' : 'dot-muted'}"></span>
+                <span>${filledCount}/8</span>
+                <span style="color:var(--dns-text-muted);">${uiSvg('info', 16)}</span>
+              </div>
+            </div>
+            <div class="slot-progress-track">
+              <div class="slot-progress-fill" style="width:${progressPct}%"></div>
+            </div>
+            ${slotsHtml}
+          </div>
+
+          <div class="card" style="margin-top:14px;">
+            <button class="slot-group-hdr" style="width:100%; text-align:left;" data-act="toggle_acc" data-key="extraSlots">
+              <h2>Дополнительные комплектующие и периферия</h2>
+              <div class="slot-group-right">
+                <span style="font-size:13px; color:var(--dns-text-muted);">${ev.extraCount ? `Выбрано ${ev.extraCount} из ${EXTRA_SLOTS.length}` : 'По желанию'}</span>
+                <span style="font-size:14px; color:var(--dns-text-muted);">${state.acc.extraSlots ? '▴' : '▾'}</span>
+              </div>
+            </button>
+            ${state.acc.extraSlots ? extraSlotsHtml : ''}
+          </div>
+        </div>
+
+        <aside class="sticky-side">
+          ${topSidebarCard}
+          ${hasAny ? `<div class="card">${renderSidebarViewer(ev, b)}</div>` : ''}
+          ${compatPassportHtml}
+          ${perfHtml}
+          <div class="card">
+            <button class="acc-row-btn" data-act="toggle_acc" data-key="power">
+              <span>Потребление сборки</span>
+              <span style="color:var(--dns-text-muted);">${uiSvg('info', 16)}</span>
+            </button>
+            ${state.acc.power ? `<div class="acc-panel"><div>Нагрузка системы: ~${ev.estWatts} Вт</div><div>Мощность блока питания: ${ev.psuWatt || 'не выбран'} Вт</div></div>` : ''}
+            <button class="acc-row-btn" data-act="toggle_acc" data-key="connectors">
+              <span>Слоты и разъёмы</span>
+              <span style="color:var(--dns-text-muted);">${uiSvg('info', 16)}</span>
+            </button>
+            ${state.acc.connectors ? `<div class="acc-panel"><div>M.2 NVMe: ${b.ssd ? 1 : 0} из 2 занято</div><div>ОЗУ: ${b.ram ? 2 : 0} из 4 слотов занято</div></div>` : ''}
+            <button class="acc-row-btn" data-act="open_club">
+              <span>Обсудить сборку в Клубе DNS</span>
+              <span style="color:var(--dns-text-muted);">${uiSvg('info', 16)}</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  `;
+}
+
+function renderCatalog() {
+  const slot = state.catalog.slot;
+  const slotObj = ALL_SLOTS.find(s => s.key === slot) || { label: slot };
+  const ev = evaluateBuild(state.build);
+  const currentPart = findPart(slot, state.build[slot]);
+  const gpu = ev.gpu;
+
+  let baseItems = (PARTS[slot] || []).map(p => {
+    const { st } = previewPartStatus(slot, p, state.build);
+    return { part: p, st, brand: extractBrand(p.name) };
+  });
+  const slotBrands = Array.from(new Set(baseItems.map(x => x.brand)));
+
+  if (state.catalog.search.trim()) {
+    const q = state.catalog.search.trim().toLowerCase();
+    baseItems = baseItems.filter(it => it.part.name.toLowerCase().includes(q) || it.part.specs.toLowerCase().includes(q));
+  }
+  if (state.catalog.brandFilter && state.catalog.brandFilter !== 'all') {
+    baseItems = baseItems.filter(it => it.brand === state.catalog.brandFilter);
+  }
+  if (slot === 'case' && state.catalog.compactOnly) baseItems = baseItems.filter(it => it.part.lenMm <= 380);
+  if (slot === 'ram' && state.catalog.lowRamOnly) baseItems = baseItems.filter(it => Number.isFinite(it.part.heightMm) && it.part.heightMm <= 40);
+  if (slot === 'case' && state.catalog.spacious) {
+    const ids = new Set(compatibleCases(state.build, true).map(part => part.id));
+    baseItems = baseItems.filter(it => ids.has(it.part.id));
+  }
+  if (slot === 'case' && state.catalog.similarTo) {
+    const reference = findPart('case', state.catalog.similarTo);
+    baseItems = baseItems.filter(it => it.part.id !== reference.id && it.part.color === reference.color);
+  }
+
+  const cntAll = baseItems.length;
+  const cntNoConf = baseItems.filter(it => it.st.level !== 'conflict').length;
+  const cntOk = baseItems.filter(it => it.st.level === 'ok').length;
+  const cntIssues = baseItems.filter(it => ['conflict', 'check', 'unknown', 'manual'].includes(it.st.level)).length;
+
+  let items = baseItems.slice();
+  if (state.catalog.onlyCompat) items = items.filter(it => it.st.level === 'ok' || it.st.level === 'advice');
+  if (state.catalog.statusFilter === 'no_conflict') items = items.filter(it => it.st.level !== 'conflict');
+  if (state.catalog.statusFilter === 'ok_only') items = items.filter(it => it.st.level === 'ok');
+  if (state.catalog.statusFilter === 'issues_only') items = items.filter(it => ['conflict', 'check', 'unknown', 'manual'].includes(it.st.level));
+
+  const orderRank = { ok: 1, advice: 2, check: 3, unknown: 4, manual: 5, conflict: 6 };
+  const conflictRank = { conflict: 1, check: 2, advice: 3, ok: 4 };
+  if (state.catalog.sortBy === 'compat') items.sort((a, b) => orderRank[a.st.level] - orderRank[b.st.level]);
+  else if (state.catalog.sortBy === 'conflicts_first') items.sort((a, b) => conflictRank[a.st.level] - conflictRank[b.st.level]);
+  else if (state.catalog.sortBy === 'cheap') items.sort((a, b) => a.part.price - b.part.price);
+  else if (state.catalog.sortBy === 'expensive') items.sort((a, b) => b.part.price - a.part.price);
+  else if (state.catalog.sortBy === 'compact' && slot === 'case') items.sort((a, b) => a.part.lenMm - b.part.lenMm);
+
+  const hasActiveFilter = Boolean(state.catalog.spacious || state.catalog.similarTo) || !!(state.catalog.search.trim() || state.catalog.onlyCompat || state.catalog.statusFilter !== 'all' || state.catalog.brandFilter !== 'all' || state.catalog.compactOnly || state.catalog.lowRamOnly);
+
+  const itemsHtml = items.length === 0
+    ? `<div class="card card-pad" style="display:flex; justify-content:space-between; align-items:center; gap:12px;"><span>Под выбранные фильтры ничего не нашлось.</span><button class="btn" data-act="reset_cat_filters">Сбросить фильтры</button></div>`
+    : items.map(({ part, st }) => {
+      const isCurrent = currentPart && currentPart.id === part.id;
+      const priceDiff = currentPart ? part.price - currentPart.price : part.price;
+      const diffStr = currentPart ? (priceDiff === 0 ? '+0 ₽ (уже в сборке)' : `${fmtSigned(priceDiff)} к сборке`) : 'Добавит к сборке';
+      const iss = st.mainIssue;
+
+      const statusClass = ({ ok: 'status-inline', conflict: 'pill pill-conflict', check: 'pill pill-check', advice: 'pill pill-advice' })[st.level] || 'pill pill-manual';
+      const statusBadge = `<button class="${statusClass} status-detail" data-act="preview_issue" data-slot="${slot}" data-id="${part.id}">${compatibilityTitle(st.level)} ›</button>`;
+
+      let mmHtml = '';
+      if (iss && iss.limitMm && iss.partMm) {
+        const ratio = iss.gapMm < 0 ? 100 : Math.min(97, Math.round((iss.partMm / iss.limitMm) * 100));
+        const ov = iss.gapMm < 0;
+        mmHtml = `
+          <div style="width:100%; margin-top:6px;">
+            <div class="bar-track"><div class="${ov ? 'bar-fill-red' : 'bar-fill-amber'}" style="width:${ratio}%"></div></div>
+            <div style="font-size:12px; margin-top:4px; color:${ov ? 'var(--dns-red)' : 'var(--dns-amber-text)'};">
+              ${ov ? `${iss.partMm} / ${iss.limitMm} мм — не поместится (${Math.abs(iss.gapMm)} мм)` : `${iss.partMm} / ${iss.limitMm} мм — зазор ${iss.gapMm} мм`}
+            </div>
+          </div>
+        `;
+      }
+
+      let actionBtn = '';
+      if (isCurrent) {
+        actionBtn = `<button class="btn btn-primary" data-act="back_to_cfg">В сборке</button>`;
+      } else if (st.level === 'conflict') {
+        actionBtn = `<button class="btn btn-danger" data-act="open_conflict" data-slot="${slot}" data-id="${part.id}">Показать замены</button>`;
+      } else if (st.level === 'check' && iss.checkType === 'tight_cooler') {
+        actionBtn = `<button class="btn" data-act="open_clearance" data-id="${part.id}">Схема зазора</button>`;
+      } else if (st.level === 'unknown') {
+        actionBtn = `<button class="btn" data-act="confirm_unknown" data-slot="${slot}" data-id="${part.id}">Заменить</button>`;
+      } else if (st.level === 'check') {
+        actionBtn = `<button class="btn" data-act="preview_issue" data-slot="${slot}" data-id="${part.id}">Проверить</button>`;
+      } else {
+        actionBtn = `<button class="btn" data-act="select_part" data-slot="${slot}" data-id="${part.id}">Выбрать</button>`;
+      }
+
+      return `
+        <div class="cat-card ${st.level === 'conflict' ? 'cat-conflict' : ''}">
+          <div class="cat-thumb">${partImgHtml(slot, part, 166)}</div>
+          <div>
+            <div class="catalog-title-row">${statusBadge}
+            <div style="font-size:16px; font-weight:700; color:var(--dns-text-primary);">${esc(part.name)}${isCurrent ? ' (в сборке)' : ''}</div></div>
+            ${mmHtml}
+            <div style="font-size:14px; color:var(--dns-text-muted); margin-top:3px;">${esc(part.specs)}</div>
+            <div style="font-size:13px; margin-top:5px;">В наличии <span class="dns-link">${part.stores}</span></div>
+          </div>
+          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+            <strong style="font-size:16px;">${fmt(part.price)}</strong>
+            <div style="font-size:12px; color:${st.level === 'conflict' ? 'var(--dns-red)' : 'var(--dns-text-muted)'};">${diffStr}</div>
+            ${actionBtn}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+  const activeFilters = state.catalog.spacious ? 'С большим зазором' :
+    state.catalog.similarTo ? 'Похожие корпуса' : state.catalog.onlyCompat ? 'Совместимые товары' : '';
+  return `
+    <div class="scrim catalog-scrim" data-act="back_to_cfg">
+    <section class="modal catalog-modal" role="dialog" aria-modal="true" aria-labelledby="catalog-title">
+      <header class="work-dialog-head">
+        <h2 id="catalog-title">${slot === 'case' ? 'Корпуса' : esc(slotObj.label)} <span>${items.length} товаров</span></h2>
+        <button class="icon-btn" data-act="back_to_cfg" aria-label="Закрыть каталог">${uiSvg('close', 18)}</button>
+      </header>
+      <div class="cols-cat" data-study-scroll>
+        <aside class="flt-panel new-added" data-new-tag="Новые фильтры 4 уровней">
+          <div class="flt-group">
+            <div class="flt-opt" style="font-weight:700;">
+              <span>Только совместимые</span>
+              <label class="dns-toggle"><input type="checkbox" aria-label="Только совместимые" id="flt-only-compat" ${state.catalog.onlyCompat ? 'checked' : ''}><span class="dns-toggle-track"></span></label>
+            </div>
+
+          </div>
+
+          <div class="flt-group">
+            <strong style="font-size:13px;">Статус совместимости</strong>
+            ${[
+              ['all', `Все модели (${cntAll})`],
+              ['no_conflict', `Без конфликтов (${cntNoConf})`],
+              ['ok_only', `Только полностью совместимые (${cntOk})`],
+              ['issues_only', `С конфликтами и проверками (${cntIssues})`]
+            ].map(([k, l]) => `
+              <label class="flt-opt"><span class="flt-opt-l"><input type="radio" name="flt-st" value="${k}" ${state.catalog.statusFilter === k ? 'checked' : ''}> ${l}</span></label>
+            `).join('')}
+          </div>
+
+          <div class="flt-group">
+            <strong style="font-size:13px;">Бренд</strong>
+            <div class="flt-brand-grid">
+              <button class="flt-brand-chip ${state.catalog.brandFilter === 'all' ? 'active' : ''}" data-act="set_brand_filter" data-brand="all">Все</button>
+              ${slotBrands.map(b => `<button class="flt-brand-chip ${state.catalog.brandFilter === b ? 'active' : ''}" data-act="set_brand_filter" data-brand="${esc(b)}">${esc(b)}</button>`).join('')}
+            </div>
+          </div>
+
+          ${slot === 'case' ? `
+            <div class="flt-group">
+              <strong style="font-size:13px;">Габариты корпуса</strong>
+              <button class="btn ${state.catalog.compactOnly ? 'btn-primary' : ''}" data-act="toggle_compact">Компактные до 380 мм</button>
+            </div>
+          ` : ''}
+          ${slot === 'ram' ? `
+            <div class="flt-group">
+              <strong style="font-size:13px;">Высота планок</strong>
+              <button class="btn ${state.catalog.lowRamOnly ? 'btn-primary' : ''}" data-act="toggle_low_ram">Низкие до 40 мм</button>
+            </div>
+          ` : ''}
+
+          ${hasActiveFilter ? `<button class="btn" style="width:100%;" data-act="reset_cat_filters">Сбросить фильтры</button>` : ''}
+        </aside>
+
+        <div class="catalog-items">
+          <div class="catalog-search-panel">
+            <div class="catalog-filter-actions">
+              <label class="catalog-search-field"><span class="a11y-hidden">Поиск модели</span>
+                <input class="input" id="cat-search" type="search" value="${esc(state.catalog.search)}" placeholder="Поиск по комплектующим">
+              </label>
+              <button class="btn" data-act="open_all_filters">Все фильтры</button>
+            <select class="input" style="height:34px; font-size:13px;" id="cat-sort" aria-label="Сортировка">
+              <option value="compat" ${state.catalog.sortBy === 'compat' ? 'selected' : ''}>Сначала совместимые</option>
+              <option value="conflicts_first" ${state.catalog.sortBy === 'conflicts_first' ? 'selected' : ''}>Сначала с конфликтами</option>
+              <option value="cheap" ${state.catalog.sortBy === 'cheap' ? 'selected' : ''}>Сначала дешевле</option>
+              <option value="expensive" ${state.catalog.sortBy === 'expensive' ? 'selected' : ''}>Сначала дороже</option>
+              ${slot === 'case' ? `<option value="compact" ${state.catalog.sortBy === 'compact' ? 'selected' : ''}>Сначала компактнее</option>` : ''}
+            </select>
+            </div>
+            ${activeFilters ? `<button class="dns-chip active" data-act="reset_cat_filters">${activeFilters} ×</button>` : ''}
+            ${gpu ? `<p><strong>В вашей сборке:</strong> видеокарта ${gpu.lenMm} мм${ev.cpu ? `, ${esc(ev.cpu.socket)}` : ''}</p>` : ''}
+          </div>
+          ${itemsHtml}
+        </div>
+      </div>
+    </section>
+    </div>
+  `;
+}
+
+function renderQuizModal() {
+  if (!state.quizOpen) return '';
+  const b = state.brief;
+  const step = state.quizStep;
+  const stepperHtml = `
+    <div>
+      <div style="display:flex; justify-content:space-between; font-size:13px;">
+        <strong>Шаг ${step} из 4 — ${step === 1 ? 'Для чего нужен компьютер?' : (step === 2 ? 'Уточнение нагрузки' : (step === 3 ? 'Пожелания к ПК' : 'Комфортный бюджет'))}</strong>
+        <span style="color:var(--dns-text-muted); font-size:12px;">${step === 1 ? 'Можно выбрать несколько' : 'Влияет на 3 варианта'}</span>
+      </div>
+      <div class="stepper-4">${[1, 2, 3, 4].map(i => `<div class="stepper-seg ${i <= step ? 'on' : ''}"></div>`).join('')}</div>
+    </div>
+  `;
+
+  let bodyHtml = '';
+  if (step === 1) {
+    const tasks = [
+      ['games', 'Игры в 2K или Full HD', 'Cyberpunk 2077, Alan Wake 2, RDR2'],
+      ['3d', '3D-графика и рендер', 'Blender, Unreal Engine, интерьеры, 4K-текстуры'],
+      ['video', 'Монтаж видео и дизайн', 'Premiere, DaVinci, Figma и цветокоррекция'],
+      ['code', 'Работа, код и учёба', 'IDE, Docker, браузер, тихий ПК']
+    ];
+    bodyHtml = `
+      ${stepperHtml}
+      <div class="quiz-grid-2">
+        ${tasks.map(([k, lbl, sub]) => {
+          const on = b.tasks.includes(k);
+          return `<button class="quiz-opt ${on ? 'selected' : ''}" data-act="quiz_task" data-val="${k}">
+            <div class="quiz-opt-head"><span>${lbl}</span><span class="quiz-check-box">${on ? '✓' : ''}</span></div>
+            <div style="font-size:12px; color:var(--dns-text-secondary);">${sub}</div>
+          </button>`;
+        }).join('')}
+      </div>
+      <div class="modal-foot">
+        <button class="btn-ghost-link" data-act="close_quiz">Собрать самому с нуля</button>
+        <button class="btn btn-primary btn-m" data-act="quiz_next">Далее: нагрузка →</button>
+      </div>
+    `;
+  } else if (step === 2) {
+    bodyHtml = `
+      ${stepperHtml}
+      ${b.tasks.includes('games') ? `
+        <div>
+          <strong class="quiz-section-label">Разрешение монитора для игр</strong>
+          <div class="quiz-resolution">
+            ${[['Full HD', 'Full HD', '1920 × 1080'], ['2K (1440p)', '2K (1440p)', '2560 × 1440'], ['4K', '4K', '3840 × 2160']].map(([value, name, size]) =>
+              `<button class="quiz-choice ${b.gameRes === value ? 'selected' : ''}" aria-pressed="${b.gameRes === value}" data-act="set_res" data-val="${value}">
+                <span class="quiz-radio" aria-hidden="true"></span><span><strong>${name}</strong><small>${size}</small></span>
+              </button>`).join('')}
+          </div>
+        </div>
+      ` : ''}
+      ${b.tasks.includes('3d') ? `
+        <div>
+          <strong class="quiz-section-label">Уровень сцен в 3D и рендере</strong>
+          <div class="quiz-choice-list">
+            ${[['Базовые сцены', 'Отдельные 3D-модели без сложного света'],
+               ['Рабочий рендер', 'Интерьеры, материалы и несколько источников света'],
+               ['Тяжёлые проекты и движки', 'Большие сцены в Unreal Engine и 4K-текстуры']].map(([level, hint]) =>
+              `<button class="quiz-choice ${b.d3Level === level ? 'selected' : ''}" aria-pressed="${b.d3Level === level}" data-act="set_d3" data-val="${level}">
+                <span class="quiz-radio" aria-hidden="true"></span><span><strong>${level}</strong><small>${hint}</small></span>
+              </button>`).join('')}
+          </div>
+        </div>
+      ` : ''}
+      ${b.tasks.includes('video') ? `<label class="result-menu-label">Монтаж<select class="input" id="quiz-video">
+        ${['Full HD-монтаж', '4K-монтаж'].map(level => `<option ${level === b.videoLevel ? 'selected' : ''}>${level}</option>`).join('')}
+      </select></label>` : ''}
+      ${b.tasks.includes('code') ? `<label class="result-menu-label">Работа и разработка<select class="input" id="quiz-code">
+        ${['Обычная разработка', 'Виртуальные машины и контейнеры'].map(level => `<option ${level === b.codeLevel ? 'selected' : ''}>${level}</option>`).join('')}
+      </select></label>` : ''}
+      <div class="modal-foot">
+        <button class="btn btn-m" data-act="quiz_prev">← Назад</button>
+        <button class="btn btn-primary btn-m" data-act="quiz_next">Далее: пожелания →</button>
+      </div>
+    `;
+  } else if (step === 3) {
+    bodyHtml = `
+      ${stepperHtml}
+      <div class="quiz-grid-2">
+        ${[['Обычный', 'Обычный корпус', 'Стандартный стол, максимальный запас места'], ['Компактный', 'Компактный корпус', 'Меньше места на столе, следим за длиной GPU']].map(([v, t, s]) => {
+          const on = b.caseSize === v;
+          return `<button class="quiz-opt ${on ? 'selected' : ''}" data-act="set_pref" data-field="caseSize" data-val="${v}"><div class="quiz-opt-head"><span>${t}</span><span class="quiz-check-box">${on ? '✓' : ''}</span></div><div style="font-size:12px; color:var(--dns-text-secondary);">${s}</div></button>`;
+        }).join('')}
+      </div>
+      <div>
+        <strong class="quiz-section-label">Что важнее при подборе</strong>
+        <div class="quiz-choice-list">
+          ${[['Баланс', 'Цена и производительность', 'Хватит мощности для ваших задач без переплаты за запас'],
+             ['Мощность', 'Максимальная производительность', 'Больше FPS в играх и быстрее рендер в пределах бюджета'],
+             ['Потише', 'Тихая работа', 'Меньше шума под нагрузкой, даже если сборка будет чуть медленнее']].map(([value, name, hint]) =>
+              `<button class="quiz-choice ${b.priority === value ? 'selected' : ''}" aria-pressed="${b.priority === value}" data-act="set_pref" data-field="priority" data-val="${value}">
+                <span class="quiz-radio" aria-hidden="true"></span><span><strong>${name}</strong><small>${hint}</small></span>
+              </button>`).join('')}
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-m" data-act="quiz_prev">← Назад</button>
+        <button class="btn btn-primary btn-m" data-act="quiz_next">Далее: бюджет →</button>
+      </div>
+    `;
+  } else {
+    const minReq = getMinRealisticBudget(b);
+    const chips = getQuizBudgetChips(minReq);
+    bodyHtml = `
+      ${stepperHtml}
+      <div style="border:1px solid var(--dns-border-subtle); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:14px;">
+        <div class="quiz-budget-fields">
+          <div>
+            <label for="quiz-budget-inp">Максимальный бюджет на комплектующие</label>
+            <div style="font-size:12px; color:var(--dns-text-muted); margin-top:2px;">Под выбранные задачи минимальная сборка начинается от ${fmt(minReq)}</div>
+          </div>
+          <input class="input quiz-budget-input" id="quiz-budget-inp" type="number" min="1" step="1" required value="${b.budget}">
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${chips.map(val => `<button class="dns-chip ${b.budget === val ? 'active' : ''}" data-act="set_budget" data-val="${val}">${fmt(val)}</button>`).join('')}
+        </div>
+      </div>
+      <label class="flt-opt" style="background:var(--dns-bg-subtle); padding:12px 16px; border-radius:10px;">
+        <span>Учесть сборку DNS (+5 099 ₽)</span>
+        <span class="dns-toggle"><input type="checkbox" id="chk-dns-asm-quiz" ${b.dnsAssembly ? 'checked' : ''}><span class="dns-toggle-track"></span></span>
+      </label>
+      <div class="modal-foot">
+        <button class="btn btn-m" data-act="quiz_prev">← Назад</button>
+        <button class="btn btn-primary btn-m" data-act="quiz_finish">Показать 3 сборки</button>
+      </div>
+    `;
+  }
+
+  const popClass = state.justEnteredQuiz ? 'modal modal-pop new-added new-added-inside' : 'modal new-added new-added-inside';
+  state.justEnteredQuiz = false;
+  return `
+    <div class="scrim" data-act="close_quiz_scrim">
+      <div class="${popClass} quiz-dialog" role="dialog" aria-modal="true" aria-labelledby="quiz-title">
+        <div class="modal-top">
+          <h2 id="quiz-title" style="font-size:20px;">Подберём 3 сборки под ваши задачи</h2>
+          <button class="icon-btn" data-act="close_quiz" title="Закрыть">${uiSvg('close', 18)}</button>
+        </div>
+        ${bodyHtml}
+      </div>
+    </div>
+  `;
+}
+
+function renderDrawer() {
+  return state.drawer ? renderStatusDrawer(state.drawer) : '';
+}
+
+function renderModal() {
+  if (!state.modal) return '';
+  const m = state.modal;
+
+  if (m.type === 'performance') return renderPerformanceDialog(m);
+
+  if (m.type === 'conflict') return renderConflictDialog(m);
+  if (m.type === 'clearance') return renderClearanceDialog(m);
+  if (m.type === 'catalog_filters') return renderCatalogFilters();
+  if (m.type === 'unknown_confirm') return workDialog('Нет данных для проверки', 'unknown', `
+    <p>${esc(m.issue.title)}. Можно вернуться к выбору или сохранить деталь без проверки совместимости.</p>
+    <div class="modal-foot">
+      <button class="btn" data-act="keep_without_check" data-slot="${m.slot}" data-id="${m.partId}">Заменить без проверки</button>
+      <button class="btn btn-primary" data-act="close_modal">Вернуться к выбору</button>
+    </div>`);
+
+  if (m.type === 'cart') {
+    const ev = evaluateBuild(state.build);
+    const rows = ALL_SLOTS.map(s => findPart(s.key, state.build[s.key])).filter(Boolean);
+    return `
+      <div class="scrim" data-act="close_modal_scrim">
+        <div class="modal modal-sm" data-stop="1">
+          <div class="modal-top">
+            <h2 style="font-size:20px;">Сборка в корзине прототипа</h2>
+            <button class="icon-btn" data-act="close_modal">${uiSvg('close', 18)}</button>
+          </div>
+          <div style="background:var(--dns-bg-subtle); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:6px; font-size:13px;">
+            ${rows.map(r => `<div style="display:flex; justify-content:space-between; gap:8px;"><span>${esc(r.name)}</span><strong>${fmt(r.price)}</strong></div>`).join('')}
+            ${ev.dnsServiceFee ? `<div style="display:flex; justify-content:space-between; border-top:1px solid var(--dns-border-default); padding-top:8px; margin-top:4px;"><span>Услуга сборки DNS</span><strong>${fmt(ev.dnsServiceFee)}</strong></div>` : ''}
+            <div style="display:flex; justify-content:space-between; border-top:1px solid var(--dns-border-strong); padding-top:8px; margin-top:4px; font-size:16px;"><strong>Итого</strong><strong>${fmt(ev.totalWithService)}</strong></div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn btn-m" data-act="close_modal">Вернуться к сборке</button>
+            <button class="btn btn-primary btn-m" data-act="confirm_cart_order">Оформить заказ в DNS</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (m.type === 'viewer3d') {
+    const ev = evaluateBuild(state.build);
+    const b = state.build;
+    const SLOT_SHORT = { ssd2: 'Второй диск', fans: 'Вентиляторы', cpu: 'Процессор', mb: 'Мат. плата', case: 'Корпус', gpu: 'Видеокарта', ram: 'ОЗУ', cooler: 'Кулер', ssd: 'SSD', psu: 'Блок питания' };
+    const selSlot = state.pc3dSelected || ev.issues[0]?.slots[0] || SLOTS.find(s => b[s.key])?.key || 'gpu';
+    const selPart = findPart(selSlot, b[selSlot]);
+    const selSt = ev.slotStatus[selSlot];
+    const selObj = VIEWER_SLOTS.find(s => s.key === selSlot) || SLOTS[0];
+    const chipBar = VIEWER_SLOTS.filter(s => CORE_SLOT_KEYS.has(s.key) || state.build[s.key]).map(s => {
+      const p = findPart(s.key, b[s.key]);
+      const st = ev.slotStatus[s.key];
+      const cls = [selSlot === s.key ? 'active' : '', st && st.level !== 'ok' ? `st-${st.level}` : ''].filter(Boolean).join(' ');
+      const dot = !p ? 'dot-muted' : ({ conflict: 'dot-red', check: 'dot-amber', advice: 'dot-blue', ok: 'dot-green' }[st?.level] || 'dot-green');
+      return `<button class="pc3d-slot-chip ${cls}" data-act="pc3d_focus" data-slot="${s.key}"><span class="dot-6 ${dot}"></span><span>${SLOT_SHORT[s.key] || s.label}</span></button>`;
+    }).join('');
+    return `
+      <div class="scrim" data-act="close_modal_scrim">
+        <div class="modal modal-3d" data-stop="1">
+          <div style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--dns-border-subtle);">
+            <div>
+              <h2 style="font-size:18px;">3D-макет вашей сборки</h2>
+              <div style="font-size:12px; color:var(--dns-text-muted);">Крутите мышкой, приближайте колёсиком и кликайте на детали для проверки</div>
+            </div>
+            <button class="icon-btn" data-act="close_modal">${uiSvg('close', 18)}</button>
+          </div>
+          <div class="pc3d-stage is-modal-stage">
+            <div id="pc-viewer-modal-mount"></div>
+            <div class="pc3d-overlay-top">
+              <div class="pc3d-ctrl-group">
+                <button class="pc3d-btn" data-act="pc3d_preset" data-cam="iso">Изометрия</button>
+                <button class="pc3d-btn" data-act="pc3d_preset" data-cam="side">Сбоку (стекло)</button>
+                <button class="pc3d-btn" data-act="pc3d_preset" data-cam="front">Спереди</button>
+                ${b.cooler ? `<button class="pc3d-btn" data-act="pc3d_preset" data-cam="cooler">Охлаждение</button>` : ''}
+                ${b.gpu ? `<button class="pc3d-btn" data-act="pc3d_preset" data-cam="gpu">Видеокарта</button>` : ''}
+                ${findPart('case', b.case)?.caseLayout ? `<button class="pc3d-btn" data-act="pc3d_preset" data-cam="casePsu">Блок питания</button>` : ''}
+                <button class="pc3d-btn" data-act="pc3d_zoom" data-delta="0.15">+</button>
+                <button class="pc3d-btn" data-act="pc3d_zoom" data-delta="-0.15">−</button>
+              </div>
+              <div class="pc3d-ctrl-group">
+                <span class="pc3d-btn" style="cursor:default;">Красный: конфликт, Оранжевый: проверить</span>
+              </div>
+            </div>
+            <div class="pc3d-hud">
+              <div style="min-width:0; flex:1;">
+                <div style="font-size:13px; font-weight:700; color:#FFFFFF;">${selPart ? esc(getPc3dPartLabel(selSlot, selPart)) : `${selObj.label}: не выбрано`}</div>
+                <div style="font-size:12px; color:${selSt && selSt.level === 'conflict' ? '#FCA5A5' : (selSt && selSt.level === 'check' ? '#FCD34D' : '#A7F3D0')};">${selSt ? esc(selSt.label) : 'Кликните на любую деталь'}</div>
+              </div>
+              ${selSt && selSt.level !== 'ok' ? `<button class="btn btn-primary" style="height:30px; padding:0 12px; font-size:12px; width:auto;" data-act="open_issue" data-slot="${selSlot}">Разобрать проблему</button>` : `<button class="btn" style="height:30px; padding:0 12px; font-size:12px; background:#FFFFFF; color:#111827;" data-act="open_catalog" data-slot="${selSlot}">Заменить</button>`}
+            </div>
+          </div>
+          <div style="padding:12px 16px; background:#FFFFFF;">
+            <div class="pc3d-slot-bar" style="margin-top:0;">${chipBar}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (m.type === 'club') {
+    return `
+      <div class="scrim" data-act="close_modal_scrim">
+        <div class="modal modal-sm" data-stop="1">
+          <div class="modal-top">
+            <h2 style="font-size:20px;">Обсудить сборку в Клубе DNS</h2>
+            <button class="icon-btn" data-act="close_modal">${uiSvg('close', 18)}</button>
+          </div>
+          <div style="font-size:13px; color:var(--dns-text-secondary);">В рабочем магазине вопрос со списком деталей появится в Клубе DNS. В прототипе отправка отключена.</div>
+          <textarea class="input" style="height:88px; padding:10px 12px;" placeholder="Напишите вопрос по сборке..."></textarea>
+          <div class="modal-foot">
+            <button class="btn btn-m" data-act="close_modal">Отмена</button>
+            <button class="btn btn-primary btn-m" data-act="publish_club">Опубликовать вопрос</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  return '';
+}
+
+function openBuildIssue(issue, slot, from = 'configurator', partId = state.build[slot], related = []) {
+  if (issue?.level === 'conflict') {
+    state.modal = { type: 'conflict', slot, partId };
+    return;
+  }
+  state.drawer = { type: issue?.level || 'ok', issue, slot, partId, from, issues: related };
+}
+
+function applyReplacement(entries, keep = false) {
+  const valid = entries.filter(([slot, id]) => findPart(slot, id));
+  if (!valid.length) return;
+  const previous = evaluateBuild(state.build);
+  state.prevSnapshot = { build: { ...state.build }, manualParts: { ...state.manualParts }, totalPrice: previous.partsTotal };
+  for (const [slot, id] of valid) {
+    state.build[slot] = id;
+    if (keep) state.manualParts[slot] = id;
+    else delete state.manualParts[slot];
+  }
+  state.verifiedChecks = new Set();
+  state.drawer = null;
+  state.modal = null;
+  state.screen = 'configurator';
+  window.scrollTo(0, 0);
+  showInstallation(valid.map(([slot]) => slot));
+  render();
+}
+
+function showCompatibleCatalog(slot, options = {}) {
+  Object.assign(state.catalog, {
+    slot, search: '', onlyCompat: true, statusFilter: 'ok_only', brandFilter: 'all',
+    compactOnly: false, lowRamOnly: false, similarTo: null, spacious: false, ...options
+  });
+  state.drawer = null;
+  state.modal = null;
+  state.screen = 'catalog';
+  window.scrollTo(0, 0);
+  render();
+}
+let pcViewer=null;
+let viewerHost=null;
+let load3d=null;
+let loadFailed=false;
+function loadViewerScripts(){
+  function load(src){
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src=src;script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
+    });
+  }
+  return Promise.all([load('vendor/three.min.js'),load('pc-viewer.js?v=18')]);
+}
+let pendingInstalls=[];
+let lastViewerState='';
+function showInstallation(slots){
+  pendingInstalls=slots.filter(key=>key&&VIEWER_SLOTS.some(s=>s.key===key)&&state.build[key]);
+  if(!pendingInstalls.length)return;
+  state.pc3dSelected=pendingInstalls[pendingInstalls.length-1];
+  state.cfgViewMode='3d';
+}
+function mountBuildViewer(){
+  const isModal=Boolean(state.modal&&state.modal.type==='viewer3d');
+  const mount=document.getElementById(isModal?'pc-viewer-modal-mount':'pc-viewer-mount');
+  if(!mount){
+    pcViewer?.suspend();lastViewerState='';return;
+  }
+  if(!window.THREE||!window.createPcViewer){
+    mount.classList.add('pc3d-loading');
+    mount.setAttribute('role','status');
+    mount.textContent=loadFailed?'3D не загрузилось. Можно открыть фото корпуса.':'Загружаем 3D-сборку…';
+    if(!load3d){
+      load3d=loadViewerScripts().then(mountBuildViewer).catch(()=>{loadFailed=true;mountBuildViewer();});
+    }
+    return;
+  }
+  mount.classList.remove('pc3d-loading');
+  mount.removeAttribute('role');
+  mount.textContent='';
+  if(!viewerHost){
+    viewerHost=document.createElement('div');
+    viewerHost.className='pc-viewer-surface'+(isModal?' is-modal':'');
+    const canvas=document.createElement('canvas');canvas.className='pc3d-canvas';
+    canvas.setAttribute('aria-label','Интерактивная модель сборки');
+    viewerHost.appendChild(canvas);mount.appendChild(viewerHost);
+    try{
+      pcViewer=createPcViewer({canvas,stage:viewerHost,onSelect(slot){
+        state.pc3dSelected=slot;
+        const issue=evaluateBuild(state.build).slotStatus[slot]?.mainIssue;
+        if(issue){state.modal=null;openBuildIssue(issue,slot);}
+        render();
+      }});
+    }catch(error){
+      console.error(error);
+      viewerHost.textContent='Для просмотра 3D включите аппаратное ускорение в браузере.';
+    }
+  }else{
+    viewerHost.classList.toggle('is-modal',isModal);
+    mount.appendChild(viewerHost);
+  }
+  if(!pcViewer)return;
+  const ev=evaluateBuild(state.build);
+  const parts={},status={};
+  for(const {key} of VIEWER_SLOTS){
+    parts[key]=findPart(key,state.build[key]);
+    const level=ev.slotStatus[key]?.level;
+    status[key]={cls:level==='conflict'?'pill-err':level==='check'?'pill-warn':'pill-ok'};
+  }
+  const selected=state.pc3dSelected||ev.issues[0]?.slots[0]||Object.keys(parts).find(k=>parts[k])||'gpu';
+  const signature=JSON.stringify([state.build,selected,status,isModal]);
+  if(lastViewerState!==signature||pendingInstalls.length){
+    pcViewer.sync({parts,status,selected,install:pendingInstalls});
+    lastViewerState=signature;pendingInstalls=[];
+  }
+  window.dispatchEvent(new Event('resize'));
+  setTimeout(()=>window.dispatchEvent(new Event('resize')),60);
+}
+
+function currentSurface() {
+  const account = state.screen === 'configurator' ? (SLOTS.some(slot => state.build[slot.key]) ? 'configurator' : 'configurator-empty') : state.screen;
+  const screen = state.screen === 'catalog' ? `catalog-${state.catalog.slot}` :
+    state.screen === 'results' && state.brief.budget < presetPrice(firstPresetForBrief(state.brief)) ? 'results-low-budget' : account;
+  if (state.modal) {
+    const mode = state.modal.type === 'performance' ? `-${state.modal.tab}` : '';
+    return { screen, surface: `modal/${state.modal.type}${mode}`, selector: '#app > .scrim:not([inert]) .modal' };
+  }
+  if (state.drawer) return { screen, surface: `drawer/${state.drawer.type}`, selector: '.drawer' };
+  if (state.quizOpen) return { screen, surface: `modal/quiz-${state.quizStep}`, selector: '.scrim .modal' };
+  if (state.screen === 'catalog') return { screen, surface: 'modal/catalog', selector: '.catalog-modal' };
+  if (state.openPopover) return { screen, surface: `popover/${state.openPopover}`, selector: '.chip-wrap .popover' };
+  if (state.catalogMenuOpen) return { screen, surface: `menu/catalog-${state.catalogMenuTab}`, selector: '.dns-catalog-dropdown' };
+  return { screen, surface: 'page', selector: null };
+}
+
+let lastSurface = '';
+let focusReturn = null;
+const focusable = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]';
+
+function findPreviousControl(previous, within = document) {
+  if (!previous) return null;
+  if (previous.id) return within.querySelector(`#${CSS.escape(previous.id)}`);
+  if (!previous.dataset.act) return null;
+  const keys = ['act', 'id', 'slot', 'pop', 'val', 'cam', 'to'];
+  const selector = keys.filter(key => previous.dataset[key])
+    .map(key => `[data-${key}="${CSS.escape(previous.dataset[key])}"]`).join('');
+  return within.querySelector(selector);
+}
+
+function render() {
+  const app = document.getElementById('app');
+  const current = currentSurface();
+  const surfaceKey = `${current.screen}/${current.surface}`;
+  const previous = document.activeElement;
+  const before = app.querySelector('.scrim:not([inert]) .modal, .drawer-scrim:not([inert]) .drawer');
+  const oldScroll = before?.querySelector('[data-study-scroll]') || before;
+  const oldScrollTop = oldScroll?.scrollTop ?? 0;
+  document.body.classList.toggle('screen-home', state.screen === 'home');
+  const mainHtml = state.screen === 'home'
+    ? renderHome()
+    : (state.screen === 'results' ? renderResults() : renderConfigurator());
+  app.innerHTML = `
+    ${renderHeader()}
+    ${mainHtml}
+    ${state.screen === 'catalog' ? renderCatalog() : ''}
+    ${renderQuizModal()}
+    ${renderDrawer()}
+    ${renderModal()}
+    ${state.toast ? `<div class="toast" role="status">${esc(state.toast)}</div>` : ''}
+  `;
+  const overlays = [...app.querySelectorAll(':scope > .scrim, :scope > .drawer-scrim')];
+  const overlayRoot = overlays.at(-1);
+  if (overlayRoot) for (const child of app.children) child.inert = child !== overlayRoot;
+  const overlay = overlayRoot?.querySelector('.modal, .drawer');
+  if (overlay) {
+    if (!before) focusReturn = previous;
+    if (surfaceKey === lastSurface) {
+      const area = overlay.querySelector('[data-study-scroll]') || overlay;
+      area.scrollTop = oldScrollTop;
+    }
+    const currentControl = findPreviousControl(previous, overlay);
+    if (!before || !currentControl || currentControl.matches('button, a')) {
+      (currentControl || overlay.querySelector(focusable))?.focus({ preventScroll: true });
+    }
+  } else if (before) {
+    (findPreviousControl(focusReturn) || app.querySelector('.wrap h1'))?.focus({ preventScroll: true });
+    focusReturn = null;
+  } else if (previous instanceof HTMLButtonElement) {
+    findPreviousControl(previous)?.focus({ preventScroll: true });
+  }
+  lastSurface = surfaceKey;
+  dnsStudy.view(current);
+  mountBuildViewer();
+}
+
+// ==================== EVENTS ====================
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) {
+    let changed = false;
+    if (!e.target.closest('.chip-wrap') && state.openPopover) {
+      state.openPopover = null;
+      changed = true;
+    }
+    if (!e.target.closest('.dns-brand-pill') && !e.target.closest('.dns-catalog-dropdown') && state.catalogMenuOpen) {
+      state.catalogMenuOpen = false;
+      changed = true;
+    }
+    if (!e.target.closest('.dns-global-search') && state.globalSearchOpen) {
+      state.globalSearchOpen = false;
+      changed = true;
+    }
+    if (changed) render();
+    return;
+  }
+
+  if (el.classList.contains('scrim') || el.classList.contains('drawer-scrim')) {
+    if (e.target !== el) return;
+  }
+
+  const act = el.dataset.act;
+  if (act !== 'toggle_catalog_menu' && act !== 'set_cat_tab' && state.catalogMenuOpen) {
+    state.catalogMenuOpen = false;
+  }
+
+  if (act === 'toggle_catalog_menu') {
+    state.catalogMenuOpen = !state.catalogMenuOpen;
+    render(); return;
+  }
+  if (act === 'set_cat_tab') {
+    state.catalogMenuTab = el.dataset.id || 'created_dns';
+    render(); return;
+  }
+  if (act === 'set_home_feed') {
+    state.homeFeedTab = el.dataset.val || 'all';
+    render(); return;
+  }
+  if (act === 'scroll_top') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  if (act === 'enter_configurator') {
+    state.catalogMenuOpen = false;
+    state.drawer = null; state.modal = null; state.openPopover = null;
+    state.screen = 'configurator';
+    if (!SLOTS.some(s => state.build[s.key])) {
+      state.quizStep = 1;
+      state.quizOpen = true;
+      state.justEnteredQuiz = true;
+    } else {
+      state.quizOpen = false;
+    }
+    window.scrollTo(0, 0);
+    render(); return;
+  }
+  if (act === 'enter_configurator_slot') {
+    state.catalogMenuOpen = false; state.globalSearchOpen = false;
+    state.drawer = null; state.modal = null; state.openPopover = null;
+    state.quizOpen = false;
+    state.catalog.slot = el.dataset.slot;
+    state.catalog.search = '';
+    state.catalog.onlyCompat = false;
+    state.catalog.statusFilter = 'all';
+    state.catalog.brandFilter = 'all';
+    state.catalog.spacious = false; state.catalog.similarTo = null;
+    state.catalog.compactOnly = false;
+    state.catalog.lowRamOnly = false;
+    state.screen = 'catalog';
+    window.scrollTo(0, 0);
+    render(); return;
+  }
+  if (act === 'clear_global_search') {
+    state.globalSearch = ''; state.globalSearchOpen = false; render(); return;
+  }
+  if (act === 'submit_global_search') {
+    const q = state.globalSearch.trim();
+    if (!q) { showToast('Введите запрос в поиск (например: RTX 5090 или Ryzen)'); return; }
+    const hits = searchAllParts(q);
+    state.globalSearchOpen = false;
+    state.catalog.slot = hits[0] ? hits[0].slot : 'gpu';
+    state.catalog.search = q;
+    state.catalog.onlyCompat = false;
+    state.catalog.statusFilter = 'all';
+    state.catalog.brandFilter = 'all';
+    state.catalog.spacious = false; state.catalog.similarTo = null;
+    state.screen = 'catalog';
+    window.scrollTo(0, 0);
+    render(); return;
+  }
+  if (act === 'pick_global_part') {
+    const slot = el.dataset.slot, id = el.dataset.id;
+    const part = findPart(slot, id);
+    state.globalSearchOpen = false;
+    state.catalog.slot = slot;
+    state.catalog.search = part ? part.name.split(' ').slice(0, 4).join(' ') : '';
+    state.catalog.onlyCompat = false;
+    state.catalog.statusFilter = 'all';
+    state.catalog.brandFilter = 'all';
+    state.catalog.spacious = false; state.catalog.similarTo = null;
+    state.screen = 'catalog';
+    window.scrollTo(0, 0);
+    render(); return;
+  }
+  if (act === 'home_stub') {
+    showToast('В прототипе активен сценарий Конфигуратора ПК');
+    return;
+  }
+  if (act === 'empty_cart_toast') {
+    showToast('Корзина пока пуста — соберите ПК в Конфигураторе');
+    return;
+  }
+
+  if (act === 'jump') {
+    const to = el.dataset.to;
+    state.drawer = null; state.modal = null; state.openPopover = null; state.catalogMenuOpen = false;
+    if (to === 'home') {
+      state.quizOpen = false; state.screen = 'home'; window.scrollTo(0, 0);
+    } else if (to === 'quiz') {
+      state.screen = 'configurator'; state.quizStep = 1; state.quizOpen = true; state.justEnteredQuiz = true; state.budgetManuallyEdited = false;
+    } else if (to === 'results') {
+      state.quizOpen = false; state.screen = 'results'; window.scrollTo(0, 0);
+    } else if (to === 'low_budget') {
+      state.quizOpen = false; state.brief.budget = 90000; state.screen = 'results';
+    } else if (to === 'configurator') {
+      state.quizOpen = false;
+      if (!SLOTS.some(s => state.build[s.key])) state.build = { ...PRESET_BUILDS.opt.parts };
+      state.screen = 'configurator';
+    } else if (to === 'catalog_case') {
+      state.quizOpen = false;
+      if (!SLOTS.some(s => state.build[s.key])) state.build = { ...PRESET_BUILDS.opt.parts };
+      state.catalog.slot = 'case';
+      state.screen = 'catalog';
+    }
+    render(); return;
+  }
+
+  if (act === 'reset_all') {
+    state.screen = 'home'; state.quizOpen = false; state.justEnteredQuiz = false; state.quizStep = 1;
+    state.catalogMenuOpen = false; state.catalogMenuTab = 'created_dns'; state.homeFeedTab = 'all';
+    state.cfgViewMode = '3d'; state.pc3dSelected = null; state.pc3dYaw = 0.52; state.pc3dPitch = -0.18; state.pc3dZoom = 1;
+    state.brief = { tasks: ['games', '3d'], gameRes: '2K (1440p)', d3Level: 'Рабочий рендер', videoLevel: '4K-монтаж', codeLevel: 'Обычная разработка', caseSize: 'Обычный', priority: 'Баланс', budget: 230000, dnsAssembly: false };
+    state.budgetManuallyEdited = false; state.loadedPresetName = null;
+    state.build = { cpu: null, mb: null, case: null, gpu: null, ram: null, cooler: null, ssd: null, psu: null, ssd2: null, fans: null, paste: null, os: null, monitor: null, periph: null };
+    state.prevSnapshot = null; state.verifiedChecks = new Set();
+    state.drawer = null; state.modal = null; state.openPopover = null;
+    window.scrollTo(0, 0);
+    render(); return;
+  }
+
+  if (act === 'open_quiz') { state.quizStep = 1; state.quizOpen = true; state.justEnteredQuiz = true; state.budgetManuallyEdited = false; state.openPopover = null; render(); return; }
+  if (act === 'close_quiz' || act === 'close_quiz_scrim') { state.quizOpen = false; render(); return; }
+
+  if (act === 'quiz_task' || act === 'toggle_task') {
+    const val = el.dataset.val;
+    const arr = state.brief.tasks;
+    if (arr.includes(val)) { if (arr.length > 1) state.brief.tasks = arr.filter(x => x !== val); }
+    else state.brief.tasks = [...arr, val];
+    render(); return;
+  }
+
+  if (act === 'set_res') { state.brief.gameRes = el.dataset.val; render(); return; }
+  if (act === 'set_d3') { state.brief.d3Level = el.dataset.val; render(); return; }
+  if (act === 'set_pref') { state.brief[el.dataset.field] = el.dataset.val; render(); return; }
+  if (act === 'set_budget') { state.brief.budget = Number(el.dataset.val); state.budgetManuallyEdited = true; render(); return; }
+  if (act === 'set_budget_and_close') { state.brief.budget = Number(el.dataset.val); state.budgetManuallyEdited = true; state.openPopover = null; render(); return; }
+  if (act === 'apply_budget_inp') {
+    const inp = document.getElementById('pop-budget-inp');
+    if (!inp.reportValidity()) return;
+    state.brief.budget = Number(inp.value); state.budgetManuallyEdited = true;
+    state.openPopover = null; render(); return;
+  }
+
+  if (act === 'quiz_next') {
+    if (state.quizStep === 1) {
+      const onlyOffice = state.brief.tasks.length === 1 && state.brief.tasks[0] === 'office';
+      state.quizStep = onlyOffice ? 3 : 2;
+    } else if (state.quizStep < 4) {
+      state.quizStep++;
+      if (state.quizStep === 4 && !state.budgetManuallyEdited) {
+        const minReq = getMinRealisticBudget(state.brief);
+        const chips = getQuizBudgetChips(minReq);
+        if (state.brief.budget < minReq) state.brief.budget = chips[1] || chips[0];
+      }
+    }
+    render(); return;
+  }
+  if (act === 'quiz_prev') {
+    if (state.quizStep === 3) {
+      const onlyOffice = state.brief.tasks.length === 1 && state.brief.tasks[0] === 'office';
+      state.quizStep = onlyOffice ? 1 : 2;
+    } else if (state.quizStep > 1) state.quizStep--;
+    render(); return;
+  }
+  if (act === 'quiz_finish') {
+    const input = document.getElementById('quiz-budget-inp');
+    if (!input.reportValidity()) return;
+    state.brief.budget = Number(input.value);
+    state.quizOpen = false; state.screen = 'results';
+    window.scrollTo(0, 0); render(); return;
+  }
+
+  if (act === 'open_pop') { state.openPopover = state.openPopover === el.dataset.pop ? null : el.dataset.pop; render(); return; }
+  if (act === 'close_pop') { state.openPopover = null; render(); return; }
+
+  if (act === 'load_preset') {
+    const p = PRESET_BUILDS[el.dataset.id];
+    if (p) {
+      state.loadedPresetName = p.name;
+      state.build = { ...p.parts };
+      state.prevSnapshot = null; state.verifiedChecks = new Set();
+      state.screen = 'configurator'; state.openPopover = null; state.manualParts = {};
+      window.scrollTo(0, 0); render();
+    }
+    return;
+  }
+
+  if (act === 'clear_build') {
+    state.build = { cpu: null, mb: null, case: null, gpu: null, ram: null, cooler: null, ssd: null, psu: null, ssd2: null, fans: null, paste: null, os: null, monitor: null, periph: null };
+    state.prevSnapshot = null; state.manualParts = {}; state.verifiedChecks = new Set(); state.pc3dSelected = null; state.loadedPresetName = null;
+    render(); return;
+  }
+  if (act === 'copy_link') { showToast('Ссылка на сборку скопирована (вход в аккаунт не нужен)'); return; }
+  if (act === 'remove_part') {
+    state.build[el.dataset.slot] = null;
+    delete state.manualParts[el.dataset.slot];
+    state.prevSnapshot = null;
+    render(); return;
+  }
+  if (act === 'toggle_acc') { state.acc[el.dataset.key] = !state.acc[el.dataset.key]; render(); return; }
+
+  if (act === 'set_cfg_view') {
+    state.cfgViewMode = el.dataset.val === 'photo' ? 'photo' : '3d';
+    render(); return;
+  }
+  if (act === 'open_viewer_modal') {
+    state.cfgViewMode = '3d';
+    state.modal = { type: 'viewer3d' };
+    render(); return;
+  }
+  if(act==='pc3d_preset'){pcViewer?.preset(el.dataset.cam);return;}
+  if(act==='pc3d_zoom'){pcViewer?.zoom(-Number(el.dataset.delta)*3);return;}
+  if (act === 'pc3d_focus') {
+    state.pc3dSelected = el.dataset.slot;
+    render(); return;
+  }
+
+  if (act === 'open_catalog') {
+    state.modal = null;
+    state.catalog.slot = el.dataset.slot;
+    state.catalog.search = '';
+    state.catalog.onlyCompat = false;
+    state.catalog.statusFilter = 'all';
+    state.catalog.brandFilter = 'all';
+    state.catalog.spacious = false; state.catalog.similarTo = null;
+    state.catalog.lowRamOnly = false;
+    state.catalog.compactOnly = (el.dataset.slot === 'case' && state.brief.caseSize === 'Компактный');
+    state.screen = 'catalog';
+    window.scrollTo(0, 0);
+    render(); return;
+  }
+  if (act === 'set_brand_filter') {
+    state.catalog.brandFilter = el.dataset.brand || 'all';
+    render(); return;
+  }
+  if (act === 'clear_cat_search') {
+    state.catalog.search = '';
+    render(); return;
+  }
+  if (act === 'reset_cat_filters') {
+    state.catalog.search = '';
+    state.catalog.onlyCompat = false;
+    state.catalog.statusFilter = 'all';
+    state.catalog.brandFilter = 'all';
+    state.catalog.spacious = false; state.catalog.similarTo = null;
+    state.catalog.compactOnly = false;
+    state.catalog.lowRamOnly = false;
+    state.catalog.sortBy = 'compat';
+    state.catalog.spacious = false; state.catalog.similarTo = null;
+    render(); return;
+  }
+  if (act === 'back_to_cfg') { state.screen = 'configurator'; window.scrollTo(0, 0); render(); return; }
+  if (act === 'toggle_compact') { state.catalog.compactOnly = !state.catalog.compactOnly; render(); return; }
+  if (act === 'toggle_low_ram') { state.catalog.lowRamOnly = !state.catalog.lowRamOnly; render(); return; }
+  if (act === 'open_preset_advice') { state.drawer = { type: 'advice', adviceType: el.dataset.advice || 'm2' }; render(); return; }
+  if (act === 'open_comparison') {
+    state.openPopover = null;
+    state.modal = { type: 'performance', preset: el.dataset.id, keys: getBuildPresetKeys(state.brief.budget),
+      tab: 'games', game: 'cyberpunk', scene: 'classroom', resolution: state.brief.gameRes, quality: 'high', offset: 0 };
+    render(); return;
+  }
+  if (act === 'comparison_tab') { state.modal.tab = el.dataset.id; render(); return; }
+  if (act === 'comparison_carousel') { state.modal.offset = 1 - state.modal.offset; render(); return; }
+  if (act === 'comparison_pick') {
+    state.modal[state.modal.tab === 'games' ? 'game' : 'scene'] = el.dataset.id;
+    render(); return;
+  }
+  if (act === 'dismiss_update') { state.prevSnapshot = null; render(); return; }
+
+  if (act === 'select_part' || act === 'keep_without_check') {
+    applyReplacement([[el.dataset.slot, el.dataset.id]], act === 'keep_without_check');
+    return;
+  }
+  if (act === 'apply_universal_fix') {
+    applyReplacement([[el.dataset.s1, el.dataset.id1], [el.dataset.s2, el.dataset.id2]]);
+    return;
+  }
+  if (act === 'open_conflict') {
+    state.drawer = null;
+    state.modal = { type: 'conflict', slot: el.dataset.slot || 'case', partId: el.dataset.id };
+    render(); return;
+  }
+  if (act === 'open_clearance') {
+    const part = findPart('case', el.dataset.id);
+    const issue = evaluateBuild({ ...state.build, case: part.id }, {}, new Set()).issues.find(item => item.id === 'cooler_tight');
+    if (!issue) return;
+    state.drawer = null; state.modal = { type: 'clearance', issue, caseId: part.id };
+    render(); return;
+  }
+  if (act === 'confirm_unknown') {
+    const part = findPart(el.dataset.slot, el.dataset.id);
+    const issue = previewPartStatus(el.dataset.slot, part, state.build).st.mainIssue;
+    if (issue?.level !== 'unknown') return;
+    state.modal = { type: 'unknown_confirm', issue, slot: el.dataset.slot, partId: part.id };
+    render(); return;
+  }
+  if (act === 'filter_compat_slot') {
+    showCompatibleCatalog(el.dataset.slot || state.catalog.slot);
+    return;
+  }
+  if (act === 'find_similar_case') {
+    showCompatibleCatalog('case', { similarTo: el.dataset.id });
+    return;
+  }
+  if (act === 'open_all_filters') {
+    state.modal = { type: 'catalog_filters' };
+    render(); return;
+  }
+  if (act === 'apply_all_filters') {
+    const status = document.getElementById('all-filter-status').value;
+    const size = document.getElementById('all-filter-size')?.checked ?? false;
+    state.catalog.statusFilter = status;
+    state.catalog.onlyCompat = status === 'ok_only';
+    state.catalog.brandFilter = document.getElementById('all-filter-brand').value;
+    state.catalog.compactOnly = state.catalog.slot === 'case' && size;
+    state.catalog.lowRamOnly = state.catalog.slot === 'ram' && size;
+    state.modal = null; render(); return;
+  }
+  if (act === 'revert_snapshot') {
+    if (state.prevSnapshot) {
+      state.build = { ...state.prevSnapshot.build };
+      state.manualParts = { ...state.prevSnapshot.manualParts };
+      state.prevSnapshot = null;
+      render();
+      showToast('Прошлая сборка восстановлена');
+    }
+    return;
+  }
+
+  if (act === 'open_issue' || act === 'open_issue_by_id') {
+    const ev = evaluateBuild(state.build);
+    const issue = act === 'open_issue' ? ev.slotStatus[el.dataset.slot]?.mainIssue : ev.issues.find(i => i.id === el.dataset.id);
+    const slot = el.dataset.slot || issue?.slots[0];
+    if (!slot) return;
+    state.modal = null;
+    openBuildIssue(issue, slot, 'configurator', state.build[slot],
+      ev.issues.filter(item => item !== issue && item.slots.includes(slot)));
+    render(); return;
+  }
+  if (act === 'preview_issue') {
+    const part = findPart(el.dataset.slot, el.dataset.id);
+    const { st, ev } = previewPartStatus(el.dataset.slot, part, state.build);
+    openBuildIssue(st.mainIssue, el.dataset.slot, 'catalog', part.id,
+      ev.issues.filter(item => item !== st.mainIssue && item.slots.includes(el.dataset.slot)));
+    render(); return;
+  }
+  if (act === 'close_drawer' || act === 'close_drawer_scrim') { state.drawer = null; render(); return; }
+  if (act === 'find_spacious_case') { showCompatibleCatalog('case', { spacious: true }); return; }
+  if (act === 'find_low_ram') { showCompatibleCatalog('ram', { lowRamOnly: true }); return; }
+
+  if (act === 'open_cart') { state.modal = { type: 'cart' }; render(); return; }
+  if (act === 'confirm_cart_order') {
+    const ev = evaluateBuild(state.build);
+    state.modal = null; render();
+    showToast(`Демонстрация оформления: ${fmt(ev.totalWithService)}`);
+    return;
+  }
+  if (act === 'open_club') { state.modal = { type: 'club' }; render(); return; }
+  if (act === 'publish_club') { state.modal = null; render(); showToast('Демонстрация отправки вопроса'); return; }
+  if (act === 'close_modal' || act === 'close_modal_scrim') { state.modal = null; render(); return; }
+});
+
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.id === 'chk-dns-asm-quiz' || t.id === 'chk-dns-asm-cfg' || t.id === 'chk-dns-asm-res') {
+    dnsStudy.action('assembly_change');
+    state.brief.dnsAssembly = t.checked; render();
+  } else if (t.id === 'flt-only-compat') {
+    dnsStudy.action('catalog_filter');
+    state.catalog.onlyCompat = t.checked;
+    if (t.checked) state.catalog.statusFilter = 'ok_only';
+    else if (state.catalog.statusFilter === 'no_conflict' || state.catalog.statusFilter === 'ok_only') state.catalog.statusFilter = 'all';
+    render();
+  } else if (t.name === 'flt-st') {
+    dnsStudy.action('catalog_filter');
+    state.catalog.statusFilter = t.value;
+    state.catalog.onlyCompat = (t.value === 'ok_only');
+    render();
+  } else if (t.id === 'cat-sort') {
+    dnsStudy.action('catalog_filter');
+    state.catalog.sortBy = t.value; render();
+  } else if (t.id === 'comparison-resolution' || t.id === 'comparison-quality') {
+    dnsStudy.action('comparison_setting');
+    state.modal[t.id === 'comparison-resolution' ? 'resolution' : 'quality'] = t.value; render();
+    document.getElementById(t.id).focus();
+  } else if (t.id === 'quiz-budget-inp' || t.id === 'pop-budget-inp') {
+    if (t.validity.valid) dnsStudy.action('budget_change');
+  } else if (t.id === 'quiz-video' || t.id === 'quiz-code') {
+    state.brief[t.id === 'quiz-video' ? 'videoLevel' : 'codeLevel'] = t.value; render();
+  } else if (t.id === 'results-d3') {
+    state.brief.d3Level = t.value; render();
+  } else if (t.dataset && t.dataset.gameSelect) {
+    state.selectedGame = t.value; render();
+  }
+});
+
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.id === 'quiz-budget-inp') {
+    const v = Number(t.value);
+    if (v > 0) { state.brief.budget = v; state.budgetManuallyEdited = true; }
+  } else if (t.id === 'global-search-inp') {
+    state.globalSearch = t.value;
+    state.globalSearchOpen = true;
+    render();
+    const gi = document.getElementById('global-search-inp');
+    if (gi) { gi.focus(); gi.setSelectionRange(gi.value.length, gi.value.length); }
+  } else if (t.id === 'cat-search') {
+    dnsStudy.action('catalog_search');
+    state.catalog.search = t.value;
+    render();
+    const el = document.getElementById('cat-search');
+    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target && e.target.id === 'global-search-inp') {
+    e.preventDefault();
+    const q = state.globalSearch.trim();
+    if (!q) return;
+    const hits = searchAllParts(q);
+    state.globalSearchOpen = false;
+    state.catalog.slot = hits[0] ? hits[0].slot : 'gpu';
+    state.catalog.search = q;
+    state.catalog.onlyCompat = false;
+    state.catalog.statusFilter = 'all';
+    state.catalog.brandFilter = 'all';
+    state.catalog.spacious = false; state.catalog.similarTo = null;
+    state.screen = 'catalog';
+    window.scrollTo(0, 0);
+    render();
+    return;
+  }
+  if (e.key === 'Tab') {
+    const overlay = document.querySelector('#app .scrim:not([inert]) .modal, #app .drawer-scrim:not([inert]) .drawer');
+    if (overlay) {
+      const within = [...overlay.querySelectorAll(focusable)];
+      const target = e.shiftKey ? within.at(-1) : within[0];
+      const edge = e.shiftKey ? within[0] : within.at(-1);
+      if (target && (!overlay.contains(e.target) || e.target === edge)) {
+        e.preventDefault(); target.focus();
+      }
+    }
+  }
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.matches('.perf-tabs [role="tab"]')) {
+    e.preventDefault();
+    state.modal.tab = state.modal.tab === 'games' ? 'blender' : 'games';
+    render();
+    document.querySelector('.perf-tabs [aria-selected="true"]').focus();
+    return;
+  }
+  if (e.key === 'Escape') {
+    if (state.drawer || state.modal || state.openPopover) dnsStudy.action('overlay_close');
+    else if (state.quizOpen) dnsStudy.action('quiz_cancel');
+    if (state.globalSearchOpen) { state.globalSearchOpen = false; render(); }
+    else if (state.drawer) { state.drawer = null; render(); }
+    else if (state.modal) { state.modal = null; render(); }
+    else if (state.openPopover) { state.openPopover = null; render(); }
+    else if (state.catalogMenuOpen) { state.catalogMenuOpen = false; render(); }
+    else if (state.quizOpen) { state.quizOpen = false; render(); }
+    else if (state.screen === 'catalog') { state.screen = 'configurator'; render(); }
+  }
+});
+
+render();
+</script>
+</body>
+</html>
