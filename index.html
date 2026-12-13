@@ -1600,15 +1600,16 @@
   .side-buy-compact .pass-row{padding:9px 14px;font-size:12.5px;}
   .modal-3d{max-width:820px;padding:0;overflow:hidden;}
 </style>
-<link rel="stylesheet" href="./dns-release.css">
+<link rel="stylesheet" href="./dns-release.css?v=2.2.0">
 </head>
 <body>
 <div id="app"></div>
 
 <script src="./dns-parts-data.js"></script>
 <script src="./dns-performance.js"></script>
-<script src="./dns-compatibility.js"></script>
-<script src="./dns-study.js"></script>
+<script src="./dns-compatibility.js?v=2.2.0"></script>
+<script src="./dns-study.js?v=2.2.0"></script>
+<script src="./dns-menu-data.js?v=2.2.0"></script>
 <script>
 // ==================== DATA CATALOG ====================
 const SLOTS = [
@@ -1623,6 +1624,7 @@ const SLOTS = [
 ];
 
 const EXTRA_SLOTS = [
+  { key: 'sound', label: 'Звуковая карта' },
   { key: 'ssd2', label: 'Дополнительный накопитель', hint: '2-й SSD или HDD под игры и проекты' },
   { key: 'fans', label: 'Корпусные вентиляторы', hint: 'Дополнительный продув и подсветка корпуса' },
   { key: 'paste', label: 'Термопаста', hint: 'Если нужна улучшенная вместо комплектной' },
@@ -1684,7 +1686,7 @@ const state = {
   perfTab: 'both',
   selectedGame: 'cyberpunk',
   manualParts: {},
-  acc: { extraSlots: true, compatDetails: false, perfPicker: false, verified: false, power: false, connectors: false },
+  acc: { extraSlots: false, compatDetails: false, perfPicker: false, verified: false, power: false, connectors: false },
   toast: null
 };
 
@@ -2045,132 +2047,54 @@ function getBuildPresetKeys(budget) {
   return budget < presetPrice('opt') ? ['lowfit', 'eco', 'opt'] : ['eco', 'opt', 'pro'];
 }
 
-const DNS_MEGA_CATEGORIES = [
-  { id: 'created_dns', label: 'Создано DNS' },
-  { id: 'appliances', label: 'Бытовая техника' },
-  { id: 'beauty', label: 'Красота и здоровье' },
-  { id: 'smartphones', label: 'Смартфоны и фототехника' },
-  { id: 'tv', label: 'ТВ, консоли и аудио' },
-  { id: 'pc_laptops', label: 'ПК, ноутбуки, периферия' },
-  { id: 'pc_parts', label: 'Комплектующие для ПК' },
-  { id: 'office', label: 'Офис и мебель' },
-  { id: 'network', label: 'Сетевое оборудование' },
-  { id: 'outdoor', label: 'Активный отдых и туризм' },
-  { id: 'repair', label: 'Ремонт и строительство' },
-  { id: 'garden', label: 'Садовая техника' },
-  { id: 'dishes', label: 'Посуда, освещение' },
-  { id: 'smarthome', label: 'Умный дом' },
-  { id: 'auto', label: 'Автотовары' },
-  { id: 'acc', label: 'Аксессуары и услуги' },
-  { sep: true },
-  { id: 'sale', label: 'Распродажа' },
-  { id: 'discount', label: 'Уценённые товары' }
-];
+const DNS_HEADER_ASSETS = {
+  logo: '1cf13fc4c5d69713.svg', compare: '99ebd37b618e28de.svg',
+  heart: '57382d790bb7a770.svg', cart: '168f6ff2740f3255.svg',
+  profile: '11fc335bc616d8cd.svg', search: 'e307853bf27b39c7.svg',
+  camera: 'cbd965e5bced5cab.svg', chevron: '090d199db5135055.svg',
+  smallChevron: 'c5f34cc8960a59c4.svg', languageChevron: '2cdfda549de282aa.svg',
+  pin: '9d3508e1351170a4.svg', flag: 'bc358c0339c3450f.svg'
+};
 
-// ==================== RENDERERS ====================
+function headerArt(key) {
+  return `<span class="dns-header-art dns-art-${key}" aria-hidden="true"><img src="./home-assets/figma/${DNS_HEADER_ASSETS[key]}" alt=""></span>`;
+}
+
 function renderCatalogDropdown() {
   if (!state.catalogMenuOpen) return '';
-  const tab = state.catalogMenuTab || 'created_dns';
-
-  const leftList = DNS_MEGA_CATEGORIES.map(c => {
-    if (c.sep) return '<div style="border-top:1px solid var(--dns-border-subtle); margin:6px 8px;"></div>';
-    const active = tab === c.id;
-    return `<button class="dns-catdrop-item ${active ? 'active-cat' : ''}" data-act="set_cat_tab" data-id="${c.id}">
-      <span>${c.label}</span>
-      ${c.id === 'pc_parts' ? '<span style="font-size:11px; color:var(--dns-orange-600); font-weight:700;">Конфигуратор</span>' : '<span style="color:var(--dns-text-muted);">›</span>'}
+  const tab = state.catalogMenuTab;
+  const slotFor = { 'Процессоры': 'cpu', 'Материнские платы': 'mb', 'Видеокарты': 'gpu',
+    'Оперативная память': 'ram', 'Корпуса': 'case', 'SSD-накопители': 'ssd',
+    'Системы охлаждения': 'cooler', 'Блоки питания': 'psu', 'Вентиляторы для корпуса': 'fans',
+    'Термопасты и термопрокладки': 'paste', 'Жёсткие диски': 'ssd2' };
+  const entry = ([label, count]) => {
+    const slot = slotFor[label];
+    const action = label === 'Конфигуратор сборки ПК' ? 'enter_configurator' :
+      label === 'Комплектующие для ПК' ? 'set_cat_tab' : label === 'Рейтинг сборок ПК' ? 'jump' :
+      slot ? 'enter_configurator_slot' : 'home_stub';
+    const extra = action === 'set_cat_tab' ? ' data-id="pc_parts"' :
+      action === 'jump' ? ' data-to="results"' : slot ? ` data-slot="${slot}"` : '';
+    return `<button type="button" class="catdrop-link ${action === 'enter_configurator' ? 'catdrop-entry' : ''}" data-act="${action}"${extra}>
+      <span>${esc(label)}</span>${count ? `<span class="catdrop-cnt">${count}</span>` : ''}
+      ${action === 'set_cat_tab' || action === 'enter_configurator' ? '<img src="./home-assets/figma/fb58bca4e52236ed.svg" alt="">' : ''}
     </button>`;
-  }).join('');
-
-  let rightPanel = '';
-  if (tab === 'pc_parts') {
-    rightPanel = `
-      <div class="new-added" data-new-tag="Новый вход в Конфигуратор" style="display:flex; align-items:center; justify-content:space-between; gap:14px; padding:16px 20px; border-radius:12px; background:var(--dns-bg-subtle); border:1px solid var(--dns-border-subtle);">
-        <div>
-          <div style="font-size:16px; font-weight:700; color:var(--dns-text-primary);">Конфигуратор ПК</div>
-          <div style="font-size:13px; color:var(--dns-text-secondary); margin-top:2px;">Соберите компьютер с проверкой размеров корпуса, мощности БП и подбором за 4 шага</div>
-        </div>
-        <button class="btn btn-primary btn-m" data-act="enter_configurator">Собрать ПК</button>
+  };
+  return `<nav class="dns-catalog-dropdown" id="dns-catalog-menu" aria-label="Каталог DNS">
+    <div class="dns-catdrop-inner">
+      <div class="dns-catdrop-left">
+        ${DNS_MEGA_CATEGORIES.map(category => category.sep ? '<div class="catdrop-divider"></div>' :
+          `<button type="button" class="dns-catdrop-item ${category.id === tab ? 'active-cat' : ''}" data-act="set_cat_tab" data-id="${category.id}" aria-current="${category.id === tab}">
+            <span class="dns-cat-icon"><img src="${category.icon}" alt=""></span><span>${esc(category.label)}</span>
+          </button>`).join('')}
       </div>
-      <div>
-        <div class="catdrop-sec-title">Основные комплектующие</div>
-        <div class="catdrop-cols">
-          <div style="display:flex; flex-direction:column; gap:5px;">
-            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="cpu"><span>Процессоры</span><span class="catdrop-cnt">184 ›</span></button>
-            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="mb"><span>Материнские платы</span><span class="catdrop-cnt">312 ›</span></button>
-            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="gpu"><span>Видеокарты</span><span class="catdrop-cnt">249 ›</span></button>
-          </div>
-          <div style="display:flex; flex-direction:column; gap:5px;">
-            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="ram"><span>Оперативная память</span><span class="catdrop-cnt">428 ›</span></button>
-            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="case"><span>Корпуса</span><span class="catdrop-cnt">295 ›</span></button>
-            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="ssd"><span>Накопители SSD</span><span class="catdrop-cnt">376 ›</span></button>
-          </div>
-          <div style="display:flex; flex-direction:column; gap:5px;">
-            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="psu"><span>Блоки питания</span><span class="catdrop-cnt">219 ›</span></button>
-            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="cooler"><span>Охлаждение процессора</span><span class="catdrop-cnt">340 ›</span></button>
-            <button class="catdrop-link" style="color:var(--dns-orange-600); font-weight:700;" data-act="jump" data-to="results"><span>Готовые сборки под задачи</span><span>›</span></button>
-          </div>
-        </div>
+      <div class="dns-catdrop-right">
+        ${(DNS_MENU_SECTIONS[tab] || []).map(group => `<section class="catdrop-section" style="--catalog-section-top:${group.top}px">
+          <h2 class="catdrop-sec-title">${esc(group.title)}</h2>
+          <div class="catdrop-cols">${group.columns.map((column, i) => `<div class="catdrop-links ${group.top === 608 && i === 0 ? 'catdrop-links-wide' : ''}">${column.map(entry).join('')}</div>`).join('')}</div>
+        </section>`).join('')}
       </div>
-    `;
-  } else {
-    rightPanel = `
-      <div>
-        <div class="catdrop-sec-title">Компьютерная техника и периферия «Создано DNS»</div>
-        <div class="catdrop-cols">
-          <div style="display:flex; flex-direction:column; gap:4px;">
-            <button class="catdrop-link" data-act="jump" data-to="results"><span>Персональные компьютеры</span><span class="catdrop-cnt">310</span></button>
-            <button class="catdrop-link" data-act="home_stub"><span>Ноутбуки</span><span class="catdrop-cnt">42</span></button>
-            <button class="catdrop-link" data-act="home_stub"><span>Моноблоки</span><span class="catdrop-cnt">6</span></button>
-            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="case"><span>Корпуса</span><span class="catdrop-cnt">87</span></button>
-            <button class="catdrop-link" data-act="enter_configurator"><span>Комплектующие для ПК</span><span class="catdrop-cnt">311 ›</span></button>
-            <button class="catdrop-link" data-act="home_stub"><span>Мониторы</span><span class="catdrop-cnt">86</span></button>
-          </div>
-          <div style="display:flex; flex-direction:column; gap:4px;">
-            <button class="catdrop-link" data-act="home_stub"><span>Мыши</span><span class="catdrop-cnt">314</span></button>
-            <button class="catdrop-link" data-act="home_stub"><span>Клавиатуры</span><span class="catdrop-cnt">192</span></button>
-            <button class="catdrop-link" data-act="home_stub"><span>Игровые наборы</span><span class="catdrop-cnt">36</span></button>
-            <button class="catdrop-link" data-act="home_stub"><span>Наушники и гарнитуры</span><span class="catdrop-cnt">225</span></button>
-            <button class="catdrop-link" style="color:var(--dns-orange-600); font-weight:700;" data-act="enter_configurator"><span>Конфигуратор сборки ПК</span><span>›</span></button>
-            <button class="catdrop-link" data-act="home_stub"><span>Веб-камеры</span><span class="catdrop-cnt">14</span></button>
-          </div>
-          <div style="display:flex; flex-direction:column; gap:4px;">
-            <button class="catdrop-link" data-act="home_stub"><span>Сетевое оборудование</span><span class="catdrop-cnt">204 ›</span></button>
-            <button class="catdrop-link" data-act="home_stub"><span>Питание</span><span class="catdrop-cnt">461 ›</span></button>
-            <button class="catdrop-link" data-act="home_stub"><span>Оргтехника</span><span class="catdrop-cnt">308 ›</span></button>
-            <button class="catdrop-link" data-act="enter_configurator_slot" data-slot="ssd"><span>Накопители, кабели, аксессуары</span><span class="catdrop-cnt">375 ›</span></button>
-            <button class="catdrop-link" data-act="home_stub"><span>Рюкзаки, сумки, чехлы</span><span class="catdrop-cnt">163 ›</span></button>
-          </div>
-        </div>
-      </div>
-      <div>
-        <div class="catdrop-sec-title">Бытовая техника и товары для дома «Создано DNS»</div>
-        <div class="catdrop-cols">
-          <div style="display:flex; flex-direction:column; gap:4px;">
-            <button class="catdrop-link" data-act="home_stub"><span>Кухонная техника</span><span class="catdrop-cnt">1334 ›</span></button>
-            <button class="catdrop-link" data-act="home_stub"><span>Климатическая техника</span><span class="catdrop-cnt">307 ›</span></button>
-            <button class="catdrop-link" data-act="home_stub"><span>Уход за одеждой</span><span class="catdrop-cnt">220 ›</span></button>
-          </div>
-          <div style="display:flex; flex-direction:column; gap:4px;">
-            <button class="catdrop-link" data-act="home_stub"><span>Техника для уборки</span><span class="catdrop-cnt">195 ›</span></button>
-            <button class="catdrop-link" data-act="home_stub"><span>Техника для красоты и ухода</span><span class="catdrop-cnt">256 ›</span></button>
-            <button class="catdrop-link" data-act="home_stub"><span>Умный дом</span><span class="catdrop-cnt">22 ›</span></button>
-          </div>
-          <div style="display:flex; flex-direction:column; gap:4px;">
-            <button class="catdrop-link" data-act="home_stub"><span>Освещение</span><span class="catdrop-cnt">33 ›</span></button>
-            <button class="catdrop-link" data-act="home_stub"><span>Посуда</span><span class="catdrop-cnt">328 ›</span></button>
-            <button class="catdrop-link" data-act="home_stub"><span>Бытовая химия</span><span class="catdrop-cnt">39 ›</span></button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  return `
-    <div class="dns-catalog-dropdown" data-stop="1">
-      <div class="dns-catdrop-left">${leftList}</div>
-      <div class="dns-catdrop-right">${rightPanel}</div>
     </div>
-  `;
+  </nav>`;
 }
 
 function renderHeader() {
@@ -2183,64 +2107,49 @@ function renderHeader() {
       <div class="dns-header-inner ${isHome ? 'home-mode' : ''}">
         <div class="dns-util-row">
           <div class="dns-util-left">
-            <span class="dns-util-item">
-              <svg width="18" height="12" viewBox="0 0 18 12" style="border-radius:2px; border:1px solid #D9D9D9;"><rect width="18" height="4" fill="#FFF"/><rect y="4" width="18" height="4" fill="#0039A6"/><rect y="8" width="18" height="4" fill="#D52B1E"/></svg>
-              <span>Ru ▾</span>
-            </span>
-            <span class="dns-util-item">${uiSvg('pin', 14)} Москва</span>
+            <span class="dns-util-item">${headerArt('flag')}<span>Ru</span>${headerArt('languageChevron')}</span>
+            <span class="dns-util-item">${headerArt('pin')}<span>Москва</span></span>
           </div>
           <div class="dns-util-nav">
             <span class="dns-util-item">DNS Видео <span class="dns-orange-dot"></span></span>
             <span>Магазины</span>
             <span>Доставка</span>
-            <span>Покупателям ▾</span>
+            <span class="dns-util-item">Покупателям ${headerArt('smallChevron')}</span>
             <span>Юрлицам</span>
-            <button style="color:inherit;" data-act="open_club">Клуб DNS</button>
+            <button type="button" data-act="open_club">Клуб DNS</button>
             <span>Предложения брендов</span>
-            <span>Сотрудничество ▾</span>
+            <span class="dns-util-item">Сотрудничество ${headerArt('smallChevron')}</span>
           </div>
-          <span>8-800-77-07-999</span>
+          <span class="dns-header-phone">8-800-77-07-999</span>
         </div>
 
         <div class="dns-main-row">
           <div class="dns-brand-pill">
-            <button class="dns-wordmark" data-act="jump" data-to="home" title="На главную DNS">DNS</button>
-            <button class="dns-catalog-btn" data-act="toggle_catalog_menu">Каталог ▾</button>
+            <button class="dns-wordmark" data-act="jump" data-to="home" aria-label="На главную DNS">${headerArt('logo')}</button>
+            <button class="dns-catalog-btn" data-act="toggle_catalog_menu" aria-expanded="${state.catalogMenuOpen}" aria-controls="dns-catalog-menu">Каталог ${headerArt('chevron')}</button>
           </div>
-
           <div class="dns-global-search">
-            <input type="text" id="global-search-inp" value="${esc(state.globalSearch)}" placeholder="Поиск по сайту (например: RTX 5090, Ryzen, DEEPCOOL, AM4)..." autocomplete="off">
+            <input type="text" id="global-search-inp" aria-label="Поиск по сайту" value="${esc(state.globalSearch)}" placeholder="Поиск по сайту" autocomplete="off">
             <div class="dns-search-tools">
-              ${state.globalSearch ? `<button style="font-size:16px; color:var(--dns-text-muted); padding:0 4px;" data-act="clear_global_search" title="Очистить поиск">×</button>` : uiSvg('cam', 20)}
+              ${state.globalSearch ? '<button data-act="clear_global_search" aria-label="Очистить поиск">×</button>' :
+                `<button type="button" data-act="home_stub" aria-label="Поиск по фото">${headerArt('camera')}</button>`}
               <span class="dns-vdiv"></span>
-              <button style="display:flex; align-items:center;" data-act="submit_global_search" title="Найти">${uiSvg('search', 20)}</button>
+              <button data-act="submit_global_search" aria-label="Найти">${headerArt('search')}</button>
             </div>
             ${renderGlobalSearchDropdown()}
           </div>
-
           <div class="dns-header-actions">
-            <button class="dns-hdr-act" data-act="home_stub">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 16v-6M10 16V5M15 16V8"/></svg>
-              <span>Сравнение</span>
-            </button>
-            <button class="dns-hdr-act" data-act="home_stub">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M10 16.5l-6.2-5.9c-1.5-1.5-1.5-3.9 0-5.4 1.4-1.4 3.7-1.3 5.1.2L10 6.6l1.1-1.2c1.4-1.5 3.7-1.6 5.1-.2 1.5 1.5 1.5 3.9 0 5.4z"/></svg>
-              <span>Избранное</span>
-            </button>
+            <button class="dns-hdr-act" data-act="home_stub">${headerArt('compare')}<span>Сравнение</span></button>
+            <button class="dns-hdr-act" data-act="home_stub">${headerArt('heart')}<span>Избранное</span></button>
             <button class="dns-hdr-act" data-act="${filledCount ? 'open_cart' : 'empty_cart_toast'}">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4H5l2 9h8.5l2-6.5H5.8"/><circle cx="8" cy="15.5" r="1"/><circle cx="14.5" cy="15.5" r="1"/></svg>
-              ${filledCount ? `<span class="dns-cart-badge">${filledCount}</span>` : ''}
-              <strong style="font-size:12px;">${filledCount ? fmt(ev.totalWithService) : 'Корзина'}</strong>
+              ${headerArt('cart')}
+              ${filledCount ? `<span class="dns-cart-badge">${filledCount}</span><strong>${fmt(ev.totalWithService)}</strong>` : '<span>Корзина</span>'}
             </button>
-            <button class="dns-hdr-act" data-act="home_stub">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="6.5" r="3.5"/><path d="M4 17c.8-3 3.1-4.5 6-4.5s5.2 1.5 6 4.5"/></svg>
-              <span>Войти</span>
-            </button>
+            <button class="dns-hdr-act" data-act="home_stub">${headerArt('profile')}<span>Войти</span></button>
           </div>
-
-          ${renderCatalogDropdown()}
         </div>
       </div>
+      ${renderCatalogDropdown()}
     </header>
   `;
 }
@@ -2284,77 +2193,57 @@ function renderGlobalSearchDropdown() {
   `;
 }
 
-function renderHome() {
-  const filledCount = SLOTS.filter(s => state.build[s.key]).length;
+function homeCarouselButtons(track) {
+  return `<button class="home-carousel-button home-carousel-prev" type="button" data-act="scroll_home_row" data-track="${track}" data-direction="-1" aria-label="Прокрутить влево" disabled>‹</button>
+    <button class="home-carousel-button home-carousel-next" type="button" data-act="scroll_home_row" data-track="${track}" data-direction="1" aria-label="Прокрутить вправо">›</button>`;
+}
 
+function renderHome() {
   const storiesData = [
-    { type: 'news', bg: '#8635A7', img: 'home-assets/story-1.webp', title: 'Новинка! Портативная аудиосистема Fiero Hipe Cube FRPA-120', act: 'home_stub' },
-    { type: 'reviews', bg: '#9E9EA0', img: 'home-assets/story-2.webp', title: 'Обзор, сравнение и тесты блоков питания мощностью 650 Вт: Thermaltake, POWERMAN...', act: 'open_club' },
-    { type: 'blogs', bg: '#4D5354', img: 'home-assets/story-3.webp', title: 'Как установить кулер процессора', act: 'enter_configurator' },
-    { type: 'news', bg: '#423F3E', img: 'home-assets/story-4.webp', title: 'Новинка! Пылесос DEXP DVC-1800H', act: 'home_stub' },
-    { type: 'blogs', bg: '#878A76', img: 'home-assets/story-5.webp', title: 'Как легко настроить EasyMesh на двух роутерах — расширяем Wi-Fi в доме', act: 'home_stub' }
+    { type: 'news', bg: '#8635A7', img: './home-assets/figma/3274aec34a7129c8.png', title: 'Новинка! Портативная аудиосистема Fiero Hipe Cube FRPA-120', act: 'home_stub' },
+    { type: 'reviews', bg: '#9E9EA0', img: './home-assets/figma/bdde2b09d1407917.png', title: 'Обзор, сравнение и тесты блоков питания мощностью 650 Вт: Thermaltake, POWERMAN...', act: 'open_club' },
+    { type: 'blogs', bg: '#4D5354', img: './home-assets/figma/759c25443d9bc958.png', title: 'Как установить кулер процессора', act: 'enter_configurator' },
+    { type: 'news', bg: '#423F3E', img: './home-assets/figma/50368c4b78a9243d.png', title: 'Новинка! Пылесос DEXP DVC-1800H', act: 'home_stub' },
+    { type: 'blogs', bg: '#878A76', img: './home-assets/figma/cab58e7e4f2bbfc3.png', title: 'Как легко настроить EasyMesh на двух роутерах — расширяем Wi-Fi в доме', act: 'home_stub' }
   ];
   const filteredStories = state.homeFeedTab === 'all' ? storiesData : storiesData.filter(s => s.type === state.homeFeedTab);
 
   return `
     <div class="wrap-home">
-      <div class="home-tiles-track">
-        <div class="home-tile home-tile-wide" style="background:#FFF7DA;">
-          <div>
-            <div class="home-tile-title">Личный кабинет</div>
-            <div class="home-tile-sub" style="margin-top:6px;">Получайте бонусы, отслеживайте заказы и делитесь мнением</div>
+      <div class="home-carousel">
+        <div class="home-tiles-track" data-home-track="tiles">
+          <div class="home-tile home-tile-wide">
+            <div>
+              <div class="home-tile-title">Личный кабинет</div>
+              <div class="home-tile-sub">Получайте бонусы, отслеживайте заказы и делитесь мнением</div>
+            </div>
+            <img class="home-tile-art-img" src="./home-assets/figma/800ffb94407c4f9d.png" alt="">
+            <div class="home-tile-btns">
+              <button class="home-pill-white" data-act="home_stub">Войти</button>
+              <button class="home-pill-white" data-act="home_stub">Мои заказы</button>
+            </div>
           </div>
-          <div class="home-tile-btns">
-            <button class="home-pill-white" data-act="home_stub">Войти</button>
-            <button class="home-pill-white" data-act="home_stub">Мои заказы</button>
-          </div>
-          <img class="home-tile-art-img" src="home-assets/tile-lk.webp" alt="">
+          ${[
+            ['Создано DNS', 'Большой выбор техники для дома и вас', '2889e8219b70c75c.png', 'home_stub'],
+            ['DNS Видео', 'короткие видео о товарах', 'cba962f07fa42d78.png', 'home_stub', 'НОВИНКА'],
+            ['Собрать ПК', 'Без проблем с совместимостью', '9f20da6b98a936ed.png', 'enter_configurator'],
+            ['Подарочные карты', 'Дарите любимым', '570b6ae6992857ea.png', 'home_stub'],
+            ['Рейтинг сборок ПК', 'Сборки ПК от пользователей', 'f19cc45c1251b768.png', 'jump'],
+            ['Предложения брендов', 'Скидки, выгодные комплекты, предзаказы', 'eb1c37ceea2318d3.png', 'home_stub']
+          ].map(([title, copy, art, action, badge]) => `<button class="home-tile" data-act="${action}"${action === 'jump' ? ' data-to="results"' : ''}>
+            <img class="home-tile-background" src="./home-assets/figma/${art}" alt="">
+            <span class="home-tile-title">${title}</span><span class="home-tile-sub">${copy}</span>
+            ${badge ? `<span class="home-new-badge">${badge}</span>` : ''}
+          </button>`).join('')}
         </div>
-
-        <button class="home-tile" style="background:linear-gradient(145deg, #FEF4EA 0%, #FCECE0 100%);" data-act="home_stub">
-          <div class="home-tile-title">Создано DNS</div>
-          <div class="home-tile-sub">Большой выбор техники для дома и вас</div>
-          <img class="home-tile-art-img" src="home-assets/tile-created.png" alt="">
-        </button>
-
-        <button class="home-tile home-tile-video" style="background:linear-gradient(145deg, #FEF4EA 0%, #FCECE0 100%);" data-act="home_stub">
-          <div class="home-tile-title">DNS Видео</div>
-          <div class="home-tile-sub">короткие видео о товарах</div>
-          <span class="home-new-badge">НОВИНКА</span>
-          <img class="home-tile-art-img" src="home-assets/tile-video.png" alt="">
-        </button>
-
-        <button class="home-tile home-tile-build-pc" style="background:linear-gradient(145deg, #F5F6F8 0%, #ECEEF1 100%);" data-act="enter_configurator" title="Открыть Конфигуратор ПК DNS">
-          <div class="home-tile-title">Собрать ПК</div>
-          <div class="home-tile-sub">Без проблем с совместимостью</div>
-          ${filledCount ? `<span class="home-tile-status">В сборке ${filledCount}/8</span>` : ''}
-          <img class="home-tile-art-img" src="home-assets/tile-buildpc.png" alt="">
-        </button>
-
-        <button class="home-tile" style="background:linear-gradient(145deg, #F2EFFB 0%, #EAE5F8 100%);" data-act="home_stub">
-          <div class="home-tile-title">Подарочные карты</div>
-          <div class="home-tile-sub">Дарите любимым</div>
-          <img class="home-tile-art-img" src="home-assets/tile-gift.png" alt="">
-        </button>
-
-        <button class="home-tile" style="background:linear-gradient(145deg, #ECF5FC 0%, #E3F0FA 100%);" data-act="jump" data-to="results" title="Открыть 3 готовые сборки под ваши задачи">
-          <div class="home-tile-title">Рейтинг сборок ПК</div>
-          <div class="home-tile-sub">Сборки ПК от пользователей</div>
-          <img class="home-tile-art-img" src="home-assets/tile-rating.png" alt="">
-        </button>
-
-        <button class="home-tile" style="background:linear-gradient(145deg, #ECF8EE 0%, #E3F5E6 100%);" data-act="home_stub">
-          <div class="home-tile-title">Предложения брендов</div>
-          <div class="home-tile-sub">Скидки, выгодные комплекты, предзаказы</div>
-          <img class="home-tile-art-img" src="home-assets/tile-brands.png" alt="">
-        </button>
+        ${homeCarouselButtons('tiles')}
       </div>
 
       <section class="home-collections-grid">
         <div>
           <div class="home-col-title">Персональная подборка</div>
           <div class="home-col-body">
-            <div class="home-col-thumb"><img src="home-assets/col-personal.jpg" alt="Персональная подборка"></div>
+            <div class="home-col-thumb"><img src="./home-assets/figma/653d4e19ad2b1e8e.png" alt="Персональная подборка"></div>
             <div class="home-col-links">
               <button class="home-col-link" data-act="home_stub">Наушники и гарнитуры</button>
               <button class="home-col-link" data-act="enter_configurator_slot" data-slot="case">Корпуса</button>
@@ -2368,7 +2257,7 @@ function renderHome() {
         <div>
           <div class="home-col-title">Сезонные товары</div>
           <div class="home-col-body">
-            <div class="home-col-thumb"><img src="home-assets/col-seasonal.jpg" alt="Сезонные товары"></div>
+            <div class="home-col-thumb"><img src="./home-assets/figma/2f013dffeb8f939b.png" alt="Сезонные товары"></div>
             <div class="home-col-links">
               <button class="home-col-link" data-act="home_stub">Конвекторы</button>
               <button class="home-col-link" data-act="home_stub">Электрические инфракрасные ...</button>
@@ -2382,7 +2271,7 @@ function renderHome() {
         <div>
           <div class="home-col-title">Умный дом</div>
           <div class="home-col-body">
-            <div class="home-col-thumb"><img src="home-assets/col-smarthome.jpg" alt="Умный дом"></div>
+            <div class="home-col-thumb"><img src="./home-assets/figma/141dd4f6b8ba587b.png" alt="Умный дом"></div>
             <div class="home-col-links">
               <button class="home-col-link" data-act="home_stub">Датчики</button>
               <button class="home-col-link" data-act="home_stub">Освещение</button>
@@ -2396,7 +2285,7 @@ function renderHome() {
         <div>
           <div class="home-col-title">Комплектующие для ПК</div>
           <div class="home-col-body">
-            <div class="home-col-thumb"><img src="home-assets/col-pcparts.jpg" alt="Комплектующие для ПК"></div>
+            <div class="home-col-thumb"><img src="./home-assets/figma/e303a1d562d495bd.png" alt="Комплектующие для ПК"></div>
             <div class="home-col-links">
               <button class="home-col-link" data-act="enter_configurator_slot" data-slot="cpu">Процессоры</button>
               <button class="home-col-link" data-act="enter_configurator_slot" data-slot="mb">Материнские платы</button>
@@ -2407,26 +2296,18 @@ function renderHome() {
         </div>
       </section>
 
-      <div class="home-brands-track">
-        <div class="home-brand-tile" style="font-weight:700; font-size:20px; letter-spacing:2px;">DEXP</div>
-        <div class="home-brand-tile" style="font-weight:700; font-size:15px; letter-spacing:1.5px; gap:5px;">
-          <svg width="18" height="14" viewBox="0 0 18 14"><path d="M2 2l7 10L16 2h-4l-3 5-3-5H2z" fill="#DC2626"/></svg>
-          <span>ARDOR</span>
+      <div class="home-carousel home-brand-section">
+        <div class="home-brands-track" data-home-track="brands">
+          ${[
+            ['DEXP','164c1786422f6bcb.png'], ['ARDOR','a06c035efd306b1a.png'],
+            ['FinePower','16ef369b4fef360d.png'], ['eigen','f20be4c17a0bf7fe.png'],
+            ['Samsung','ec3ebaca481cfc7b.png'], ['Xiaomi','f02a02240b557cd8.png'],
+            ['HONOR','114689f0ce25959a.png'], ['Apple','6a1fb0d4af44289c.png'],
+            ['Haier','66337229ffcf22fb.png'], ['Huawei','f99af7948113d479.png'],
+            ['MSI','c74aef906878d4d3.png'], ['LG','30f5e47aa725c7c5.png']
+          ].map(([brand, art]) => `<div class="home-brand-tile"><img src="./home-assets/figma/${art}" alt="${brand}"></div>`).join('')}
         </div>
-        <div class="home-brand-tile" style="font-style:italic; font-weight:700; font-size:16px;">FinePower</div>
-        <div class="home-brand-tile" style="font-size:22px; letter-spacing:1px;">eigen</div>
-        <div class="home-brand-tile" style="font-weight:700; font-size:16px; letter-spacing:1px;">SAMSUNG</div>
-        <div class="home-brand-tile">
-          <div style="width:28px; height:28px; border-radius:8px; background:#FF6900; color:#FFFFFF; font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center;">mi</div>
-        </div>
-        <div class="home-brand-tile" style="font-weight:700; font-size:17px; letter-spacing:1px;">HONOR</div>
-        <div class="home-brand-tile" style="font-size:17px; font-weight:700; gap:4px;">
-          <span></span><span>Apple</span>
-        </div>
-        <div class="home-brand-tile" style="font-weight:700; font-size:21px;">Haier</div>
-        <div class="home-brand-tile" style="font-weight:700; font-size:15px; color:#CF0A2C;">HUAWEI</div>
-        <div class="home-brand-tile" style="font-weight:700; font-size:18px; font-style:italic;">MSI</div>
-        <div class="home-brand-tile" style="font-weight:700; font-size:18px; color:#A50034;">LG</div>
+        ${homeCarouselButtons('brands')}
       </div>
 
       <section class="home-feed-wrap">
@@ -2441,10 +2322,10 @@ function renderHome() {
           `).join('')}
         </div>
 
-        <div class="home-stories-track">
+        <div class="home-carousel"><div class="home-stories-track" data-home-track="stories">
           ${state.homeFeedTab === 'all' ? `
             <button class="home-story-banner" data-act="home_stub">
-              <img src="home-assets/story-0-banner.png" alt="Акция DNS">
+              <img src="./home-assets/figma/0748f037a8d98adf.png" alt="Акция DNS">
             </button>
           ` : ''}
 
@@ -2456,6 +2337,8 @@ function renderHome() {
               </div>
             </button>
           `).join('')}
+        </div>
+        ${homeCarouselButtons('stories')}
         </div>
       </section>
     </div>
@@ -2556,7 +2439,7 @@ function renderHome() {
 
 function renderResults() {
   const b = state.brief;
-  const tasksMap = { games: `Игры ${b.gameRes}`, '3d': `3D: ${b.d3Level}`, video: `Видео: ${b.videoLevel}`, code: `Код: ${b.codeLevel}`, office: 'Офис и учёба' };
+  const tasksMap = { games: `Игры ${b.gameRes.replace(' (1440p)', '')}`, '3d': b.d3Level.toLowerCase(), video: `Видео: ${b.videoLevel}`, code: `Код: ${b.codeLevel}`, office: 'Офис и учёба' };
   const activeTasksText = b.tasks.map(t => tasksMap[t] || t).join(', ') || 'Не выбрано';
   const minThreshold = getMinRealisticBudget(b);
   const minimumKey = firstPresetForBrief(b);
@@ -2567,77 +2450,44 @@ function renderResults() {
   const presetKeys = getBuildPresetKeys(b.budget);
   const recommended = [...presetKeys].reverse().find(key => presetPrice(key) >= minimumPrice && presetPrice(key) <= b.budget);
 
+  const draft = state.resultDraft || b;
+  const menuOption = (label, action, attrs, checked, radio) => `
+    <button class="result-menu-option" data-act="${action}" ${attrs} aria-pressed="${checked}">
+      <span class="result-menu-mark ${radio ? 'is-radio' : ''} ${checked ? 'is-checked' : ''}" aria-hidden="true">${checked && !radio ? '✓' : ''}</span>${label}
+    </button>`;
+  const apply = '<button class="btn btn-primary result-menu-apply" data-act="apply_result_answers">Применить</button>';
   const popTasksHtml = state.openPopover === 'tasks' ? `
-    <div class="popover">
-      <div class="modal-top" style="margin-bottom:10px;">
-        <strong>Задачи и нагрузка</strong>
-        <button class="icon-btn" style="width:30px;height:30px;" data-act="close_pop">${uiSvg('close', 16)}</button>
-      </div>
-      <div class="result-menu-group" style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;">
-        ${[['games', 'Игры'], ['3d', '3D и рендер'], ['video', 'Видеомонтаж и фото'], ['code', 'Программирование и ИИ'], ['office', 'Офис и учёба']].map(([k, lbl]) => {
-          const on = b.tasks.includes(k);
-          return `<button class="quiz-opt ${on ? 'selected' : ''}" style="padding:8px 12px;" data-act="toggle_task" data-val="${k}">
-            <div class="quiz-opt-head" style="font-size:13px;"><span>${lbl}</span><span class="quiz-check-box">${on ? '✓' : ''}</span></div>
-          </button>`;
-        }).join('')}
-      </div>
-      ${b.tasks.includes('games') ? `
-        <div style="font-size:12px; font-weight:700; margin-bottom:6px;">Разрешение игр:</div>
-        <div style="display:flex; gap:6px; margin-bottom:12px;">
-          ${['Full HD', '2K (1440p)', '4K'].map(r => `<button class="dns-chip ${b.gameRes === r ? 'active' : ''}" data-act="set_res" data-val="${r}">${r}</button>`).join('')}
-        </div>
-      ` : ''}
-      ${b.tasks.includes('3d') ? `<label class="result-menu-label">Нагрузка в Blender
-        <select class="input" id="results-d3">${['Базовые сцены', 'Рабочий рендер', 'Тяжёлые проекты и движки'].map(level =>
-          `<option ${level === b.d3Level ? 'selected' : ''}>${level}</option>`).join('')}</select>
-      </label>` : ''}
-      <button class="btn btn-m" style="width:100%;" data-act="close_pop">Готово</button>
-    </div>
-  ` : '';
-
+    <div class="popover result-menu result-menu-tasks">
+      <strong>Для чего нужен компьютер</strong>
+      ${[['games','Игры'],['3d','3D и рендер'],['video','Видеомонтаж и фото'],['code','Программирование и ИИ'],['office','Офис и учёба']]
+        .map(([key,label]) => menuOption(label,'toggle_task',`data-val="${key}"`,draft.tasks.includes(key),false)).join('')}
+      ${draft.tasks.includes('games') ? `<strong>Разрешение игр</strong><div class="result-menu-inline">
+        ${['Full HD','2K (1440p)','4K'].map(value => menuOption(value,'set_res',`data-val="${value}"`,
+          draft.gameRes === value,true)).join('')}</div>` : ''}
+      ${apply}
+    </div>` : '';
   const popPrefsHtml = state.openPopover === 'prefs' ? `
-    <div class="popover">
-      <div class="modal-top" style="margin-bottom:10px;">
-        <strong>Корпус и приоритет</strong>
-        <button class="icon-btn" style="width:30px;height:30px;" data-act="close_pop">${uiSvg('close', 16)}</button>
-      </div>
-      <div style="font-size:12px; font-weight:700; margin-bottom:6px;">Размер корпуса:</div>
-      <div style="display:flex; gap:8px; margin-bottom:12px;">
-        ${['Обычный', 'Компактный'].map(v => `<button class="dns-chip ${b.caseSize === v ? 'active' : ''}" data-act="set_pref" data-field="caseSize" data-val="${v}">${v}</button>`).join('')}
-      </div>
-      <div style="font-size:12px; font-weight:700; margin-bottom:6px;">Приоритет:</div>
-      <div style="display:flex; gap:8px; margin-bottom:12px;">
-        ${['Баланс', 'Мощность', 'Потише'].map(v => `<button class="dns-chip ${b.priority === v ? 'active' : ''}" data-act="set_pref" data-field="priority" data-val="${v}">${v}</button>`).join('')}
-      </div>
-      <button class="btn btn-m" style="width:100%;" data-act="close_pop">Применить</button>
-    </div>
-  ` : '';
-
+    <div class="popover result-menu result-menu-prefs">
+      <strong>Формат корпуса</strong>
+      ${[['Обычный','Обычный корпус'],['Компактный','Компактный корпус']]
+        .map(([value,label]) => menuOption(label,'set_pref',`data-field="caseSize" data-val="${value}"`,draft.caseSize === value,true)).join('')}
+      <strong>Приоритет при подборе</strong>
+      ${[['Баланс','Цена и производительность'],['Мощность','Максимум производительности'],['Потише','Тихая работа']]
+        .map(([value,label]) => menuOption(label,'set_pref',`data-field="priority" data-val="${value}"`,draft.priority === value,true)).join('')}
+      ${apply}
+    </div>` : '';
   const popBudgetHtml = state.openPopover === 'budget' ? `
-    <div class="popover">
-      <div class="modal-top" style="margin-bottom:8px;">
-        <strong>Изменить бюджет</strong>
-        <button class="icon-btn" style="width:30px;height:30px;" data-act="close_pop">${uiSvg('close', 16)}</button>
+    <div class="popover result-menu result-menu-budget">
+      <label for="pop-budget-inp"><strong>Максимальный бюджет</strong></label>
+      <div class="quiz-budget-edit"><input class="input" type="number" min="1" step="1" required id="pop-budget-inp" value="${draft.budget}">
+        <span aria-hidden="true">${fmt(draft.budget)}</span></div>
+      <div class="result-budget-picks"><span>Часто выбирают</span>
+        <div>${[80000, ...chips.slice(0,3)].map(value =>
+          `<button class="dns-chip ${draft.budget === value ? 'active' : ''}" data-act="set_budget" data-val="${value}">${fmt(value)}</button>`).join('')}</div>
       </div>
-      <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;">
-        ${[
-          [chips[0], `от ${fmt(chips[0])} (под выбранные задачи)`],
-          [chips[1], `до ${fmt(chips[1])} (оптимальный баланс)`],
-          [chips[2], `до ${fmt(chips[2])} (с запасом)`],
-          [90000, '90 000 ₽']
-        ].map(([val, lbl]) => `
-          <button class="quiz-opt ${b.budget === val ? 'selected' : ''}" style="padding:8px 12px;" data-act="set_budget" data-val="${val}">
-            <div class="quiz-opt-head" style="font-size:13px;"><span>${lbl}</span><span class="quiz-check-box">${b.budget === val ? '✓' : ''}</span></div>
-          </button>
-        `).join('')}
-      </div>
-      <input class="input" style="width:100%; margin-bottom:10px;" type="number" min="1" step="1" required id="pop-budget-inp" value="${b.budget}">
-      <label class="flt-opt" style="margin-bottom:12px;">
-        <span class="flt-opt-l"><input type="checkbox" id="chk-dns-asm-res" ${b.dnsAssembly ? 'checked' : ''}> Учесть сборку DNS (+5 099 ₽)</span>
-      </label>
-      <button class="btn btn-m" style="width:100%;" data-act="apply_budget_inp">Применить</button>
-    </div>
-  ` : '';
+      <label class="result-budget-service"><input type="checkbox" id="chk-dns-asm-res" ${draft.dnsAssembly ? 'checked' : ''}> Учесть сборку DNS (+5 099 ₽)</label>
+      <button class="btn btn-primary result-menu-apply" data-act="apply_budget_inp">Применить</button>
+    </div>` : '';
 
   const lowBudgetBanner = isLowBudget ? `
     <div class="inline-alert alert-warning result-budget-alert">
@@ -2672,7 +2522,7 @@ function renderResults() {
       b.tasks.includes('video') && 'Для монтажа указаны характеристики процессора, памяти и накопителя.',
       (b.tasks.includes('code') || b.tasks.includes('office')) && 'Для рабочих задач можно сравнить объём памяти и накопителя.'
     ].filter(Boolean);
-    const role = isRecommended ? 'Рекомендуем для этого сценария' : key === 'lowfit' ? 'Базовый Full HD' :
+    const role = isRecommended ? 'Рекомендуем для ваших задач' : key === 'lowfit' ? 'Базовый Full HD' :
       key === 'pro' ? 'С запасом' : key === 'eco' ? 'Экономнее' : 'Больше видеопамяти';
     return `
       <article class="preset-card ${isRecommended ? 'result-recommended' : ''}">
@@ -2686,7 +2536,7 @@ function renderResults() {
           <div class="result-match ${delta < 0 ? 'price-over' : ''}">${delta < 0 ? `${fmt(-delta)} сверх бюджета` : `${fmt(delta)} ниже бюджета`}${ev.dnsServiceFee ? ', со сборкой' : ''}</div>
         </div>
         <div class="status-inline"><span class="dot-6 dot-green"></span>Комплектующие по тестовому каталогу</div>
-        <div class="preset-why"><strong>Почему этот вариант</strong>${why.map(line => `<div>${line}</div>`).join('')}</div>
+        <div class="preset-why"><strong>Почему подходит</strong>${why.map(line => `<div>${line}</div>`).join('')}</div>
         <strong>Комплектующие</strong>
         <dl class="result-parts">${partSummary.map(([label, value]) => `<dt>${label}</dt><dd>${esc(value)}</dd>`).join('')}</dl>
         <div class="preset-perf">
@@ -2700,7 +2550,7 @@ function renderResults() {
   }).join('');
 
   return `
-    <div class="wrap">
+    <div class="wrap result-wrap">
       <div class="section-head">
         <h1>Подобрали 3 сборки под ваши задачи</h1>
         <button class="btn-ghost-link" data-act="open_quiz">Пройти опрос заново</button>
@@ -2710,15 +2560,15 @@ function renderResults() {
         <div class="answer-bar-top">
           <div class="answer-chips result-summary">
             <div class="chip-wrap">
-              <button class="result-control" data-act="open_pop" data-pop="tasks">Задачи: ${esc(activeTasksText)} ▾</button>
+              <button class="result-control" data-act="open_pop" data-pop="tasks" aria-expanded="${state.openPopover === 'tasks'}"><span>Задачи:</span> ${esc(activeTasksText)} ${headerArt('smallChevron')}</button>
               ${popTasksHtml}
             </div>
             <div class="chip-wrap">
-              <button class="result-control" data-act="open_pop" data-pop="prefs">Корпус и приоритет: ${esc(b.caseSize.toLowerCase())}, ${esc(b.priority.toLowerCase())} ▾</button>
+              <button class="result-control" data-act="open_pop" data-pop="prefs" aria-expanded="${state.openPopover === 'prefs'}"><span>Корпус и приоритет:</span> ${esc(b.caseSize.toLowerCase())}, ${esc(b.priority.toLowerCase())} ${headerArt('smallChevron')}</button>
               ${popPrefsHtml}
             </div>
             <div class="chip-wrap">
-              <button class="result-control" data-act="open_pop" data-pop="budget">Бюджет: ${fmt(b.budget)} ▾</button>
+              <button class="result-control" data-act="open_pop" data-pop="budget" aria-expanded="${state.openPopover === 'budget'}"><span>Бюджет:</span> ${fmt(b.budget)} ${headerArt('smallChevron')}</button>
               ${popBudgetHtml}
             </div>
           </div>
@@ -2732,101 +2582,73 @@ function renderResults() {
   `;
 }
 
-function getPc3dPartLabel(slot, part) {
-  return slot === 'gpu' ? window.graphicsArchetypeName(part.fans) : (part.archetypeName || part.name);
+function renderCasePhoto(part) {
+  if (!part) return `<div class="cfg-case-photo">${hwSvg('case', 110, '#8C8C8C')}<strong>Корпус не выбран</strong></div>`;
+  const color = { black: 'Чёрный', white: 'Белый' }[part.color];
+  const name = part.name.replace(/^Корпус /, '').replace(/ (?:чёрный|черный|белый)$/i, '');
+  return `<figure class="cfg-case-photo">
+    ${partImgHtml('case', part, 240)}
+    <figcaption><strong>Корпус: ${esc(name)}</strong>${color ? `<small>${color}</small>` : ''}</figcaption>
+  </figure>`;
 }
 
-function renderSidebarViewer(ev, b) {
-  const cs = findPart('case', b.case);
-  const confCnt = ev.issues.filter(i => i.level === 'conflict').length;
-  const chkCnt = ev.issues.filter(i => i.level === 'check').length;
-  const selSlot = state.pc3dSelected || ev.issues[0]?.slots[0] || SLOTS.find(s => b[s.key])?.key || 'gpu';
-  const selPart = findPart(selSlot, b[selSlot]);
-  const selSt = ev.slotStatus[selSlot];
-  const selObj = VIEWER_SLOTS.find(s => s.key === selSlot) || SLOTS[0];
-  const hudTitle = selPart
-    ? esc(getPc3dPartLabel(selSlot, selPart))
-    : `${selObj.label}: не выбрано`;
-
-  if (state.cfgViewMode === 'photo') {
-    return `
-      <div class="side-3d-photo-box">
-        <div class="pc3d-overlay-top">
-          <div class="pc3d-ctrl-group">
-            <button class="pc3d-btn" data-act="set_cfg_view" data-val="3d">3D-макет</button>
-            <button class="pc3d-btn active" data-act="set_cfg_view" data-val="photo">Фото</button>
-          </div>
-          <div class="pc3d-ctrl-group">
-            <button class="pc3d-btn" data-act="open_viewer_modal">Развернуть ↗</button>
-          </div>
-        </div>
-        ${cs ? `<img src="${esc(cs.img)}" alt="${esc(cs.name)}" referrerpolicy="no-referrer">` : hwSvg('case', 110, '#8C8C8C')}
-        <div style="font-size:12px; font-weight:700; color:var(--dns-text-primary); text-align:center;">${cs ? esc(cs.name) : 'Корпус не выбран'}</div>
-      </div>
-    `;
-  }
-
-  const isModalOpen = state.modal && state.modal.type === 'viewer3d';
-  const hudAction = selSt && selSt.level !== 'ok'
-    ? `<button class="btn btn-primary" style="height:26px; padding:0 9px; font-size:11px; width:auto;" data-act="open_issue" data-slot="${selSlot}">Разобрать</button>`
-    : `<button class="btn" style="height:26px; padding:0 9px; font-size:11px; background:#FFFFFF; color:#111827;" data-act="open_viewer_modal">Детальнее</button>`;
-
+function renderSidebarViewer(b) {
+  const photo = state.cfgViewMode === 'photo';
+  const expanded = state.modal?.type === 'viewer3d';
   return `
-    <div class="pc3d-stage">
-      ${isModalOpen ? `<div class="pc3d-loading">3D открыто в большом окне</div>` : `<div id="pc-viewer-mount"></div>`}
-      <div class="pc3d-overlay-top">
-        <div class="pc3d-ctrl-group">
-          <button class="pc3d-btn" data-act="pc3d_preset" data-cam="iso">Изометрия</button>
-          <button class="pc3d-btn" data-act="pc3d_preset" data-cam="side">Сбоку</button>
-          <button class="pc3d-btn" data-act="pc3d_preset" data-cam="front">Спереди</button>
-        </div>
-        <div class="pc3d-ctrl-group">
-          <button class="pc3d-btn" data-act="set_cfg_view" data-val="photo" title="Показать фото корпуса">Фото</button>
-          <button class="pc3d-btn" data-act="open_viewer_modal" title="Открыть 3D на весь экран">Развернуть ↗</button>
-        </div>
+    <div class="cfg-viewer-toolbar">
+      <div class="cfg-viewer-tabs" aria-label="Вид сборки">
+        <button data-act="set_cfg_view" data-val="3d" aria-pressed="${!photo}">3D</button>
+        <button data-act="set_cfg_view" data-val="photo" aria-pressed="${photo}">Фото</button>
       </div>
-      <div class="pc3d-hud">
-        <div style="min-width:0; flex:1;">
-          <div style="font-size:11.5px; font-weight:700; color:#FFFFFF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${hudTitle}</div>
-          <div style="font-size:11px; color:${selSt && selSt.level === 'conflict' ? '#FCA5A5' : (selSt && selSt.level === 'check' ? '#FCD34D' : '#A7F3D0')};">${selSt ? esc(selSt.label) : (confCnt ? `Конфликты: ${confCnt}` : (chkCnt ? `Проверить: ${chkCnt}` : 'Совместимо'))}</div>
-        </div>
-        <div style="flex-shrink:0;">${hudAction}</div>
-      </div>
+      ${!photo ? `<span class="cfg-viewer-info" title="Модель показывает примерное расположение комплектующих">${uiSvg('info', 16)}</span>` : ''}
+      <button class="btn-ghost-link cfg-viewer-expand" data-act="open_viewer_modal">Развернуть</button>
     </div>
+    ${photo ? renderCasePhoto(findPart('case', b.case)) : `
+      <div class="pc3d-stage cfg-viewer-preview">
+        ${expanded ? '' : '<div id="pc-viewer-mount"></div>'}
+      </div>
+      <div class="cfg-viewer-reset"><button class="btn" data-act="pc3d_preset" data-cam="iso">Сбросить вид</button></div>
+    `}
   `;
 }
 
 function renderConfigurator() {
   const b = state.build;
   const ev = evaluateBuild(b);
-  const filledCount = SLOTS.filter(s => b[s.key]).length;
-  const hasAny = filledCount > 0;
-  const progressPct = hasAny ? Math.round((filledCount / 8) * 100) : 0;
-
+  const hasAny = SLOTS.some(slot => b[slot.key]);
+  const mandatory = SLOTS.filter(slot => slot.req);
+  const filledCount = mandatory.filter(slot => b[slot.key]).length;
+  const progressPct = Math.round(filledCount / mandatory.length * 100);
+  const displayOrder = ['cpu', 'mb', 'psu', 'case', 'gpu', 'cooler', 'ram', 'ssd'];
+  const slotIcon = {
+    cpu: '28cf6379192f73c3.svg', mb: '5500d76529256bb8.svg', psu: 'f6c20b17d50e5e30.svg',
+    case: '4f14db57a34f44d0.svg', gpu: '02f190701480b9a7.svg', cooler: '04dadb24d0fef0e6.svg',
+    ram: '8ba29f67e9abda79.svg', ssd: 'c03ee29e25c912d4.svg', sound: 'c4fe2523d096b720.svg',
+    extra: 'aa32fcd71ee6fa8a.svg', periph: '5c922acd9ae20dc3.svg', os: 'a0da25cfcf0891b1.svg'
+  };
+  const blankRow = (slot, label, required, isGroup = false) => `
+    <div class="slot-row slot-empty figma-slot-empty">
+      <span class="figma-slot-icon"><img src="./home-assets/figma/${slotIcon[slot]}" alt=""></span>
+      <span>${label}</span>
+      <div class="figma-slot-controls">
+        ${required ? '<span>Обязательно</span>' : ''}
+        <button class="btn" data-act="${isGroup ? 'toggle_acc' : 'open_catalog'}"
+          ${isGroup ? `data-key="extraSlots" aria-expanded="${state.acc.extraSlots}"` : `data-slot="${slot}"`}>${isGroup && state.acc.extraSlots ? 'Свернуть' : 'Добавить'}</button>
+      </div>
+    </div>`;
   const recalcBanner = state.prevSnapshot && hasAny ? `
     <div class="update-notice"><span role="status">Сборка обновлена${ev.partsTotal === state.prevSnapshot.totalPrice ? '' : `, ${fmtSigned(ev.partsTotal - state.prevSnapshot.totalPrice)}`}</span>
       <button data-act="revert_snapshot">Отменить замену</button>
-      <button data-act="dismiss_update" aria-label="Скрыть уведомление">×</button>
     </div>` : '';
 
-  const filledOrder = ['cpu', 'mb', 'psu', 'case', 'gpu', 'cooler', 'ram', 'ssd'];
-  const slotsHtml = (hasAny ? filledOrder.map(key => SLOTS.find(slot => slot.key === key)) : SLOTS).map(s => {
+  const slotsHtml = displayOrder.map(key => SLOTS.find(slot => slot.key === key)).map(s => {
     const p = findPart(s.key, b[s.key]);
     if (!p) {
-      let reqLabel = s.req ? 'Обязательно' : '';
-      if (s.key === 'cooler' && ev.coolerOptional) reqLabel = 'Кулер в комплекте CPU';
-      if (s.key === 'gpu' && ev.gpuOptional) reqLabel = 'Необязательно (есть встройка)';
-      return `
-        <div class="slot-row slot-empty">
-          ${hwSvg(s.key, 40, '#8C8C8C')}
-          <div style="font-size:15px; color:var(--dns-text-primary);">${s.label}</div>
-          <div style="display:flex; align-items:center; gap:18px;">
-            ${reqLabel ? `<span style="font-size:13px; color:var(--dns-text-muted);">${reqLabel}</span>` : ''}
-            <button class="btn ${s.key === 'case' ? 'btn-primary' : ''}" data-act="open_catalog" data-slot="${s.key}">Добавить</button>
-          </div>
-        </div>
-      `;
+      const required = s.req && !(s.key === 'cooler' && ev.coolerOptional);
+      return blankRow(s.key, s.key === 'mb' ? 'Мат. плата' : s.key === 'ssd' ? 'Накопители' : s.label, required);
     }
+
     const st = ev.slotStatus[s.key];
     const pillMap = {
       conflict: 'pill-conflict',
@@ -2899,30 +2721,43 @@ function renderConfigurator() {
   // Compatibility counters
   const confCnt = ev.issues.filter(i => i.level === 'conflict' || i.level === 'manual').length;
   const chkCnt = ev.issues.filter(i => i.level === 'check').length;
-  const advCnt = ev.issues.filter(i => i.level === 'advice').length;
 
   // Right Sidebar (Вариант 1: компактный 3D-квадрат прямо над Buy Box + сворачиваемая совместимость)
   let topSidebarCard = '';
   if (!hasAny) {
     topSidebarCard = `
-      <div class="card card-pad new-added" data-new-tag="Новая карточка: подбор по задачам" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="card card-pad cfg-quiz-cta" style="display:flex; flex-direction:column; gap:14px;">
         <div>
           <h2>Не знаете, с чего начать?</h2>
           <div style="font-size:13px; color:var(--dns-text-secondary); margin-top:4px;">Ответьте на 4 вопроса — подберём 3 готовые сборки с проверкой размеров и наличия</div>
         </div>
         <button class="btn btn-primary btn-l" data-act="open_quiz">Подобрать ПК по задачам</button>
-        <div style="border-top:1px solid var(--dns-border-subtle); padding-top:12px;">
-          <div style="font-weight:700; font-size:14px;">Выберите комплектующие</div>
-          <div style="font-size:12px; color:var(--dns-text-muted); margin-top:3px;">Начинайте с любой категории, всё остальное отфильтруем автоматически</div>
-        </div>
       </div>
+      <section class="card cfg-empty-hints">
+        <div><h2>Выберите комплектующие</h2><p>Начинайте с любой категории</p>
+          <img src="./home-assets/figma/624cb230780f2bcf.png" alt="">
+        </div>
+        <div><h2>Соберите полный комплект</h2><p>Завершив сборку, вы можете добавить её в корзину или сохранить в личном кабинете</p>
+          <img src="./home-assets/figma/b6a76cc46538cc42.png" alt="">
+        </div>
+      </section>
+      <section class="cfg-mobile-banner" aria-label="Конфигуратор ПК в мобильном приложении">
+        <img src="./home-assets/figma/a6a7caba3f784b6f.png" alt="">
+        <strong>Конфигуратор ПК<br>в мобильном<br>приложении</strong>
+        <div class="cfg-mobile-stores">
+          <span style="background:#222"><img src="./home-assets/figma/b46bc2ad7b20c2f6.svg" alt="App Store"></span>
+          <span style="background:#fff"><img src="./home-assets/figma/c4b7dad06fae3895.svg" alt="Google Play"></span>
+          <span style="background:#c91c2e"><img src="./home-assets/figma/3f5fbd3f2a338812.svg" alt="AppGallery"></span>
+          <span style="background:#07f"><img src="./home-assets/figma/12a332d9e00b3ff1.svg" alt="RuStore"></span>
+        </div>
+      </section>
     `;
   } else {
-    const compatSummaryDot = confCnt ? 'dot-red' : (chkCnt ? 'dot-amber' : (advCnt ? 'dot-blue' : 'dot-green'));
     const compatSummaryText = confCnt
       ? `Есть конфликты (${confCnt})`
-      : (chkCnt ? `Совместимо (${filledCount}/8), проверить (${chkCnt})` : (advCnt ? `Совместимо (${filledCount}/8), советов: ${advCnt}` : `Полностью совместимо (${filledCount}/8)`));
-    const compatRowBg = confCnt ? '#FEF2F2' : (chkCnt ? '#FFFDF5' : '#FFFFFF');
+      : chkCnt ? `${ev.totalItemsCount} деталей, требуется проверка` : 'Все детали совместимы';
+    const compatSummaryIssue = ev.issues.find(issue => issue.level === 'check');
+    const compatRowBg = confCnt ? '#FEEAEA' : chkCnt ? '#fff6dc' : '#e8f6e8';
     const compatExpanded = state.acc.compatDetails || confCnt > 0;
 
     topSidebarCard = `
@@ -2942,8 +2777,8 @@ function renderConfigurator() {
           </label>
         </div>
         ${ev.dnsBlockedReason ? `<div style="padding:7px 14px; background:var(--dns-bg-subtle); font-size:11px; color:var(--dns-text-muted); border-bottom:1px solid var(--dns-border-subtle);">${esc(ev.dnsBlockedReason)}</div>` : ''}
-        <button class="pass-row" style="width:100%; background:${compatRowBg};" data-act="toggle_acc" data-key="compatDetails">
-          <span class="status-inline"><span class="dot-6 ${compatSummaryDot}"></span><strong style="font-size:12.5px;">${compatSummaryText}</strong></span>
+        <button class="pass-row cfg-compat-summary" style="background:${compatRowBg};" data-act="toggle_acc" data-key="compatDetails">
+          <span><strong>${compatSummaryText}</strong>${compatSummaryIssue ? `<small>${esc(compatSummaryIssue.short)}</small>` : ''}</span>
           <span class="dns-link" style="font-size:12px; font-weight:700;">${compatExpanded ? 'Свернуть ▴' : 'Детали ▾'}</span>
         </button>
         ${compatExpanded ? `
@@ -2995,27 +2830,29 @@ function renderConfigurator() {
       <div class="cfg-perf-row"><img src="${comparisonImage('classroom')}" alt=""><span><strong>Blender</strong><small>Сцена Classroom</small></span><b>${blender ? `${integerFormat.format(blender)}<small>сэмплов/мин</small>` : 'Нет данных'}</b></div>
     </div>`;
 
+  const groupedSlots = [
+    ['sound','Звуковая карта'], ['extra','Доп. детали'], ['periph','Периферия'], ['os','ПО']
+  ];
   return `
-    <div class="wrap">
+    <div class="wrap cfg-wrap">
       <div class="section-head">
         <div class="section-title-group">
-          <h1>${hasAny ? (confCnt ? 'Конфигуратор ПК — есть конфликт' : (state.prevSnapshot ? 'Конфигуратор ПК — после замены' : 'Конфигуратор ПК')) : 'Конфигуратор ПК'}</h1>
+          <h1>${hasAny && confCnt ? 'Конфигуратор ПК — есть конфликт' : hasAny && state.prevSnapshot ? 'Конфигуратор ПК — после замены' : 'Конфигуратор ПК'}</h1>
         </div>
-        <div style="display:flex; gap:14px; align-items:center;">
-          ${hasAny ? `<button class="btn-ghost-link" data-act="jump" data-to="results">← К 3 вариантам</button>` : ''}
+        ${hasAny ? `<div class="cfg-head-actions">
+          <button class="btn-ghost-link" data-act="jump" data-to="results">← К 3 вариантам</button>
           <button class="btn-ghost-link" data-act="copy_link">Поделиться</button>
-        </div>
+        </div>` : ''}
       </div>
 
       <div class="cols-cfg">
         <div>
           ${recalcBanner}
-          <div class="card">
+          <div class="card figma-slots-card">
             <div class="slot-group-hdr">
               <h2>Обязательные комплектующие</h2>
               <div class="slot-group-right">
-                <span class="dot-6 ${hasAny ? 'dot-green' : 'dot-muted'}"></span>
-                <span>${filledCount}/8</span>
+                <span>${filledCount}/${mandatory.length}</span>
                 <span style="color:var(--dns-text-muted);">${uiSvg('info', 16)}</span>
               </div>
             </div>
@@ -3023,26 +2860,17 @@ function renderConfigurator() {
               <div class="slot-progress-fill" style="width:${progressPct}%"></div>
             </div>
             ${slotsHtml}
-          </div>
-
-          <div class="card" style="margin-top:14px;">
-            <button class="slot-group-hdr" style="width:100%; text-align:left;" data-act="toggle_acc" data-key="extraSlots">
-              <h2>Дополнительные комплектующие и периферия</h2>
-              <div class="slot-group-right">
-                <span style="font-size:13px; color:var(--dns-text-muted);">${ev.extraCount ? `Выбрано ${ev.extraCount} из ${EXTRA_SLOTS.length}` : 'По желанию'}</span>
-                <span style="font-size:14px; color:var(--dns-text-muted);">${state.acc.extraSlots ? '▴' : '▾'}</span>
-              </div>
-            </button>
-            ${state.acc.extraSlots ? extraSlotsHtml : ''}
+            ${groupedSlots.map(([key,label]) => b[key] ? '' : blankRow(key,label,false,key === 'extra')).join('')}
+            ${state.acc.extraSlots || EXTRA_SLOTS.some(slot => b[slot.key]) ? extraSlotsHtml : ''}
           </div>
         </div>
 
         <aside class="sticky-side">
           ${topSidebarCard}
-          ${hasAny ? `<div class="card">${renderSidebarViewer(ev, b)}</div>` : ''}
+          ${hasAny ? `<div class="card cfg-viewer-card">${renderSidebarViewer(b)}</div>` : ''}
           ${compatPassportHtml}
           ${perfHtml}
-          <div class="card">
+          ${hasAny ? `<div class="card">
             <button class="acc-row-btn" data-act="toggle_acc" data-key="power">
               <span>Потребление сборки</span>
               <span style="color:var(--dns-text-muted);">${uiSvg('info', 16)}</span>
@@ -3057,7 +2885,7 @@ function renderConfigurator() {
               <span>Обсудить сборку в Клубе DNS</span>
               <span style="color:var(--dns-text-muted);">${uiSvg('info', 16)}</span>
             </button>
-          </div>
+          </div>` : ''}
         </aside>
       </div>
     </div>
@@ -3070,12 +2898,17 @@ function renderCatalog() {
   const ev = evaluateBuild(state.build);
   const currentPart = findPart(slot, state.build[slot]);
   const gpu = ev.gpu;
+  const cooler = findPart('cooler', state.build.cooler);
+  const board = findPart('mb', state.build.mb);
+  const psu = findPart('psu', state.build.psu);
 
   let baseItems = (PARTS[slot] || []).map(p => {
     const { st } = previewPartStatus(slot, p, state.build);
     return { part: p, st, brand: extractBrand(p.name) };
   });
   const slotBrands = Array.from(new Set(baseItems.map(x => x.brand)));
+  const priceBands = [[null, 3000], [3001, 4500], [4501, 6000], [6001, 10000], [10001, 15000], [15001, null]];
+  const selectedBand = priceBands.findIndex(([min,max]) => state.catalog.minPrice === min && state.catalog.maxPrice === max);
 
   if (state.catalog.search.trim()) {
     const q = state.catalog.search.trim().toLowerCase();
@@ -3085,6 +2918,13 @@ function renderCatalog() {
   if (state.catalog.maxPrice != null) baseItems = baseItems.filter(row => row.part.price <= state.catalog.maxPrice);
   if (state.catalog.brandFilter && state.catalog.brandFilter !== 'all') {
     baseItems = baseItems.filter(it => it.brand === state.catalog.brandFilter);
+  }
+  if (slot === 'case') {
+    const { formFilter, colorFilter, windowOnly, fansOnly } = state.catalog;
+    if (formFilter && formFilter !== 'all') baseItems = baseItems.filter(row => row.part.formFactor === formFilter);
+    if (colorFilter && colorFilter !== 'all') baseItems = baseItems.filter(row => row.part.color === colorFilter);
+    if (windowOnly) baseItems = baseItems.filter(row => row.part.glass);
+    if (fansOnly) baseItems = baseItems.filter(row => row.part.fans > 0);
   }
   if (slot === 'case' && state.catalog.compactOnly) baseItems = baseItems.filter(it => it.part.lenMm <= 380);
   if (slot === 'ram' && state.catalog.lowRamOnly) baseItems = baseItems.filter(it => Number.isFinite(it.part.heightMm) && it.part.heightMm <= 40);
@@ -3116,7 +2956,10 @@ function renderCatalog() {
   else if (state.catalog.sortBy === 'expensive') items.sort((a, b) => b.part.price - a.part.price);
   else if (state.catalog.sortBy === 'compact' && slot === 'case') items.sort((a, b) => a.part.lenMm - b.part.lenMm);
 
-  const hasActiveFilter = Boolean(state.catalog.spacious || state.catalog.similarTo || state.catalog.minPrice != null || state.catalog.maxPrice != null) || !!(state.catalog.search.trim() || state.catalog.onlyCompat || state.catalog.statusFilter !== 'all' || state.catalog.brandFilter !== 'all' || state.catalog.compactOnly || state.catalog.lowRamOnly);
+  const caseOptions = slot === 'case' && Boolean(
+    (state.catalog.formFilter && state.catalog.formFilter !== 'all') || (state.catalog.colorFilter && state.catalog.colorFilter !== 'all') ||
+    state.catalog.windowOnly || state.catalog.fansOnly);
+  const hasActiveFilter = caseOptions || Boolean(state.catalog.spacious || state.catalog.similarTo || state.catalog.minPrice != null || state.catalog.maxPrice != null) || !!(state.catalog.search.trim() || state.catalog.onlyCompat || state.catalog.statusFilter !== 'all' || state.catalog.brandFilter !== 'all' || state.catalog.compactOnly || state.catalog.lowRamOnly);
 
   const itemsHtml = items.length === 0
     ? `<div class="card card-pad" style="display:flex; justify-content:space-between; align-items:center; gap:12px;"><span>Под выбранные фильтры ничего не нашлось.</span><button class="btn" data-act="reset_cat_filters">Сбросить фильтры</button></div>`
@@ -3127,7 +2970,16 @@ function renderCatalog() {
       const iss = st.mainIssue;
 
       const statusClass = ({ ok: 'status-inline', conflict: 'pill pill-conflict', check: 'pill pill-check', advice: 'pill pill-advice' })[st.level] || 'pill pill-manual';
-      const statusBadge = `<button class="${statusClass} status-detail" data-act="preview_issue" data-slot="${slot}" data-id="${part.id}">${compatibilityTitle(st.level)} ›</button>`;
+      const statusText = compatibilityTitle(st.level);
+      const statusTitle = st.level === 'ok' ? '✓' : st.level === 'conflict' ? '!' : '↗';
+      const statusBadge = `<button class="${statusClass} status-detail catalog-status-badge" data-act="preview_issue" data-slot="${slot}" data-id="${part.id}" aria-label="${statusText}" title="${statusText}">${statusTitle}</button>`;
+      const specs = slot === 'case' ? [
+        `Поддержка Standard-ATX: ${part.supportsAtx ? 'есть' : 'нет'}`,
+        `Типоразмер: ${part.formFactor}`,
+        part.maxGpuMm && `Длина видеокарты: до ${part.maxGpuMm} мм`,
+        part.maxCoolerMm && `Высота кулера: до ${part.maxCoolerMm} мм`,
+        Number.isFinite(part.fans) && `Вентиляторы в комплекте: ${part.fans}`
+      ].filter(Boolean) : [part.specs];
 
       let mmHtml = '';
       if (iss && iss.limitMm && iss.partMm) {
@@ -3155,23 +3007,23 @@ function renderCatalog() {
       } else if (st.level === 'check') {
         actionBtn = `<button class="btn" data-act="preview_issue" data-slot="${slot}" data-id="${part.id}">Проверить</button>`;
       } else {
-        actionBtn = `<button class="btn" data-act="select_part" data-slot="${slot}" data-id="${part.id}">Выбрать</button>`;
+        actionBtn = `<button class="btn" data-act="select_part" data-slot="${slot}" data-id="${part.id}">${currentPart ? 'Заменить' : 'Выбрать'}</button>`;
       }
 
       return `
         <div class="cat-card ${st.level === 'conflict' ? 'cat-conflict' : ''}">
-          <div class="cat-thumb">${partImgHtml(slot, part, 166)}</div>
-          <div>
+          <div class="cat-thumb">${partImgHtml(slot, part, 186)}</div>
+          <div class="catalog-description">
             <div class="catalog-title-row">${statusBadge}
-            <div style="font-size:16px; font-weight:700; color:var(--dns-text-primary);">${esc(part.name)}${isCurrent ? ' (в сборке)' : ''}</div></div>
+              <strong>${esc(part.name)}${isCurrent ? ' (в сборке)' : ''}</strong></div>
+            <div class="catalog-specs">${specs.map(line => `<div>${esc(line)}</div>`).join('')}</div>
             ${mmHtml}
-            <div style="font-size:14px; color:var(--dns-text-muted); margin-top:3px;">${esc(part.specs)}</div>
-            <div style="font-size:13px; margin-top:5px;">В наличии <span class="dns-link">${part.stores}</span></div>
           </div>
-          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
-            <strong style="font-size:16px;">${fmt(part.price)}</strong>
-            <div style="font-size:12px; color:${st.level === 'conflict' ? 'var(--dns-red)' : 'var(--dns-text-muted)'};">${diffStr}</div>
+          <div class="catalog-offer">
+            <strong>${fmt(part.price)}</strong>
+            <small>${diffStr}</small>
             ${actionBtn}
+            ${part.stores ? `<span class="catalog-stock">В наличии <span class="dns-link">${esc(part.stores)}</span></span>` : ''}
           </div>
         </div>
       `;
@@ -3182,8 +3034,8 @@ function renderCatalog() {
   const priceFilter = [state.catalog.minPrice == null ? '' : `от ${fmt(state.catalog.minPrice)}`,
     state.catalog.maxPrice == null ? '' : `до ${fmt(state.catalog.maxPrice)}`].filter(Boolean).join(' ');
   return `
-    <div class="scrim catalog-scrim" data-act="back_to_cfg">
-    <section class="modal catalog-modal" role="dialog" aria-modal="true" aria-labelledby="catalog-title">
+    <div class="scrim catalog-scrim" data-act="catalog_scrim">
+    <section class="modal catalog-modal" data-stop="1" role="dialog" aria-modal="true" aria-labelledby="catalog-title">
       <header class="work-dialog-head">
         <h2 id="catalog-title">${slot === 'case' ? 'Корпуса' : esc(slotObj.label)} <span>${items.length} товаров</span></h2>
         <button class="icon-btn" data-act="back_to_cfg" aria-label="Закрыть каталог">${uiSvg('close', 18)}</button>
@@ -3195,11 +3047,22 @@ function renderCatalog() {
               <span>Только совместимые</span>
               <label class="dns-toggle"><input type="checkbox" aria-label="Только совместимые" id="flt-only-compat" ${state.catalog.onlyCompat ? 'checked' : ''}><span class="dns-toggle-track"></span></label>
             </div>
-
           </div>
-
           <div class="flt-group">
-            <strong style="font-size:13px;">Статус совместимости</strong>
+            <strong>Цена</strong>
+            <div class="catalog-sidebar-price">
+              <label><span class="a11y-hidden">Цена от</span><input class="input" type="number" min="0" id="cat-min-price" placeholder="от ${baseItems.length ? integerFormat.format(Math.min(...baseItems.map(row => row.part.price))) : ''}" value="${state.catalog.minPrice ?? ''}"></label>
+              <label><span class="a11y-hidden">Цена до</span><input class="input" type="number" min="0" id="cat-max-price" placeholder="до ${baseItems.length ? integerFormat.format(Math.max(...baseItems.map(row => row.part.price))) : ''}" value="${state.catalog.maxPrice ?? ''}"></label>
+              <button class="btn" data-act="apply_catalog_price">Применить</button>
+            </div>
+            ${priceBands.map(([min,max], index) => {
+              const label = min === null ? `До ${fmt(max)}` : max === null ? `От ${fmt(min)}` : `${integerFormat.format(min)} – ${fmt(max)}`;
+              return `<button class="catalog-price-band" data-act="toggle_price_band" data-min="${min ?? ''}" data-max="${max ?? ''}" aria-pressed="${selectedBand === index}">
+                <span aria-hidden="true">${selectedBand === index ? '✓' : ''}</span>${label}</button>`;
+            }).join('')}
+          </div>
+          <div class="flt-group">
+            <strong>Статус совместимости</strong>
             ${[
               ['all', `Все модели (${cntAll})`],
               ['no_conflict', `Без конфликтов (${cntNoConf})`],
@@ -3242,6 +3105,7 @@ function renderCatalog() {
               </label>
               <button class="btn" data-act="open_all_filters">Все фильтры</button>
             <select class="input" style="height:34px; font-size:13px;" id="cat-sort" aria-label="Сортировка">
+              <option value="default" ${state.catalog.sortBy === 'default' ? 'selected' : ''}>По умолчанию</option>
               <option value="compat" ${state.catalog.sortBy === 'compat' ? 'selected' : ''}>Сначала совместимые</option>
               <option value="conflicts_first" ${state.catalog.sortBy === 'conflicts_first' ? 'selected' : ''}>Сначала с конфликтами</option>
               <option value="cheap" ${state.catalog.sortBy === 'cheap' ? 'selected' : ''}>Сначала дешевле</option>
@@ -3249,12 +3113,13 @@ function renderCatalog() {
               ${slot === 'case' ? `<option value="compact" ${state.catalog.sortBy === 'compact' ? 'selected' : ''}>Сначала компактнее</option>` : ''}
             </select>
             </div>
-            ${activeFilters || priceFilter ? `<div class="catalog-filter-actions">
-              ${activeFilters ? `<span class="dns-chip active">${activeFilters}</span>` : ''}
+            ${activeFilters || priceFilter || caseOptions ? `<div class="catalog-filter-actions">
+              ${activeFilters ? `<button class="dns-chip active" data-act="remove_catalog_filter">${activeFilters} <span aria-hidden="true">×</span></button>` : ''}
               ${priceFilter ? `<span class="dns-chip">${priceFilter}</span>` : ''}
+              ${caseOptions ? `<button class="dns-chip" data-act="open_all_filters">Параметры корпуса</button>` : ''}
               <button class="btn-ghost-link" data-act="reset_cat_filters">Сбросить фильтры</button>
             </div>` : ''}
-            ${gpu ? `<p><strong>В вашей сборке:</strong> видеокарта ${gpu.lenMm} мм${ev.cpu ? `, ${esc(ev.cpu.socket)}` : ''}</p>` : ''}
+            ${gpu ? `<p><strong>В вашей сборке:</strong> видеокарта ${gpu.lenMm} мм${cooler?.heightMm ? `, кулер ${cooler.heightMm} мм` : ''}${board?.form ? `, плата ${esc(board.form.replace(/^Standard-/, ''))}` : ''}${psu?.lengthMm ? `, блок питания ${psu.lengthMm} мм` : ''}</p>` : ''}
           </div>
           ${itemsHtml}
         </div>
@@ -3268,22 +3133,19 @@ function renderQuizModal() {
   if (!state.quizOpen) return '';
   const b = state.brief;
   const step = state.quizStep;
-  const stepperHtml = `
-    <div>
-      <div style="display:flex; justify-content:space-between; font-size:13px;">
-        <strong>Шаг ${step} из 4 — ${step === 1 ? 'Для чего нужен компьютер?' : (step === 2 ? 'Уточнение нагрузки' : (step === 3 ? 'Пожелания к ПК' : 'Комфортный бюджет'))}</strong>
-        <span style="color:var(--dns-text-muted); font-size:12px;">${step === 1 ? 'Можно выбрать несколько' : 'Влияет на 3 варианта'}</span>
-      </div>
-      <div class="stepper-4">${[1, 2, 3, 4].map(i => `<div class="stepper-seg ${i <= step ? 'on' : ''}"></div>`).join('')}</div>
-    </div>
-  `;
+  const steps = ['Для чего нужен компьютер?', 'Уточнение нагрузки', 'Пожелания к ПК', 'Комфортный бюджет'];
+  const stepperHtml = `<div class="quiz-progress">
+    <div class="quiz-progress-title"><strong>Шаг ${step} из 4 — ${steps[step - 1]}</strong>
+      <span>${step === 1 ? 'Можно выбрать несколько' : step >= 3 ? 'Влияет на 3 варианта' : ''}</span></div>
+    <div class="quiz-progress-bars">${steps.map((_, i) => `<span class="${i < step ? 'active' : ''}"></span>`).join('')}</div>
+  </div>`;
 
   let bodyHtml = '';
   if (step === 1) {
     const tasks = [
       ['games', 'Игры в 2K или Full HD', 'Cyberpunk 2077, Alan Wake 2, RDR2'],
       ['3d', '3D-графика и рендер', 'Blender, Unreal Engine, интерьеры, 4K-текстуры'],
-      ['video', 'Монтаж видео и дизайн', 'Premiere, DaVinci, Figma и цветокоррекция'],
+      ['video', 'Монтаж видео и дизайн', 'Premiere, DaVinci, Figma'],
       ['code', 'Работа, код и учёба', 'IDE, Docker, браузер, тихий ПК']
     ];
     bodyHtml = `
@@ -3291,15 +3153,14 @@ function renderQuizModal() {
       <div class="quiz-grid-2">
         ${tasks.map(([k, lbl, sub]) => {
           const on = b.tasks.includes(k);
-          return `<button class="quiz-opt ${on ? 'selected' : ''}" data-act="quiz_task" data-val="${k}">
-            <div class="quiz-opt-head"><span>${lbl}</span><span class="quiz-check-box">${on ? '✓' : ''}</span></div>
-            <div style="font-size:12px; color:var(--dns-text-secondary);">${sub}</div>
+          return `<button class="quiz-choice ${on ? 'selected' : ''}" aria-pressed="${on}" data-act="quiz_task" data-val="${k}">
+            <span class="quiz-check" aria-hidden="true">${on ? '✓' : ''}</span><span><strong>${lbl}</strong><small>${sub}</small></span>
           </button>`;
         }).join('')}
       </div>
       <div class="modal-foot">
-        <button class="btn-ghost-link" data-act="close_quiz">Собрать самому с нуля</button>
-        <button class="btn btn-primary btn-m" data-act="quiz_next">Далее: нагрузка →</button>
+        <button class="btn quiz-secondary" data-act="close_quiz">Собрать самому с нуля</button>
+        <button class="btn btn-primary btn-m" data-act="quiz_next">Далее: нагрузка</button>
       </div>
     `;
   } else if (step === 2) {
@@ -3336,17 +3197,18 @@ function renderQuizModal() {
         ${['Обычная разработка', 'Виртуальные машины и контейнеры'].map(level => `<option ${level === b.codeLevel ? 'selected' : ''}>${level}</option>`).join('')}
       </select></label>` : ''}
       <div class="modal-foot">
-        <button class="btn btn-m" data-act="quiz_prev">← Назад</button>
-        <button class="btn btn-primary btn-m" data-act="quiz_next">Далее: пожелания →</button>
+        <button class="btn btn-m quiz-secondary" data-act="quiz_prev">Назад</button>
+        <button class="btn btn-primary btn-m" data-act="quiz_next">Далее: пожелания</button>
       </div>
     `;
   } else if (step === 3) {
     bodyHtml = `
       ${stepperHtml}
       <div class="quiz-grid-2">
-        ${[['Обычный', 'Обычный корпус', 'Стандартный стол, максимальный запас места'], ['Компактный', 'Компактный корпус', 'Меньше места на столе, следим за длиной GPU']].map(([v, t, s]) => {
+        ${[['Обычный', 'Обычный корпус', 'Больше места для комплектующих'], ['Компактный', 'Компактный корпус', 'Меньше места, проверим длину GPU']].map(([v, t, s]) => {
           const on = b.caseSize === v;
-          return `<button class="quiz-opt ${on ? 'selected' : ''}" data-act="set_pref" data-field="caseSize" data-val="${v}"><div class="quiz-opt-head"><span>${t}</span><span class="quiz-check-box">${on ? '✓' : ''}</span></div><div style="font-size:12px; color:var(--dns-text-secondary);">${s}</div></button>`;
+          return `<button class="quiz-choice ${on ? 'selected' : ''}" aria-pressed="${on}" data-act="set_pref" data-field="caseSize" data-val="${v}">
+          <span class="quiz-check" aria-hidden="true">${on ? '✓' : ''}</span><span><strong>${t}</strong><small>${s}</small></span></button>`;
         }).join('')}
       </div>
       <div>
@@ -3361,8 +3223,8 @@ function renderQuizModal() {
         </div>
       </div>
       <div class="modal-foot">
-        <button class="btn btn-m" data-act="quiz_prev">← Назад</button>
-        <button class="btn btn-primary btn-m" data-act="quiz_next">Далее: бюджет →</button>
+        <button class="btn btn-m quiz-secondary" data-act="quiz_prev">Назад</button>
+        <button class="btn btn-primary btn-m" data-act="quiz_next">Далее: бюджет</button>
       </div>
     `;
   } else {
@@ -3370,24 +3232,22 @@ function renderQuizModal() {
     const chips = getQuizBudgetChips(minReq);
     bodyHtml = `
       ${stepperHtml}
-      <div style="border:1px solid var(--dns-border-subtle); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:14px;">
-        <div class="quiz-budget-fields">
-          <div>
-            <label for="quiz-budget-inp">Максимальный бюджет на комплектующие</label>
-            <div style="font-size:12px; color:var(--dns-text-muted); margin-top:2px;">Под выбранные задачи минимальная сборка начинается от ${fmt(minReq)}</div>
-          </div>
-          <input class="input quiz-budget-input" id="quiz-budget-inp" type="number" min="1" step="1" required value="${b.budget}">
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          ${chips.map(val => `<button class="dns-chip ${b.budget === val ? 'active' : ''}" data-act="set_budget" data-val="${val}">${fmt(val)}</button>`).join('')}
+      <div class="quiz-budget-fields">
+        <div><label for="quiz-budget-inp">Максимальный бюджет на комплектующие</label>
+          <p>Под выбранные задачи минимальная сборка начинается от ${fmt(minReq)}</p></div>
+        <div class="quiz-budget-edit"><input class="input quiz-budget-input" id="quiz-budget-inp" type="number" min="1" step="1" required value="${b.budget}">
+          <span aria-hidden="true">${fmt(b.budget)}</span></div>
+        <div class="quiz-budget-chips">
+          <div>Часто выбирают</div>
+          <div class="quiz-budget-chip-list">${chips.map(val => `<button class="dns-chip ${b.budget === val ? 'active' : ''}" data-act="set_budget" data-val="${val}">${fmt(val)}</button>`).join('')}</div>
         </div>
       </div>
-      <label class="flt-opt" style="background:var(--dns-bg-subtle); padding:12px 16px; border-radius:10px;">
-        <span>Учесть сборку DNS (+5 099 ₽)</span>
-        <span class="dns-toggle"><input type="checkbox" id="chk-dns-asm-quiz" ${b.dnsAssembly ? 'checked' : ''}><span class="dns-toggle-track"></span></span>
+      <label class="quiz-assembly">
+        <input type="checkbox" id="chk-dns-asm-quiz" ${b.dnsAssembly ? 'checked' : ''}>
+        <span>Услуга сборки 5 099 ₽</span>${uiSvg('info', 16)}
       </label>
       <div class="modal-foot">
-        <button class="btn btn-m" data-act="quiz_prev">← Назад</button>
+        <button class="btn btn-m quiz-secondary" data-act="quiz_prev">Назад</button>
         <button class="btn btn-primary btn-m" data-act="quiz_finish">Показать 3 сборки</button>
       </div>
     `;
@@ -3402,7 +3262,7 @@ function renderQuizModal() {
           <h2 id="quiz-title" style="font-size:20px;">Подберём 3 сборки под ваши задачи</h2>
           <button class="icon-btn" data-act="close_quiz" title="Закрыть">${uiSvg('close', 18)}</button>
         </div>
-        ${bodyHtml}
+        <div class="quiz-content" data-step="${step}">${bodyHtml}</div>
       </div>
     </div>
   `;
@@ -3455,60 +3315,46 @@ function renderModal() {
     `;
   }
 
+  if (m.type === 'viewer_photo') {
+    return `<div class="scrim" data-act="close_modal_scrim">
+      <section class="modal modal-3d viewer-photo-dialog" data-stop="1" role="dialog" aria-modal="true" aria-labelledby="viewer-photo-title">
+        <header class="viewer-dialog-head">
+          <h2 id="viewer-photo-title">Фото корпуса</h2>
+          <button class="icon-btn" data-act="close_modal" aria-label="Закрыть">${uiSvg('close', 18)}</button>
+        </header>
+        ${renderCasePhoto(findPart('case', state.build.case))}
+      </section>
+    </div>`;
+  }
+
   if (m.type === 'viewer3d') {
     const ev = evaluateBuild(state.build);
-    const b = state.build;
-    const SLOT_SHORT = { ssd2: 'Второй диск', fans: 'Вентиляторы', cpu: 'Процессор', mb: 'Мат. плата', case: 'Корпус', gpu: 'Видеокарта', ram: 'ОЗУ', cooler: 'Кулер', ssd: 'SSD', psu: 'Блок питания' };
-    const selSlot = state.pc3dSelected || ev.issues[0]?.slots[0] || SLOTS.find(s => b[s.key])?.key || 'gpu';
-    const selPart = findPart(selSlot, b[selSlot]);
-    const selSt = ev.slotStatus[selSlot];
-    const selObj = VIEWER_SLOTS.find(s => s.key === selSlot) || SLOTS[0];
-    const chipBar = VIEWER_SLOTS.filter(s => CORE_SLOT_KEYS.has(s.key) || state.build[s.key]).map(s => {
-      const p = findPart(s.key, b[s.key]);
-      const st = ev.slotStatus[s.key];
-      const cls = [selSlot === s.key ? 'active' : '', st && st.level !== 'ok' ? `st-${st.level}` : ''].filter(Boolean).join(' ');
-      const dot = !p ? 'dot-muted' : ({ conflict: 'dot-red', check: 'dot-amber', advice: 'dot-blue', ok: 'dot-green' }[st?.level] || 'dot-green');
-      return `<button class="pc3d-slot-chip ${cls}" data-act="pc3d_focus" data-slot="${s.key}"><span class="dot-6 ${dot}"></span><span>${SLOT_SHORT[s.key] || s.label}</span></button>`;
+    const kit = ['case', 'cpu', 'mb', 'gpu', 'ram', 'ssd', 'psu', 'cooler', 'ssd2', 'fans'];
+    const parts = kit.filter(key => state.build[key]).map(key => {
+      const part = findPart(key, state.build[key]);
+      const level = ev.slotStatus[key]?.level;
+      const dot = { conflict: 'dot-red', check: 'dot-amber', advice: 'dot-blue' }[level] || 'dot-green';
+      return `<button class="viewer-kit-part" data-act="pc3d_focus" data-slot="${key}" aria-pressed="${state.pc3dSelected === key}" title="${esc(part.name)}">
+        <span class="dot-6 ${dot}" aria-hidden="true"></span>${partImgHtml(key, part, 64)}<span class="a11y-hidden">${esc(part.name)}</span>
+      </button>`;
     }).join('');
     return `
       <div class="scrim" data-act="close_modal_scrim">
-        <div class="modal modal-3d" data-stop="1">
-          <div style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--dns-border-subtle);">
-            <div>
-              <h2 style="font-size:18px;">3D-макет вашей сборки</h2>
-              <div style="font-size:12px; color:var(--dns-text-muted);">Крутите мышкой, приближайте колёсиком и кликайте на детали для проверки</div>
+        <section class="modal modal-3d figma-viewer-dialog" data-stop="1" role="dialog" aria-modal="true" aria-labelledby="viewer-3d-title">
+          <header class="viewer-dialog-head">
+            <div><h2 id="viewer-3d-title">Ваша сборка в 3D</h2><p>Модель показывает примерное расположение комплектующих. Ваш ПК может выглядеть иначе.</p></div>
+            <button class="icon-btn" data-act="close_modal" aria-label="Закрыть">${uiSvg('close', 18)}</button>
+          </header>
+          <div class="viewer-dialog-body" data-study-scroll>
+            <div class="viewer-dialog-controls">
+              ${[['iso', 'Изометрия'], ['side', 'Сбоку'], ['front', 'Спереди']].map(([key, label]) =>
+                `<button class="btn" data-act="pc3d_preset" data-cam="${key}" aria-pressed="${state.pc3dCamera === key}">${label}</button>`).join('')}
+              <button class="btn" data-act="pc3d_steps">Сборка по шагам</button>
             </div>
-            <button class="icon-btn" data-act="close_modal">${uiSvg('close', 18)}</button>
+            <div class="pc3d-stage is-modal-stage"><div id="pc-viewer-modal-mount"></div></div>
+            <div class="viewer-kit">${parts}</div>
           </div>
-          <div class="pc3d-stage is-modal-stage">
-            <div id="pc-viewer-modal-mount"></div>
-            <div class="pc3d-overlay-top">
-              <div class="pc3d-ctrl-group">
-                <button class="pc3d-btn" data-act="pc3d_preset" data-cam="iso">Изометрия</button>
-                <button class="pc3d-btn" data-act="pc3d_preset" data-cam="side">Сбоку (стекло)</button>
-                <button class="pc3d-btn" data-act="pc3d_preset" data-cam="front">Спереди</button>
-                ${b.cooler ? `<button class="pc3d-btn" data-act="pc3d_preset" data-cam="cooler">Охлаждение</button>` : ''}
-                ${b.gpu ? `<button class="pc3d-btn" data-act="pc3d_preset" data-cam="gpu">Видеокарта</button>` : ''}
-                ${findPart('case', b.case)?.caseLayout ? `<button class="pc3d-btn" data-act="pc3d_preset" data-cam="casePsu">Блок питания</button>` : ''}
-                <button class="pc3d-btn" data-act="pc3d_zoom" data-delta="0.15">+</button>
-                <button class="pc3d-btn" data-act="pc3d_zoom" data-delta="-0.15">−</button>
-              </div>
-              <div class="pc3d-ctrl-group">
-                <span class="pc3d-btn" style="cursor:default;">Красный: конфликт, Оранжевый: проверить</span>
-              </div>
-            </div>
-            <div class="pc3d-hud">
-              <div style="min-width:0; flex:1;">
-                <div style="font-size:13px; font-weight:700; color:#FFFFFF;">${selPart ? esc(getPc3dPartLabel(selSlot, selPart)) : `${selObj.label}: не выбрано`}</div>
-                <div style="font-size:12px; color:${selSt && selSt.level === 'conflict' ? '#FCA5A5' : (selSt && selSt.level === 'check' ? '#FCD34D' : '#A7F3D0')};">${selSt ? esc(selSt.label) : 'Кликните на любую деталь'}</div>
-              </div>
-              ${selSt && selSt.level !== 'ok' ? `<button class="btn btn-primary" style="height:30px; padding:0 12px; font-size:12px; width:auto;" data-act="open_issue" data-slot="${selSlot}">Разобрать проблему</button>` : `<button class="btn" style="height:30px; padding:0 12px; font-size:12px; background:#FFFFFF; color:#111827;" data-act="open_catalog" data-slot="${selSlot}">Заменить</button>`}
-            </div>
-          </div>
-          <div style="padding:12px 16px; background:#FFFFFF;">
-            <div class="pc3d-slot-bar" style="margin-top:0;">${chipBar}</div>
-          </div>
-        </div>
+        </section>
       </div>
     `;
   }
@@ -3564,7 +3410,8 @@ function applyReplacement(entries, keep = false) {
 function showCompatibleCatalog(slot, options = {}) {
   Object.assign(state.catalog, {
     slot, search: '', onlyCompat: true, statusFilter: 'ok_only', brandFilter: 'all',
-    compactOnly: false, lowRamOnly: false, similarTo: null, spacious: false, minPrice: null, maxPrice: null, ...options
+    compactOnly: false, lowRamOnly: false, similarTo: null, spacious: false, minPrice: null, maxPrice: null,
+    formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false, ...options
   });
   state.drawer = null;
   state.modal = null;
@@ -3726,6 +3573,26 @@ function render() {
   mountBuildViewer();
 }
 
+document.addEventListener('pointerover', (e) => {
+  const item = e.target.closest('.dns-catdrop-item');
+  if (e.pointerType === 'touch' || !item || !state.catalogMenuOpen || item.contains(e.relatedTarget)) return;
+  const key = item.dataset.id;
+  if (!Object.hasOwn(DNS_MENU_SECTIONS, key) || key === state.catalogMenuTab) return;
+  const menu = document.getElementById('dns-catalog-menu');
+  const scrollTop = menu.scrollTop;
+  state.catalogMenuTab = key;
+  render();
+  document.getElementById('dns-catalog-menu').scrollTop = scrollTop;
+});
+
+document.addEventListener('scroll', (e) => {
+  if (!(e.target instanceof Element) || !e.target.matches('[data-home-track]')) return;
+  const track = e.target;
+  const slider = track.closest('.home-carousel');
+  slider.querySelector('.home-carousel-prev').disabled = track.scrollLeft < 1;
+  slider.querySelector('.home-carousel-next').disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+}, { capture: true, passive: true });
+
 // ==================== EVENTS ====================
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
@@ -3758,11 +3625,22 @@ document.addEventListener('click', (e) => {
 
   if (act === 'toggle_catalog_menu') {
     state.catalogMenuOpen = !state.catalogMenuOpen;
+    state.catalogMenuTab = 'created_dns';
+    state.globalSearchOpen = false;
     render(); return;
   }
   if (act === 'set_cat_tab') {
-    state.catalogMenuTab = el.dataset.id || 'created_dns';
-    render(); return;
+    if (Object.hasOwn(DNS_MENU_SECTIONS, el.dataset.id) && state.catalogMenuTab !== el.dataset.id) {
+      state.catalogMenuTab = el.dataset.id; render();
+    }
+    return;
+  }
+  if (act === 'scroll_home_row') {
+    const track = el.closest('.home-carousel').querySelector('[data-home-track]');
+    const step = track.firstElementChild.getBoundingClientRect().width + Number.parseFloat(getComputedStyle(track).columnGap);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    track.scrollBy({ left: Number(el.dataset.direction) * step * 3, behavior: reduced ? 'instant' : 'smooth' });
+    return;
   }
   if (act === 'set_home_feed') {
     state.homeFeedTab = el.dataset.val || 'all';
@@ -3776,13 +3654,8 @@ document.addEventListener('click', (e) => {
     state.catalogMenuOpen = false;
     state.drawer = null; state.modal = null; state.openPopover = null;
     state.screen = 'configurator';
-    if (!SLOTS.some(s => state.build[s.key])) {
-      state.quizStep = 1;
-      state.quizOpen = true;
-      state.justEnteredQuiz = true;
-    } else {
-      state.quizOpen = false;
-    }
+    state.quizOpen = false;
+    state.quizStep = 1;
     window.scrollTo(0, 0);
     render(); return;
   }
@@ -3793,8 +3666,10 @@ document.addEventListener('click', (e) => {
     state.catalog.slot = el.dataset.slot;
     state.catalog.search = '';
     state.catalog.onlyCompat = false;
+    state.catalog.sortBy = 'default';
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
+    Object.assign(state.catalog, { formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
     state.catalog.spacious = false; state.catalog.similarTo = null;
     state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.catalog.compactOnly = false;
@@ -3816,6 +3691,7 @@ document.addEventListener('click', (e) => {
     state.catalog.onlyCompat = false;
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
+    Object.assign(state.catalog, { formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
     state.catalog.spacious = false; state.catalog.similarTo = null;
     state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.screen = 'catalog';
@@ -3831,6 +3707,7 @@ document.addEventListener('click', (e) => {
     state.catalog.onlyCompat = false;
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
+    Object.assign(state.catalog, { formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
     state.catalog.spacious = false; state.catalog.similarTo = null;
     state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.screen = 'catalog';
@@ -3888,21 +3765,27 @@ document.addEventListener('click', (e) => {
 
   if (act === 'quiz_task' || act === 'toggle_task') {
     const val = el.dataset.val;
-    const arr = state.brief.tasks;
-    if (arr.includes(val)) { if (arr.length > 1) state.brief.tasks = arr.filter(x => x !== val); }
-    else state.brief.tasks = [...arr, val];
+    const brief = state.openPopover ? state.resultDraft : state.brief;
+    const arr = brief.tasks;
+    if (arr.includes(val)) { if (arr.length > 1) brief.tasks = arr.filter(x => x !== val); }
+    else brief.tasks = [...arr, val];
     render(); return;
   }
 
-  if (act === 'set_res') { state.brief.gameRes = el.dataset.val; render(); return; }
+  if (act === 'set_res') { (state.openPopover ? state.resultDraft : state.brief).gameRes = el.dataset.val; render(); return; }
   if (act === 'set_d3') { state.brief.d3Level = el.dataset.val; render(); return; }
-  if (act === 'set_pref') { state.brief[el.dataset.field] = el.dataset.val; render(); return; }
-  if (act === 'set_budget') { state.brief.budget = Number(el.dataset.val); state.budgetManuallyEdited = true; render(); return; }
+  if (act === 'set_pref') { (state.openPopover ? state.resultDraft : state.brief)[el.dataset.field] = el.dataset.val; render(); return; }
+  if (act === 'set_budget') {
+    if (state.openPopover) state.resultDraft.budget = Number(el.dataset.val);
+    else { state.brief.budget = Number(el.dataset.val); state.budgetManuallyEdited = true; }
+    render(); return;
+  }
   if (act === 'set_budget_and_close') { state.brief.budget = Number(el.dataset.val); state.budgetManuallyEdited = true; state.openPopover = null; render(); return; }
   if (act === 'apply_budget_inp') {
     const inp = document.getElementById('pop-budget-inp');
     if (!inp.reportValidity()) return;
-    state.brief.budget = Number(inp.value); state.budgetManuallyEdited = true;
+    state.resultDraft.budget = Number(inp.value); state.budgetManuallyEdited = true;
+    state.brief = state.resultDraft; state.resultDraft = null;
     state.openPopover = null; render(); return;
   }
 
@@ -3935,8 +3818,16 @@ document.addEventListener('click', (e) => {
     window.scrollTo(0, 0); render(); return;
   }
 
-  if (act === 'open_pop') { state.openPopover = state.openPopover === el.dataset.pop ? null : el.dataset.pop; render(); return; }
-  if (act === 'close_pop') { state.openPopover = null; render(); return; }
+  if (act === 'open_pop') {
+    state.openPopover = state.openPopover === el.dataset.pop ? null : el.dataset.pop;
+    state.resultDraft = state.openPopover ? { ...state.brief, tasks: [...state.brief.tasks] } : null;
+    render(); return;
+  }
+  if (act === 'apply_result_answers') {
+    state.brief = state.resultDraft;
+    state.openPopover = null; state.resultDraft = null;
+    render(); return;
+  }
 
   if (act === 'load_preset') {
     const p = PRESET_BUILDS[el.dataset.id];
@@ -3978,12 +3869,24 @@ document.addEventListener('click', (e) => {
     render(); return;
   }
   if (act === 'open_viewer_modal') {
-    state.cfgViewMode = '3d';
-    state.modal = { type: 'viewer3d' };
+    state.pc3dCamera = 'iso';
+    state.modal = { type: state.cfgViewMode === 'photo' ? 'viewer_photo' : 'viewer3d' };
+    render();
+    if (state.modal.type === 'viewer3d') pcViewer?.preset('iso');
+    return;
+  }
+  if (act === 'pc3d_preset') {
+    state.pc3dCamera = el.dataset.cam;
+    el.closest('.viewer-dialog-controls')?.querySelectorAll('[data-cam]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button === el));
+    });
+    pcViewer?.preset(state.pc3dCamera);
+    return;
+  }
+  if (act === 'pc3d_steps') {
+    showInstallation(['case', 'mb', 'cpu', 'ram', 'ssd', 'psu', 'cooler', 'gpu', 'ssd2', 'fans']);
     render(); return;
   }
-  if(act==='pc3d_preset'){pcViewer?.preset(el.dataset.cam);return;}
-  if(act==='pc3d_zoom'){pcViewer?.zoom(-Number(el.dataset.delta)*3);return;}
   if (act === 'pc3d_focus') {
     state.pc3dSelected = el.dataset.slot;
     render(); return;
@@ -3993,9 +3896,11 @@ document.addEventListener('click', (e) => {
     state.modal = null;
     state.catalog.slot = el.dataset.slot;
     state.catalog.search = '';
-    state.catalog.onlyCompat = false;
+    state.catalog.onlyCompat = el.dataset.slot === 'case' && Boolean(state.build.case);
+    state.catalog.sortBy = 'default';
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
+    Object.assign(state.catalog, { formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
     state.catalog.spacious = false; state.catalog.similarTo = null;
     state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.catalog.lowRamOnly = false;
@@ -4008,6 +3913,28 @@ document.addEventListener('click', (e) => {
     state.catalog.brandFilter = el.dataset.brand || 'all';
     render(); return;
   }
+  if (act === 'remove_catalog_filter') {
+    if (state.catalog.spacious) state.catalog.spacious = false;
+    else if (state.catalog.similarTo) state.catalog.similarTo = null;
+    else { state.catalog.onlyCompat = false; state.catalog.statusFilter = 'all'; }
+    render(); return;
+  }
+  if (act === 'toggle_price_band') {
+    const active = el.getAttribute('aria-pressed') === 'true';
+    state.catalog.minPrice = active || !el.dataset.min ? null : Number(el.dataset.min);
+    state.catalog.maxPrice = active || !el.dataset.max ? null : Number(el.dataset.max);
+    render(); return;
+  }
+  if (act === 'apply_catalog_price') {
+    const min = document.getElementById('cat-min-price');
+    const max = document.getElementById('cat-max-price');
+    max.setCustomValidity('');
+    if (min.value && max.value && min.valueAsNumber > max.valueAsNumber) max.setCustomValidity('Верхняя граница должна быть больше нижней');
+    if (!min.reportValidity() || !max.reportValidity()) return;
+    state.catalog.minPrice = min.value ? min.valueAsNumber : null;
+    state.catalog.maxPrice = max.value ? max.valueAsNumber : null;
+    render(); return;
+  }
   if (act === 'clear_cat_search') {
     state.catalog.search = '';
     render(); return;
@@ -4017,16 +3944,15 @@ document.addEventListener('click', (e) => {
     state.catalog.onlyCompat = false;
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
+    Object.assign(state.catalog, { formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
     state.catalog.spacious = false; state.catalog.similarTo = null;
     state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.catalog.compactOnly = false;
     state.catalog.lowRamOnly = false;
-    state.catalog.sortBy = 'compat';
-    state.catalog.spacious = false; state.catalog.similarTo = null;
-    state.catalog.minPrice = null; state.catalog.maxPrice = null;
+    state.catalog.sortBy = 'default';
     render(); return;
   }
-  if (act === 'back_to_cfg') { state.screen = 'configurator'; window.scrollTo(0, 0); render(); return; }
+  if (act === 'back_to_cfg' || act === 'catalog_scrim') { state.screen = 'configurator'; window.scrollTo(0, 0); render(); return; }
   if (act === 'toggle_compact') { state.catalog.compactOnly = !state.catalog.compactOnly; render(); return; }
   if (act === 'toggle_low_ram') { state.catalog.lowRamOnly = !state.catalog.lowRamOnly; render(); return; }
   if (act === 'open_preset_advice') { state.drawer = { type: 'advice', adviceType: el.dataset.advice || 'm2' }; render(); return; }
@@ -4083,6 +4009,30 @@ document.addEventListener('click', (e) => {
     state.modal = { type: 'catalog_filters' };
     render(); return;
   }
+  if (act === 'go_filter_group') {
+    const field = document.getElementById(`all-filters-${el.dataset.id}`);
+    const query = document.getElementById('all-filters-query');
+    if (query.value) { query.value = ''; query.dispatchEvent(new Event('input', { bubbles: true })); }
+    field.scrollIntoView({ block: 'start' });
+    el.closest('nav').querySelectorAll('button').forEach(button => button.setAttribute('aria-current', String(button === el)));
+    return;
+  }
+  if (act === 'reset_all_draft') {
+    const form = document.getElementById('catalog-filter-form');
+    for (const control of form.elements) {
+      if (control instanceof HTMLSelectElement) control.value = 'all';
+      if (control instanceof HTMLInputElement && control.type === 'checkbox') control.checked = false;
+      if (control instanceof HTMLInputElement && control.type === 'number') { control.value = ''; control.setCustomValidity(''); }
+    }
+    document.querySelector('.all-filters-chip').hidden = true;
+    return;
+  }
+  if (act === 'clear_all_filter_compat') {
+    document.getElementById('all-filter-status').value = 'all';
+    el.hidden = true;
+    document.getElementById('all-filter-status').focus({ preventScroll: true });
+    return;
+  }
   if (act === 'apply_all_filters') {
     const form = document.getElementById('catalog-filter-form');
     const min = document.getElementById('all-filter-min');
@@ -4096,6 +4046,10 @@ document.addEventListener('click', (e) => {
     state.catalog.statusFilter = status;
     state.catalog.onlyCompat = status === 'ok_only';
     state.catalog.brandFilter = document.getElementById('all-filter-brand').value;
+    state.catalog.formFilter = document.getElementById('all-filter-format')?.value || 'all';
+    state.catalog.colorFilter = document.getElementById('all-filter-color')?.value || 'all';
+    state.catalog.windowOnly = document.getElementById('all-filter-window')?.checked ?? false;
+    state.catalog.fansOnly = document.getElementById('all-filter-fans')?.checked ?? false;
     state.catalog.compactOnly = state.catalog.slot === 'case' && size;
     state.catalog.lowRamOnly = state.catalog.slot === 'ram' && size;
     state.modal = null; render(); return;
@@ -4154,6 +4108,7 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.id === 'chk-dns-asm-quiz' || t.id === 'chk-dns-asm-cfg' || t.id === 'chk-dns-asm-res') {
     dnsStudy.action('assembly_change');
+    if (t.id === 'chk-dns-asm-res') { if (state.resultDraft) state.resultDraft.dnsAssembly = t.checked; return; }
     state.brief.dnsAssembly = t.checked; render();
   } else if (t.id === 'flt-only-compat') {
     dnsStudy.action('catalog_filter');
@@ -4166,6 +4121,8 @@ document.addEventListener('change', (e) => {
     state.catalog.statusFilter = t.value;
     state.catalog.onlyCompat = (t.value === 'ok_only');
     render();
+  } else if (t.id === 'all-filter-status') {
+    document.querySelector('.all-filters-chip').hidden = t.value !== 'ok_only';
   } else if (t.id === 'cat-sort') {
     dnsStudy.action('catalog_filter');
     state.catalog.sortBy = t.value; render();
@@ -4177,8 +4134,6 @@ document.addEventListener('change', (e) => {
     if (t.validity.valid) dnsStudy.action('budget_change');
   } else if (t.id === 'quiz-video' || t.id === 'quiz-code') {
     state.brief[t.id === 'quiz-video' ? 'videoLevel' : 'codeLevel'] = t.value; render();
-  } else if (t.id === 'results-d3') {
-    state.brief.d3Level = t.value; render();
   } else if (t.dataset && t.dataset.gameSelect) {
     state.selectedGame = t.value; render();
   }
@@ -4186,9 +4141,18 @@ document.addEventListener('change', (e) => {
 
 document.addEventListener('input', (e) => {
   const t = e.target;
-  if (t.id === 'quiz-budget-inp') {
+  if (t.id === 'all-filters-query') {
+    const query = t.value.trim().toLocaleLowerCase('ru');
+    const groups = [...document.querySelectorAll('.all-filters-group')];
+    groups.forEach(group => { group.hidden = !group.textContent.toLocaleLowerCase('ru').includes(query); });
+    document.querySelector('.all-filters-empty').hidden = groups.some(group => !group.hidden);
+  } else if (t.id === 'quiz-budget-inp') {
     const v = Number(t.value);
     if (v > 0) { state.brief.budget = v; state.budgetManuallyEdited = true; }
+    t.nextElementSibling.textContent = t.value ? fmt(v) : '';
+  } else if (t.id === 'pop-budget-inp') {
+    if (t.validity.valid && state.resultDraft) state.resultDraft.budget = Number(t.value);
+    t.nextElementSibling.textContent = t.value ? fmt(Number(t.value)) : '';
   } else if (t.id === 'global-search-inp') {
     state.globalSearch = t.value;
     state.globalSearchOpen = true;
@@ -4216,6 +4180,7 @@ document.addEventListener('keydown', (e) => {
     state.catalog.onlyCompat = false;
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
+    Object.assign(state.catalog, { formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
     state.catalog.spacious = false; state.catalog.similarTo = null;
     state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.screen = 'catalog';
@@ -4247,7 +4212,7 @@ document.addEventListener('keydown', (e) => {
     if (state.globalSearchOpen) { state.globalSearchOpen = false; render(); }
     else if (state.drawer) { state.drawer = null; render(); }
     else if (state.modal) { state.modal = null; render(); }
-    else if (state.openPopover) { state.openPopover = null; render(); }
+    else if (state.openPopover) { state.openPopover = null; state.resultDraft = null; render(); }
     else if (state.catalogMenuOpen) { state.catalogMenuOpen = false; render(); }
     else if (state.quizOpen) { state.quizOpen = false; render(); }
     else if (state.screen === 'catalog') { state.screen = 'configurator'; render(); }

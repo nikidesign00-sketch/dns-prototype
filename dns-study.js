@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const version = 'dns-2.1.1';
+  const version = 'dns-2.2.0';
   if (new URLSearchParams(location.search).get('test') !== '1') {
     window.dnsStudy = { view() {}, action() {} };
     return;
@@ -28,7 +28,9 @@
     keep_without_check: 'replacement_select', revert_snapshot: 'replacement_undo',
     close_modal: 'overlay_close', close_modal_scrim: 'overlay_close', close_drawer: 'overlay_close',
     close_drawer_scrim: 'overlay_close', open_cart: 'cart_open', open_pop: 'answers_open',
-    close_pop: 'answers_close', set_cfg_view: 'configurator_view'
+    apply_result_answers: 'answers_apply', set_cfg_view: 'configurator_view',
+    remove_catalog_filter: 'catalog_filter', toggle_price_band: 'catalog_filter', apply_catalog_price: 'catalog_filter',
+    catalog_scrim: 'catalog_back', reset_all_draft: 'catalog_filter', clear_all_filter_compat: 'catalog_filter'
   });
   const controlActions = new Set(['catalog_filter', 'catalog_search', 'budget_change', 'comparison_setting',
     'assembly_change', 'overlay_close', 'quiz_cancel', 'catalog_open']);

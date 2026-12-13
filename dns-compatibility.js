@@ -175,24 +175,59 @@ function renderCatalogFilters() {
   const c = state.catalog;
   const options = (values, active) => values.map(([key, name]) =>
     `<option value="${esc(key)}" ${key === active ? 'selected' : ''}>${esc(name)}</option>`).join('');
-  const brands = Array.from(new Set(PARTS[c.slot].map(item => extractBrand(item.name))));
-  const canSize = c.slot === 'case' || c.slot === 'ram';
-  return workDialog('Все фильтры', 'ok', `
-    <form class="catalog-filter-form" id="catalog-filter-form">
-      <label>Совместимость<select class="input" id="all-filter-status">${options([
-        ['all', 'Все модели'], ['no_conflict', 'Без конфликтов'], ['ok_only', 'Только совместимые'],
-        ['issues_only', 'С замечаниями']
-      ], c.onlyCompat ? 'ok_only' : c.statusFilter)}</select></label>
-      <label>Бренд<select class="input" id="all-filter-brand">${options([['all', 'Все бренды'], ...brands.map(brand => [brand, brand])], c.brandFilter)}</select></label>
-      <fieldset class="catalog-price-filter">
-        <legend>Цена</legend>
-        <label>От, ₽<input class="input" id="all-filter-min" type="number" min="0" step="1" value="${c.minPrice ?? ''}"></label>
-        <label>До, ₽<input class="input" id="all-filter-max" type="number" min="0" step="1" value="${c.maxPrice ?? ''}"></label>
-      </fieldset>
-      ${canSize ? `<label class="catalog-filter-check"><input id="all-filter-size" type="checkbox" ${c.compactOnly || c.lowRamOnly ? 'checked' : ''}> ${c.slot === 'case' ? 'Компактные корпуса до 380 мм' : 'Память до 40 мм'}</label>` : ''}
-    </form>
-    <div class="modal-foot">
-      <button class="btn" data-act="close_modal">Отмена</button>
-      <button class="btn btn-primary" data-act="apply_all_filters">Показать товары</button>
-    </div>`);
+  const products = PARTS[c.slot] || [];
+  const brands = Array.from(new Set(products.map(item => extractBrand(item.name))));
+  const formats = Array.from(new Set(products.map(item => item.formFactor).filter(Boolean)));
+  const isCase = c.slot === 'case';
+  const canSize = isCase || c.slot === 'ram';
+  const groups = [['main', 'Основные'], ...(canSize ? [['size', 'Форм-фактор и габариты']] : []),
+    ...(isCase ? [['appearance', 'Внешний вид']] : []), ['compatibility', 'Совместимость'],
+    ...(isCase ? [['cooling', 'Охлаждение']] : [])];
+  const fieldset = (id, fields) => `<fieldset id="all-filters-${id}" class="all-filters-group">
+    <legend>${groups.find(([key]) => key === id)[1]}</legend>${fields}</fieldset>`;
+  return `<div class="scrim" data-act="close_modal_scrim">
+    <section class="modal all-filters-dialog" role="dialog" aria-modal="true" aria-labelledby="all-filters-title">
+      <header class="work-dialog-head">
+        <h2 id="all-filters-title">Все фильтры</h2>
+        <button class="icon-btn" data-act="close_modal" aria-label="Закрыть">${uiSvg('close', 18)}</button>
+      </header>
+      <div class="all-filters-active">
+        <button class="dns-chip all-filters-chip" data-act="clear_all_filter_compat" ${c.onlyCompat || c.statusFilter === 'ok_only' ? '' : 'hidden'}>Совместимые товары <span aria-hidden="true">×</span></button>
+      </div>
+      <div class="all-filters-layout">
+        <aside class="all-filters-aside">
+          <nav aria-label="Группы фильтров">
+            ${groups.map(([id, label], index) => `<button aria-current="${index === 0}" data-act="go_filter_group" data-id="${id}">${label}</button>`).join('')}
+          </nav>
+          <div class="all-filters-actions">
+            <button class="btn btn-primary" data-act="apply_all_filters">Применить</button>
+            <button class="btn btn-soft" data-act="reset_all_draft">Сбросить всё</button>
+          </div>
+        </aside>
+        <div class="all-filters-content" data-study-scroll>
+          <label class="all-filters-query"><span class="a11y-hidden">Поиск по фильтрам</span>${uiSvg('search', 16)}<input class="input" id="all-filters-query" type="search" placeholder="Поиск по фильтрам"></label>
+          <form class="catalog-filter-form" id="catalog-filter-form">
+            ${fieldset('main', `
+              <label>Бренд<select class="input" id="all-filter-brand">${options([['all', 'Все бренды'], ...brands.map(brand => [brand, brand])], c.brandFilter)}</select></label>
+              <fieldset class="catalog-price-filter"><legend>Цена</legend>
+                <label>От, ₽<input class="input" id="all-filter-min" type="number" min="0" step="1" value="${c.minPrice ?? ''}"></label>
+                <label>До, ₽<input class="input" id="all-filter-max" type="number" min="0" step="1" value="${c.maxPrice ?? ''}"></label>
+              </fieldset>`)}
+            ${canSize ? fieldset('size', `
+              ${isCase ? `<label>Типоразмер<select class="input" id="all-filter-format">${options([['all','Все'], ...formats.map(name => [name,name])], c.formFilter || 'all')}</select></label>` : ''}
+              <label class="catalog-filter-check"><input id="all-filter-size" type="checkbox" ${c.compactOnly || c.lowRamOnly ? 'checked' : ''}> ${isCase ? 'Компактные корпуса до 380 мм' : 'Память до 40 мм'}</label>`) : ''}
+            ${isCase ? fieldset('appearance', `
+              <label>Цвет корпуса<select class="input" id="all-filter-color">${options([['all','Все'],['black','Чёрный'],['white','Белый']], c.colorFilter || 'all')}</select></label>
+              <label class="catalog-filter-check"><input id="all-filter-window" type="checkbox" ${c.windowOnly ? 'checked' : ''}> Стеклянная панель</label>`) : ''}
+            ${fieldset('compatibility', `<label>Статус совместимости<select class="input" id="all-filter-status">${options([
+              ['all', 'Все модели'], ['no_conflict', 'Без конфликтов'], ['ok_only', 'Только совместимые'],
+              ['issues_only', 'С замечаниями']
+            ], c.onlyCompat ? 'ok_only' : c.statusFilter)}</select></label>`)}
+            ${isCase ? fieldset('cooling', `<label class="catalog-filter-check"><input id="all-filter-fans" type="checkbox" ${c.fansOnly ? 'checked' : ''}> Вентиляторы в комплекте</label>`) : ''}
+          </form>
+          <p class="all-filters-empty" hidden>Подходящих фильтров нет.</p>
+        </div>
+      </div>
+    </section>
+  </div>`;
 }
