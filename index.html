@@ -8,7 +8,7 @@
 <title>DNS — интернет-магазин цифровой и бытовой техники (прототип Конфигуратора ПК)</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:,">
-<link href="./home-assets/fonts/pt-sans.css" rel="stylesheet">
+<link href="./home-assets/fonts/pt-sans.css?v=2.2.1" rel="stylesheet">
 <style>
   :root {
     --dns-orange-400: #FFA218;
@@ -58,7 +58,7 @@
     line-height: 1.43;
     -webkit-font-smoothing: antialiased;
   }
-  body.screen-home { background: #FFFFFF; }
+  body.screen-home { background: linear-gradient(#fff 144px, #f7f7f7 756px); }
   button, input, select, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; background: none; border: none; }
 
@@ -172,7 +172,6 @@
     color: #FFFFFF;
     font-size: 29px;
     font-weight: 700;
-    font-style: italic;
     letter-spacing: -0.5px;
     line-height: 1;
     transition: opacity 120ms ease;
@@ -422,8 +421,8 @@
   .btn-m { height: 40px; padding: 0 18px; font-size: 14px; font-weight: 700; }
   .btn-l { height: 48px; padding: 0 22px; font-size: 15px; font-weight: 700; width: 100%; }
   .btn-primary {
-    background: var(--dns-brand-grad);
-    border-color: transparent;
+    background: var(--dns-brand-grad) no-repeat;
+    border: 0;
     color: #FFFFFF;
     font-weight: 700;
   }
@@ -777,92 +776,6 @@
     gap: 20px;
     align-items: stretch;
   }
-  .preset-card {
-    background: var(--dns-bg-surface);
-    border: 1px solid var(--dns-border-subtle);
-    border-radius: 12px;
-    box-shadow: var(--dns-shadow-card);
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .preset-card.best { border: 1.5px solid var(--dns-orange-500); }
-  .preset-media {
-    height: 112px;
-    border-radius: 10px;
-    background: var(--dns-bg-subtle);
-    border: 1px solid var(--dns-border-subtle);
-    padding: 10px 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .preset-media-main {
-    height: 92px;
-    width: 112px;
-    object-fit: contain;
-  }
-  .preset-media-minis {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-  .preset-mini-box {
-    width: 56px;
-    height: 56px;
-    border-radius: 8px;
-    background: #FFFFFF;
-    border: 1px solid var(--dns-border-subtle);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 4px;
-  }
-  .preset-parts-txt {
-    font-size: 13px;
-    line-height: 18px;
-    color: var(--dns-text-primary);
-    min-height: 54px;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .preset-tag {
-    display: inline-block;
-    padding: 4px 10px;
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 700;
-    align-self: flex-start;
-    background: var(--dns-bg-subtle);
-    color: var(--dns-text-secondary);
-  }
-  .preset-card.best .preset-tag { background: var(--dns-orange-50); color: var(--dns-orange-500); }
-  .preset-why {
-    background: var(--dns-bg-subtle);
-    border-radius: 8px;
-    padding: 12px;
-    font-size: 12px;
-    min-height: 118px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .preset-perf {
-    background: var(--dns-bg-subtle);
-    border-radius: 8px;
-    padding: 12px;
-    font-size: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .perf-subblock { display: flex; flex-direction: column; gap: 4px; }
-  .perf-subblock + .perf-subblock { border-top: 1px solid var(--dns-border-default); padding-top: 10px; }
-
   /* Configurator Hybrid Visual Showcase + Interactive 3D PC Card */
   .cfg-showcase-card {
     background: var(--dns-bg-surface);
@@ -1500,41 +1413,6 @@
   }
   .home-story-txt { font-size: 12.5px; line-height: 16px; font-weight: 700; color: #FFFFFF; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 
-  .dns-footer {
-    margin-top: 52px;
-    background: #333333;
-    color: #D4D4D4;
-    padding: 36px 0 34px;
-    font-size: 13px;
-  }
-  .dns-footer-inner {
-    max-width: 1440px;
-    margin: 0 auto;
-    padding: 0 22px;
-  }
-  .dns-footer-brands {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 24px;
-    padding-bottom: 24px;
-    border-bottom: 1px solid #444444;
-    margin-bottom: 24px;
-  }
-  .dns-footer-cols {
-    display: grid;
-    grid-template-columns: 1fr 1.6fr 1.15fr;
-    gap: 32px;
-    padding-bottom: 28px;
-    border-bottom: 1px solid #444444;
-  }
-  .dns-footer-h { font-size: 14px; font-weight: 700; color: #FFFFFF; margin-bottom: 14px; }
-  .dns-footer-list { display: flex; flex-direction: column; gap: 9px; color: #B5B5B5; font-size: 13px; }
-  .dns-footer-qr-box {
-    background: #3D3D3D;
-    border-radius: 12px;
-    padding: 14px 16px;
-    margin-top: 16px;
-  }
   .home-float-ctrls {
     position: fixed;
     right: 20px;
@@ -1562,7 +1440,7 @@
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #FFE074 0%, #FFA218 58%, #FC8507 100%);
+    background: radial-gradient(circle 45.852px at 35% 30%, #ffe074, #ffc146 29%, #ffb22f 43.5%, #ffa218 58%, #FC8507 100%);
     box-shadow: 0 6px 16px rgba(252, 133, 7, 0.35);
     color: #FFFFFF;
     font-size: 16px;
@@ -1600,16 +1478,16 @@
   .side-buy-compact .pass-row{padding:9px 14px;font-size:12.5px;}
   .modal-3d{max-width:820px;padding:0;overflow:hidden;}
 </style>
-<link rel="stylesheet" href="./dns-release.css?v=2.2.0">
+<link rel="stylesheet" href="./dns-release.css?v=2.2.1">
 </head>
 <body>
 <div id="app"></div>
 
 <script src="./dns-parts-data.js"></script>
 <script src="./dns-performance.js"></script>
-<script src="./dns-compatibility.js?v=2.2.0"></script>
-<script src="./dns-study.js?v=2.2.0"></script>
-<script src="./dns-menu-data.js?v=2.2.0"></script>
+<script src="./dns-compatibility.js?v=2.2.1"></script>
+<script src="./dns-study.js?v=2.2.1"></script>
+<script src="./dns-menu-data.js?v=2.2.1"></script>
 <script>
 // ==================== DATA CATALOG ====================
 const SLOTS = [
@@ -1665,8 +1543,6 @@ const state = {
     tasks: ['games', '3d'],
     gameRes: '2K (1440p)',
     d3Level: 'Рабочий рендер',
-    videoLevel: '4K-монтаж',
-    codeLevel: 'Обычная разработка',
     caseSize: 'Обычный',
     priority: 'Баланс',
     budget: 230000,
@@ -2346,12 +2222,11 @@ function renderHome() {
     <footer class="dns-footer">
       <div class="dns-footer-inner">
         <div class="dns-footer-brands">
-          <div style="font-size:20px; font-weight:700; font-style:italic; color:var(--dns-orange-500);">DNS</div>
-          <div style="font-size:18px; font-weight:700; font-style:italic; color:var(--dns-orange-500);">DNS <span style="background:#1F242D; color:#FFFFFF; font-style:normal; font-size:11px; padding:2px 6px; border-radius:4px;">КЛУБ</span></div>
-          <div style="font-size:18px; font-weight:700; font-style:italic; color:var(--dns-orange-500);">DNS <span style="color:#FFFFFF; font-style:normal;">&lt;tech</span></div>
-          <div style="font-size:18px; font-weight:700; font-style:italic; color:var(--dns-orange-500);">DNS <span style="border:1px solid var(--dns-orange-500); font-style:normal; font-size:11px; padding:1px 6px; border-radius:4px; color:#FFFFFF;">GROUP</span></div>
+          <img src="./home-assets/figma/da615434128d1814.svg" alt="DNS">
+          <img src="./home-assets/figma/4d8477dafbe3a45c.svg" alt="Клуб DNS">
+          <img src="./home-assets/figma/e346f28bb8d06232.svg" alt="DNS Tech">
+          <img src="./home-assets/figma/cfb0419ec30cf401.svg" alt="DNS Group">
         </div>
-
         <div class="dns-footer-cols">
           <div>
             <div class="dns-footer-h">Компания</div>
@@ -2363,6 +2238,7 @@ function renderHome() {
               <span>Политика компании в отношении обработки персональных данных</span>
               <span>Правила продаж</span>
               <span>Правила пользования сайта</span>
+              <span>На информационном ресурсе применяются рекомендательные технологии</span>
               <span>Сервисные центры</span>
             </div>
           </div>
@@ -2393,53 +2269,66 @@ function renderHome() {
 
           <div>
             <div class="dns-footer-h">Оставайтесь на связи</div>
-            <div style="font-weight:700; color:#FFFFFF; margin-bottom:6px;">8-800-77-07-999 (с 03:00 до 22:00)</div>
-            <div style="color:#B5B5B5; margin-bottom:14px;">Адреса магазинов</div>
-            <div style="display:flex; align-items:center; gap:10px;">
-              <span style="width:28px; height:28px; border-radius:6px; background:#4A4A4A; color:#FFFFFF; font-weight:700; display:inline-flex; align-items:center; justify-content:center;">VK</span>
-              <span style="width:28px; height:28px; border-radius:6px; background:#4A4A4A; color:#FFFFFF; font-weight:700; display:inline-flex; align-items:center; justify-content:center;">▶</span>
-              <span style="margin-left:auto; font-weight:700; color:#FFFFFF;">сбп</span>
-              <span style="background:#0D61AF; color:#FFFFFF; font-size:10px; font-weight:700; padding:3px 7px; border-radius:999px;">АКИТ</span>
+            <strong>8-800-77-07-999 (с 03:00 до 22:00)</strong>
+            <div class="dns-footer-address">Адреса магазинов</div>
+            <div class="dns-footer-social">
+              <img src="./home-assets/figma/835edad526f899e6.svg" alt="ВКонтакте">
+              <img src="./home-assets/figma/3429cf47989342ae.svg" alt="YouTube">
+              <img src="./home-assets/figma/bbab4c6964c59654.svg" alt="СБП">
+              <img src="./home-assets/figma/6cebb25d18e071db.svg" alt="АКИТ">
             </div>
             <div class="dns-footer-qr-box">
-              <div style="font-weight:700; color:#FFFFFF; margin-bottom:10px;">DNS всегда под рукой</div>
-              <div style="display:flex; align-items:center; gap:14px;">
-                <svg width="56" height="56" viewBox="0 0 56 56" fill="none" style="background:#FFFFFF; border-radius:6px; flex-shrink:0;">
-                  <rect x="6" y="6" width="16" height="16" stroke="#111" stroke-width="3"/>
-                  <rect x="11" y="11" width="6" height="6" fill="#111"/>
-                  <rect x="34" y="6" width="16" height="16" stroke="#111" stroke-width="3"/>
-                  <rect x="39" y="11" width="6" height="6" fill="#111"/>
-                  <rect x="6" y="34" width="16" height="16" stroke="#111" stroke-width="3"/>
-                  <rect x="11" y="39" width="6" height="6" fill="#111"/>
-                  <path d="M28 8v10M28 24v24M8 28h16M36 34h14M36 44h10" stroke="#111" stroke-width="3"/>
-                </svg>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; font-size:12px; color:#E5E5E5;">
-                  <span>▶ Google Play</span>
-                  <span> App Store</span>
-                  <span>AppGallery</span>
-                  <span>RuStore</span>
+              <strong>DNS всегда под рукой</strong>
+              <div class="dns-footer-app">
+                <img src="./home-assets/figma/0de0d2efbfd7f23f.png" alt="QR-код приложения DNS" width="74" height="74">
+                <div>
+                  <img src="./home-assets/figma/8f3fd86e9c709378.svg" alt="Google Play">
+                  <img src="./home-assets/figma/79fbef1a70ccb03a.svg" alt="App Store">
+                  <img src="./home-assets/figma/3cf10c23b30cbdeb.svg" alt="AppGallery">
+                  <img src="./home-assets/figma/02435f28ba8fc076.svg" alt="RuStore">
                 </div>
               </div>
             </div>
           </div>
         </div>
-
-        <div style="padding-top:20px; color:#8C8C8C; font-size:12px;">
-          © 2002–2026 Компания DNS. Прототип главной страницы и сценария Конфигуратора ПК.
+        <div class="dns-footer-notes">
+          <div>Нашли ошибку на сайте? Выделите текст с ошибкой, нажмите Ctrl+Enter и напишите нам</div>
+          <div>© 2002–2026 Компания DNS. Администрация Сайта не несет ответственности за размещаемые Пользователями материалы (в т.ч. информацию и изображения), их содержание и качество.</div>
         </div>
       </div>
     </footer>
 
     <div class="home-float-ctrls">
-      <button class="home-float-up" data-act="scroll_top" title="Наверх">↑</button>
+      <button class="home-float-up" data-act="scroll_top" title="Наверх"><img src="./home-assets/figma/6c6791de1408faf8.svg" alt=""></button>
       <button class="home-float-orb" data-act="enter_configurator" title="Открыть Конфигуратор ПК">ПК</button>
     </div>
   `;
 }
 
+function recommendationReasons(key, brief, fps, blender) {
+  const games = brief.tasks.includes('games');
+  const render = brief.tasks.includes('3d');
+  const work = brief.tasks.includes('code') || brief.tasks.includes('office');
+  if (games && render && brief.tasks.length === 2 && fps !== null) {
+    return {
+      lowfit: ['Для требовательных игр подойдут средние настройки графики в Full HD. В Blender вы сможете создать первую 3D-модель и посмотреть, как она выглядит при разном свете.'],
+      eco: ['В 2K можно играть на высоких настройках графики.', 'В требовательных играх стоит снизить качество теней.', 'В Blender можно собрать сцену из нескольких моделей.'],
+      opt: ['В играх в 2K можно повысить качество теней и отражений.', 'Память видеокарты пригодится в Blender, если в сцене', 'много объектов и каждый нужно проработать до мелочей.'],
+      pro: ['В играх в 2K можно играть с качеством графики «Ультра».', 'В Blender этот ПК быстрее обрабатывает каждый кадр.', 'Чем длиннее анимация, тем больше времени вы сэкономите.']
+    }[key];
+  }
+  return [
+    games && (fps === null ? 'Для выбранного разрешения пока нет сопоставимых тестов.' : 'Сравните средний FPS в Cyberpunk 2077 на высоких настройках.'),
+    render && (blender ? 'Скорость рендера в Blender измерена на сцене Classroom.' : 'Для рендера Blender в этом варианте нет данных.'),
+    brief.tasks.includes('video')
+      ? (work ? 'Для работы и монтажа сравните процессор, память и SSD.' : 'Для монтажа сравните процессор и объём памяти.')
+      : work && 'Для работы сравните объём памяти и накопителя.'
+  ].filter(Boolean);
+}
+
 function renderResults() {
   const b = state.brief;
-  const tasksMap = { games: `Игры ${b.gameRes.replace(' (1440p)', '')}`, '3d': b.d3Level.toLowerCase(), video: `Видео: ${b.videoLevel}`, code: `Код: ${b.codeLevel}`, office: 'Офис и учёба' };
+  const tasksMap = { games: `Игры ${b.gameRes.replace(' (1440p)', '')}`, '3d': b.d3Level.toLowerCase(), video: 'Монтаж видео и дизайн', code: 'Работа, код и учёба', office: 'Офис и учёба' };
   const activeTasksText = b.tasks.map(t => tasksMap[t] || t).join(', ') || 'Не выбрано';
   const minThreshold = getMinRealisticBudget(b);
   const minimumKey = firstPresetForBrief(b);
@@ -2453,7 +2342,7 @@ function renderResults() {
   const draft = state.resultDraft || b;
   const menuOption = (label, action, attrs, checked, radio) => `
     <button class="result-menu-option" data-act="${action}" ${attrs} aria-pressed="${checked}">
-      <span class="result-menu-mark ${radio ? 'is-radio' : ''} ${checked ? 'is-checked' : ''}" aria-hidden="true">${checked && !radio ? '✓' : ''}</span>${label}
+      <span class="result-menu-mark ${radio ? 'is-radio' : ''} ${checked ? 'is-checked' : ''}" aria-hidden="true"></span>${label}
     </button>`;
   const apply = '<button class="btn btn-primary result-menu-apply" data-act="apply_result_answers">Применить</button>';
   const popTasksHtml = state.openPopover === 'tasks' ? `
@@ -2493,7 +2382,7 @@ function renderResults() {
     <div class="inline-alert alert-warning result-budget-alert">
       <div>
         <strong>Бюджета ${fmt(b.budget)} не хватает</strong>
-        <div>${minimumKey === 'lowfit' ? '' : `Для Full HD есть вариант за ${fmt(lowfitPrice)}. `}Ближайший вариант для выбранного сценария стоит ${fmt(minimumPrice)}.</div>
+        <div>${minimumKey === 'lowfit' ? `Ближайший вариант для выбранного сценария стоит ${fmt(minimumPrice)}.` : `Для Full HD есть сборка за ${fmt(lowfitPrice)}. Для выбранных задач увеличьте бюджет.`}</div>
       </div>
       <button class="btn btn-primary btn-m" data-act="set_budget_and_close" data-val="${minThreshold}">Поднять бюджет до ${fmt(minThreshold)}</button>
     </div>` : '';
@@ -2504,48 +2393,54 @@ function renderResults() {
     const price = ev.totalWithService;
     const delta = b.budget - price;
     const csPart = findPart('case', p.parts.case);
-    const casePhoto = { lowfit: './home-assets/recommendations/rare-m6.jpg', eco: './home-assets/recommendations/rare-m6.jpg',
-      opt: './home-assets/recommendations/cg530.jpg', pro: './home-assets/recommendations/fv150.jpg' }[key];
+    const casePhoto = {
+      case_rare_m6: './home-assets/figma/efe46adf9e586eeb.png',
+      case_dc_cg530: './home-assets/figma/a3a8335428c00a54.png',
+      case_fv150_blk: './home-assets/figma/a9f38bd84651e3c9.png'
+    }[csPart.id] || csPart.img;
     const isRecommended = key === recommended;
     const fps = fpsForScenario(key, 'cyberpunk', b.gameRes);
     const blender = comparisonBlender.classroom[key];
+    const ram = findPart('ram', p.parts.ram);
+    const gpu = findPart('gpu', p.parts.gpu);
+    const drive = findPart('ssd', p.parts.ssd);
+    const resolution = b.gameRes === '2K (1440p)' ? '1440p' : b.gameRes;
     const partSummary = [
       ['Процессор', findPart('cpu', p.parts.cpu).name.replace(/^Процессор | OEM$/g, '')],
-      ['Видеокарта', comparisonGpu[key]],
-      ['Память', findPart('ram', p.parts.ram).specs.split(',')[0]],
-      ['SSD', findPart('ssd', p.parts.ssd).name.replace(/^.*?накопитель /, '')]
+      ['Видеокарта', `GeForce ${comparisonGpu[key]}${key === 'lowfit' || gpu.vramGb >= 12 ? `, ${gpu.vramGb} ГБ` : ''}`],
+      ['Память', `${ram.gb} ГБ ${ram.ramType}`],
+      ['SSD', drive.name.replace(/^.*?накопитель /, '') + (drive.gb >= 2000 ? `, ${drive.gb / 1000} ТБ` : '')]
     ];
-    const why = [
-      b.tasks.includes('games') && (key === 'lowfit' ? 'Графика для Full HD. В 2K может потребоваться снизить настройки.' :
-        fps ? 'Сравните средний FPS в Cyberpunk 2077 на одинаковых настройках.' : 'Для выбранного разрешения пока нет сопоставимых тестов.'),
-      b.tasks.includes('3d') && (blender ? 'Для Blender можно сравнить скорость рендера в одинаковой сцене.' : 'Для рендера Blender в этом варианте нет данных.'),
-      b.tasks.includes('video') && 'Для монтажа указаны характеристики процессора, памяти и накопителя.',
-      (b.tasks.includes('code') || b.tasks.includes('office')) && 'Для рабочих задач можно сравнить объём памяти и накопителя.'
-    ].filter(Boolean);
+    const why = recommendationReasons(key, b, fps, blender);
     const role = isRecommended ? 'Рекомендуем для ваших задач' : key === 'lowfit' ? 'Базовый Full HD' :
       key === 'pro' ? 'С запасом' : key === 'eco' ? 'Экономнее' : 'Больше видеопамяти';
     return `
       <article class="preset-card ${isRecommended ? 'result-recommended' : ''}">
-        <div class="preset-media">
-          ${casePhoto ? `<img class="preset-media-main" src="${casePhoto}" alt="">` : hwSvg('case', 72)}
+        <div class="preset-overview">
+          <div class="preset-media">
+            <img class="preset-media-main" src="${casePhoto}" alt="${esc(csPart.name)}" title="${esc(csPart.name)}">
+          </div>
+          <span class="preset-tag">${role}</span>
+          <div class="preset-cost">
+            <strong class="result-price">${fmt(price)}</strong>
+            <div class="result-match ${delta < 0 ? 'price-over' : ''}">${delta < 0 ? `${fmt(-delta)} сверх бюджета` : `${fmt(delta)} ниже бюджета`}${ev.dnsServiceFee ? ', со сборкой' : ''}</div>
+          </div>
+          <div class="status-inline"><span class="dot-6 dot-green"></span>Комплектующие в наличии и совместимы</div>
         </div>
-        <div class="result-case-label">Корпус: ${esc(csPart.name.replace(/^Корпус /, ''))}</div>
-        <span class="preset-tag">${role}</span>
-        <div>
-          <strong class="result-price">${fmt(price)}</strong>
-          <div class="result-match ${delta < 0 ? 'price-over' : ''}">${delta < 0 ? `${fmt(-delta)} сверх бюджета` : `${fmt(delta)} ниже бюджета`}${ev.dnsServiceFee ? ', со сборкой' : ''}</div>
+        <div class="preset-why"><strong>Почему подходит</strong><div>${why.map(line => `<p>${esc(line)}</p>`).join('')}</div></div>
+        <div class="preset-specs">
+          <strong>Комплектующие</strong>
+          <dl class="result-parts">${partSummary.map(([label, value]) => `<dt>${label}</dt><dd>${esc(value)}</dd>`).join('')}</dl>
         </div>
-        <div class="status-inline"><span class="dot-6 dot-green"></span>Комплектующие по тестовому каталогу</div>
-        <div class="preset-why"><strong>Почему подходит</strong>${why.map(line => `<div>${line}</div>`).join('')}</div>
-        <strong>Комплектующие</strong>
-        <dl class="result-parts">${partSummary.map(([label, value]) => `<dt>${label}</dt><dd>${esc(value)}</dd>`).join('')}</dl>
         <div class="preset-perf">
           <strong>Производительность</strong>
-          <div class="perf-subblock"><span>Cyberpunk 2077, ${esc(b.gameRes)}</span><strong>${fps === null ? 'Нет данных' : `≈ ${fps} FPS`}</strong></div>
-          <div class="perf-subblock"><span>Blender, Classroom</span><strong>${blender ? `${integerFormat.format(blender)} сэмплов/мин` : 'Нет данных'}</strong></div>
+          <div class="preset-metrics">
+            <div class="perf-subblock"><span>Cyberpunk 2077: ${esc(resolution)}, высокие, без RT</span><strong>${fps === null ? 'Нет данных' : `≈${fps} FPS`}</strong></div>
+            <div class="perf-subblock"><span>Blender, Classroom</span><strong>${blender ? `${integerFormat.format(blender)} сэмплов/мин` : 'Нет данных'}</strong></div>
+          </div>
           <button class="result-disclosure" data-act="open_comparison" data-id="${key}">Проверить на других настройках</button>
         </div>
-        <button class="btn ${isRecommended ? 'btn-primary' : ''} btn-m" style="margin-top:auto; width:100%;" data-act="load_preset" data-id="${key}">Открыть в конфигураторе</button>
+        <button class="btn ${isRecommended ? 'btn-primary' : ''}" data-act="load_preset" data-id="${key}">Открыть в конфигураторе</button>
       </article>`;
   }).join('');
 
@@ -2560,19 +2455,18 @@ function renderResults() {
         <div class="answer-bar-top">
           <div class="answer-chips result-summary">
             <div class="chip-wrap">
-              <button class="result-control" data-act="open_pop" data-pop="tasks" aria-expanded="${state.openPopover === 'tasks'}"><span>Задачи:</span> ${esc(activeTasksText)} ${headerArt('smallChevron')}</button>
+              <button class="result-control" data-act="open_pop" data-pop="tasks" aria-expanded="${state.openPopover === 'tasks'}"><span>Задачи:</span> ${esc(activeTasksText)} <img src="./home-assets/figma/${state.openPopover === 'tasks' ? '3d8f37797fece796.svg' : '314f9fd18b6ef67b.svg'}" alt=""></button>
               ${popTasksHtml}
             </div>
             <div class="chip-wrap">
-              <button class="result-control" data-act="open_pop" data-pop="prefs" aria-expanded="${state.openPopover === 'prefs'}"><span>Корпус и приоритет:</span> ${esc(b.caseSize.toLowerCase())}, ${esc(b.priority.toLowerCase())} ${headerArt('smallChevron')}</button>
+              <button class="result-control" data-act="open_pop" data-pop="prefs" aria-expanded="${state.openPopover === 'prefs'}"><span>Корпус и приоритет:</span> ${esc(b.caseSize.toLowerCase())}, ${esc(b.priority.toLowerCase())} <img src="./home-assets/figma/${state.openPopover === 'prefs' ? '3d8f37797fece796.svg' : '314f9fd18b6ef67b.svg'}" alt=""></button>
               ${popPrefsHtml}
             </div>
             <div class="chip-wrap">
-              <button class="result-control" data-act="open_pop" data-pop="budget" aria-expanded="${state.openPopover === 'budget'}"><span>Бюджет:</span> ${fmt(b.budget)} ${headerArt('smallChevron')}</button>
+              <button class="result-control" data-act="open_pop" data-pop="budget" aria-expanded="${state.openPopover === 'budget'}"><span>Бюджет:</span> ${fmt(b.budget)} <img src="./home-assets/figma/${state.openPopover === 'budget' ? '3d8f37797fece796.svg' : '314f9fd18b6ef67b.svg'}" alt=""></button>
               ${popBudgetHtml}
             </div>
           </div>
-          <span class="result-match">Цены для теста</span>
         </div>
       </div>
       ${lowBudgetBanner}
@@ -3129,6 +3023,10 @@ function renderCatalog() {
   `;
 }
 
+function hasLoadQuestions(brief) {
+  return brief.tasks.includes('games') || brief.tasks.includes('3d');
+}
+
 function renderQuizModal() {
   if (!state.quizOpen) return '';
   const b = state.brief;
@@ -3144,7 +3042,7 @@ function renderQuizModal() {
   if (step === 1) {
     const tasks = [
       ['games', 'Игры в 2K или Full HD', 'Cyberpunk 2077, Alan Wake 2, RDR2'],
-      ['3d', '3D-графика и рендер', 'Blender, Unreal Engine, интерьеры, 4K-текстуры'],
+      ['3d', '3D-графика и рендер', 'Blender, Unreal Engine, 4K-текстуры'],
       ['video', 'Монтаж видео и дизайн', 'Premiere, DaVinci, Figma'],
       ['code', 'Работа, код и учёба', 'IDE, Docker, браузер, тихий ПК']
     ];
@@ -3154,13 +3052,13 @@ function renderQuizModal() {
         ${tasks.map(([k, lbl, sub]) => {
           const on = b.tasks.includes(k);
           return `<button class="quiz-choice ${on ? 'selected' : ''}" aria-pressed="${on}" data-act="quiz_task" data-val="${k}">
-            <span class="quiz-check" aria-hidden="true">${on ? '✓' : ''}</span><span><strong>${lbl}</strong><small>${sub}</small></span>
+            <span class="quiz-check" aria-hidden="true"></span><span><strong>${lbl}</strong><small>${sub}</small></span>
           </button>`;
         }).join('')}
       </div>
       <div class="modal-foot">
         <button class="btn quiz-secondary" data-act="close_quiz">Собрать самому с нуля</button>
-        <button class="btn btn-primary btn-m" data-act="quiz_next">Далее: нагрузка</button>
+        <button class="btn btn-primary btn-m" data-act="quiz_next">Далее: ${hasLoadQuestions(b) ? 'нагрузка' : 'пожелания'}</button>
       </div>
     `;
   } else if (step === 2) {
@@ -3190,12 +3088,6 @@ function renderQuizModal() {
           </div>
         </div>
       ` : ''}
-      ${b.tasks.includes('video') ? `<label class="result-menu-label">Монтаж<select class="input" id="quiz-video">
-        ${['Full HD-монтаж', '4K-монтаж'].map(level => `<option ${level === b.videoLevel ? 'selected' : ''}>${level}</option>`).join('')}
-      </select></label>` : ''}
-      ${b.tasks.includes('code') ? `<label class="result-menu-label">Работа и разработка<select class="input" id="quiz-code">
-        ${['Обычная разработка', 'Виртуальные машины и контейнеры'].map(level => `<option ${level === b.codeLevel ? 'selected' : ''}>${level}</option>`).join('')}
-      </select></label>` : ''}
       <div class="modal-foot">
         <button class="btn btn-m quiz-secondary" data-act="quiz_prev">Назад</button>
         <button class="btn btn-primary btn-m" data-act="quiz_next">Далее: пожелания</button>
@@ -3208,7 +3100,7 @@ function renderQuizModal() {
         ${[['Обычный', 'Обычный корпус', 'Больше места для комплектующих'], ['Компактный', 'Компактный корпус', 'Меньше места, проверим длину GPU']].map(([v, t, s]) => {
           const on = b.caseSize === v;
           return `<button class="quiz-choice ${on ? 'selected' : ''}" aria-pressed="${on}" data-act="set_pref" data-field="caseSize" data-val="${v}">
-          <span class="quiz-check" aria-hidden="true">${on ? '✓' : ''}</span><span><strong>${t}</strong><small>${s}</small></span></button>`;
+          <span class="quiz-check" aria-hidden="true"></span><span><strong>${t}</strong><small>${s}</small></span></button>`;
         }).join('')}
       </div>
       <div>
@@ -3239,12 +3131,12 @@ function renderQuizModal() {
           <span aria-hidden="true">${fmt(b.budget)}</span></div>
         <div class="quiz-budget-chips">
           <div>Часто выбирают</div>
-          <div class="quiz-budget-chip-list">${chips.map(val => `<button class="dns-chip ${b.budget === val ? 'active' : ''}" data-act="set_budget" data-val="${val}">${fmt(val)}</button>`).join('')}</div>
+          <div class="quiz-budget-chip-list">${chips.map(val => `<button class="dns-chip" aria-pressed="${b.budget === val}" data-act="set_budget" data-val="${val}">${fmt(val)}</button>`).join('')}</div>
         </div>
       </div>
       <label class="quiz-assembly">
         <input type="checkbox" id="chk-dns-asm-quiz" ${b.dnsAssembly ? 'checked' : ''}>
-        <span>Услуга сборки 5 099 ₽</span>${uiSvg('info', 16)}
+        <span>Услуга сборки 5 099 ₽</span><img src="./home-assets/figma/5d74546d28d875b1.svg" alt="" title="Стоимость сборки добавится к сумме заказа">
       </label>
       <div class="modal-foot">
         <button class="btn btn-m quiz-secondary" data-act="quiz_prev">Назад</button>
@@ -3260,7 +3152,7 @@ function renderQuizModal() {
       <div class="${popClass} quiz-dialog" role="dialog" aria-modal="true" aria-labelledby="quiz-title">
         <div class="modal-top">
           <h2 id="quiz-title" style="font-size:20px;">Подберём 3 сборки под ваши задачи</h2>
-          <button class="icon-btn" data-act="close_quiz" title="Закрыть">${uiSvg('close', 18)}</button>
+          <button class="icon-btn" data-act="close_quiz" aria-label="Закрыть"><img src="./home-assets/figma/b8275a4fabcd1c68.svg" alt=""></button>
         </div>
         <div class="quiz-content" data-step="${step}">${bodyHtml}</div>
       </div>
@@ -3751,7 +3643,7 @@ document.addEventListener('click', (e) => {
     state.screen = 'home'; state.quizOpen = false; state.justEnteredQuiz = false; state.quizStep = 1;
     state.catalogMenuOpen = false; state.catalogMenuTab = 'created_dns'; state.homeFeedTab = 'all';
     state.cfgViewMode = '3d'; state.pc3dSelected = null; state.pc3dYaw = 0.52; state.pc3dPitch = -0.18; state.pc3dZoom = 1;
-    state.brief = { tasks: ['games', '3d'], gameRes: '2K (1440p)', d3Level: 'Рабочий рендер', videoLevel: '4K-монтаж', codeLevel: 'Обычная разработка', caseSize: 'Обычный', priority: 'Баланс', budget: 230000, dnsAssembly: false };
+    state.brief = { tasks: ['games', '3d'], gameRes: '2K (1440p)', d3Level: 'Рабочий рендер', caseSize: 'Обычный', priority: 'Баланс', budget: 230000, dnsAssembly: false };
     state.budgetManuallyEdited = false; state.loadedPresetName = null;
     state.build = { cpu: null, mb: null, case: null, gpu: null, ram: null, cooler: null, ssd: null, psu: null, ssd2: null, fans: null, paste: null, os: null, monitor: null, periph: null };
     state.prevSnapshot = null; state.verifiedChecks = new Set();
@@ -3791,8 +3683,7 @@ document.addEventListener('click', (e) => {
 
   if (act === 'quiz_next') {
     if (state.quizStep === 1) {
-      const onlyOffice = state.brief.tasks.length === 1 && state.brief.tasks[0] === 'office';
-      state.quizStep = onlyOffice ? 3 : 2;
+      state.quizStep = hasLoadQuestions(state.brief) ? 2 : 3;
     } else if (state.quizStep < 4) {
       state.quizStep++;
       if (state.quizStep === 4 && !state.budgetManuallyEdited) {
@@ -3805,8 +3696,7 @@ document.addEventListener('click', (e) => {
   }
   if (act === 'quiz_prev') {
     if (state.quizStep === 3) {
-      const onlyOffice = state.brief.tasks.length === 1 && state.brief.tasks[0] === 'office';
-      state.quizStep = onlyOffice ? 1 : 2;
+      state.quizStep = hasLoadQuestions(state.brief) ? 2 : 1;
     } else if (state.quizStep > 1) state.quizStep--;
     render(); return;
   }
@@ -4132,8 +4022,6 @@ document.addEventListener('change', (e) => {
     document.getElementById(t.id).focus();
   } else if (t.id === 'quiz-budget-inp' || t.id === 'pop-budget-inp') {
     if (t.validity.valid) dnsStudy.action('budget_change');
-  } else if (t.id === 'quiz-video' || t.id === 'quiz-code') {
-    state.brief[t.id === 'quiz-video' ? 'videoLevel' : 'codeLevel'] = t.value; render();
   } else if (t.dataset && t.dataset.gameSelect) {
     state.selectedGame = t.value; render();
   }
@@ -4149,6 +4037,9 @@ document.addEventListener('input', (e) => {
   } else if (t.id === 'quiz-budget-inp') {
     const v = Number(t.value);
     if (v > 0) { state.brief.budget = v; state.budgetManuallyEdited = true; }
+    document.querySelectorAll('.quiz-budget-chip-list button').forEach(button => {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.val) === v));
+    });
     t.nextElementSibling.textContent = t.value ? fmt(v) : '';
   } else if (t.id === 'pop-budget-inp') {
     if (t.validity.valid && state.resultDraft) state.resultDraft.budget = Number(t.value);
