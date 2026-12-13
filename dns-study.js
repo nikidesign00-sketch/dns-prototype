@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const version = 'dns-2.2.1';
+  const version = 'dns-2.2.2';
   if (new URLSearchParams(location.search).get('test') !== '1') {
     window.dnsStudy = { view() {}, action() {} };
     return;

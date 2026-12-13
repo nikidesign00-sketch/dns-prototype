@@ -8,7 +8,7 @@
 <title>DNS — интернет-магазин цифровой и бытовой техники (прототип Конфигуратора ПК)</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:,">
-<link href="./home-assets/fonts/pt-sans.css?v=2.2.1" rel="stylesheet">
+<link href="./home-assets/fonts/pt-sans.css?v=2.2.2" rel="stylesheet">
 <style>
   :root {
     --dns-orange-400: #FFA218;
@@ -1478,16 +1478,16 @@
   .side-buy-compact .pass-row{padding:9px 14px;font-size:12.5px;}
   .modal-3d{max-width:820px;padding:0;overflow:hidden;}
 </style>
-<link rel="stylesheet" href="./dns-release.css?v=2.2.1">
+<link rel="stylesheet" href="./dns-release.css?v=2.2.2">
 </head>
 <body>
 <div id="app"></div>
 
-<script src="./dns-parts-data.js"></script>
+<script src="./dns-parts-data.js?v=2.2.2"></script>
 <script src="./dns-performance.js"></script>
-<script src="./dns-compatibility.js?v=2.2.1"></script>
-<script src="./dns-study.js?v=2.2.1"></script>
-<script src="./dns-menu-data.js?v=2.2.1"></script>
+<script src="./dns-compatibility.js?v=2.2.2"></script>
+<script src="./dns-study.js?v=2.2.2"></script>
+<script src="./dns-menu-data.js?v=2.2.2"></script>
 <script>
 // ==================== DATA CATALOG ====================
 const SLOTS = [
@@ -2382,7 +2382,7 @@ function renderResults() {
     <div class="inline-alert alert-warning result-budget-alert">
       <div>
         <strong>Бюджета ${fmt(b.budget)} не хватает</strong>
-        <div>${minimumKey === 'lowfit' ? `Ближайший вариант для выбранного сценария стоит ${fmt(minimumPrice)}.` : `Для Full HD есть сборка за ${fmt(lowfitPrice)}. Для выбранных задач увеличьте бюджет.`}</div>
+        <div>${minimumKey === 'lowfit' ? `Ближайший вариант для выбранного сценария стоит ${fmt(minimumPrice)}.` : `Для Full HD есть сборка за ${fmt(lowfitPrice)}. Для выбранных задач нужна сборка за ${fmt(minimumPrice)}.`}</div>
       </div>
       <button class="btn btn-primary btn-m" data-act="set_budget_and_close" data-val="${minThreshold}">Поднять бюджет до ${fmt(minThreshold)}</button>
     </div>` : '';
@@ -2786,6 +2786,23 @@ function renderConfigurator() {
   `;
 }
 
+const favoriteParts = new Set();
+const catalogCards = window.DNS_CASE_CARDS;
+const extraFilters = { own:false, rated:false, reliable:false, review:false, game:false, usbC:false, groupBy:'none', stock:null };
+function catalogMetrics(card) {
+  return `<div class="catalog-labels">${card.mark ? `<span class="${card.own ? 'dns-made' : ''}">${esc(card.mark)}</span>` : ''}</div>
+    <div class="catalog-metrics" title="Тестовые данные">
+      <span><img src="./home-assets/figma/a6a1bd959edc8ff0.svg" alt="Рейтинг"><b>${card.rating}</b><i></i>${card.reviews}</span>
+      <span><img src="./home-assets/figma/a99365ceef62ce1c.svg" alt="Обсуждения">${card.discussion}</span>
+      <span><img src="./home-assets/figma/52d348cbc817d027.svg" alt="">${card.reliability}</span>
+    </div>`;
+}
+// The catalog includes measured clearances with a warning. Unknown dimensions do not qualify.
+function catalogCompatible(slot, st) {
+  return st.level === 'ok' || st.level === 'advice' ||
+    (slot === 'case' && st.level === 'check' && st.mainIssue?.checkType === 'tight_cooler'
+      && Number.isFinite(st.mainIssue.gapMm) && st.mainIssue.gapMm >= 0);
+}
 function renderCatalog() {
   const slot = state.catalog.slot;
   const slotObj = ALL_SLOTS.find(s => s.key === slot) || { label: slot };
@@ -2831,15 +2848,26 @@ function renderCatalog() {
     baseItems = baseItems.filter(it => it.part.id !== reference.id && it.part.color === reference.color);
   }
 
+  const filters = state.catalog;
+  if (slot === 'case') {
+    baseItems = baseItems.filter(({part}) => {
+      const card = catalogCards[part.id];
+      return (!filters.own || card?.own) && (!filters.rated || Number(card?.rating) >= 4.5)
+        && (!filters.reliable || card?.reliability === 'Отличная надежность')
+        && (!filters.review || card?.reviews)
+        && (!filters.usbC || card?.specs.some(([,value])=>value.includes('Type-C')))
+        && (!filters.game || card);
+    });
+  }
+  if (filters.stock) baseItems = baseItems.filter(({part}) => filters.stock.includes(part.stores ? 'available' : 'missing'));
   const cntAll = baseItems.length;
   const cntNoConf = baseItems.filter(it => it.st.level !== 'conflict').length;
-  const cntOk = baseItems.filter(it => it.st.level === 'ok').length;
+  const cntOk = baseItems.filter(it => catalogCompatible(slot,it.st)).length;
   const cntIssues = baseItems.filter(it => ['conflict', 'check', 'unknown', 'manual'].includes(it.st.level)).length;
 
   let items = baseItems.slice();
-  if (state.catalog.onlyCompat) items = items.filter(it => it.st.level === 'ok' || it.st.level === 'advice');
+  if (state.catalog.onlyCompat || state.catalog.statusFilter === 'ok_only') items = items.filter(it => catalogCompatible(slot,it.st));
   if (state.catalog.statusFilter === 'no_conflict') items = items.filter(it => it.st.level !== 'conflict');
-  if (state.catalog.statusFilter === 'ok_only') items = items.filter(it => it.st.level === 'ok');
   if (state.catalog.statusFilter === 'issues_only') items = items.filter(it => ['conflict', 'check', 'unknown', 'manual'].includes(it.st.level));
 
   const orderRank = { ok: 1, advice: 2, check: 3, unknown: 4, manual: 5, conflict: 6 };
@@ -2850,14 +2878,22 @@ function renderCatalog() {
   else if (state.catalog.sortBy === 'expensive') items.sort((a, b) => b.part.price - a.part.price);
   else if (state.catalog.sortBy === 'compact' && slot === 'case') items.sort((a, b) => a.part.lenMm - b.part.lenMm);
 
-  const caseOptions = slot === 'case' && Boolean(
+  if (slot === 'case' && filters.sortBy === 'default' && filters.onlyCompat) {
+    const order = Object.keys(catalogCards);
+    items.sort((a,b) => order.indexOf(a.part.id) - order.indexOf(b.part.id));
+  }
+  if (filters.groupBy === 'brand') items.sort((a,b) => a.brand.localeCompare(b.brand, 'ru'));
+  const addedFilter = filters.stock || slot === 'case' && (filters.own || filters.rated || filters.reliable || filters.review || filters.usbC || filters.game);
+  const caseOptions = addedFilter || slot === 'case' && Boolean(
     (state.catalog.formFilter && state.catalog.formFilter !== 'all') || (state.catalog.colorFilter && state.catalog.colorFilter !== 'all') ||
     state.catalog.windowOnly || state.catalog.fansOnly);
   const hasActiveFilter = caseOptions || Boolean(state.catalog.spacious || state.catalog.similarTo || state.catalog.minPrice != null || state.catalog.maxPrice != null) || !!(state.catalog.search.trim() || state.catalog.onlyCompat || state.catalog.statusFilter !== 'all' || state.catalog.brandFilter !== 'all' || state.catalog.compactOnly || state.catalog.lowRamOnly);
 
   const itemsHtml = items.length === 0
     ? `<div class="card card-pad" style="display:flex; justify-content:space-between; align-items:center; gap:12px;"><span>Под выбранные фильтры ничего не нашлось.</span><button class="btn" data-act="reset_cat_filters">Сбросить фильтры</button></div>`
-    : items.map(({ part, st }) => {
+    : items.map(({ part, st, brand },index) => {
+      const card = catalogCards[part.id];
+      const favorite = favoriteParts.has(part.id);
       const isCurrent = currentPart && currentPart.id === part.id;
       const priceDiff = currentPart ? part.price - currentPart.price : part.price;
       const diffStr = currentPart ? (priceDiff === 0 ? '+0 ₽ (уже в сборке)' : `${fmtSigned(priceDiff)} к сборке`) : 'Добавит к сборке';
@@ -2865,7 +2901,7 @@ function renderCatalog() {
 
       const statusClass = ({ ok: 'status-inline', conflict: 'pill pill-conflict', check: 'pill pill-check', advice: 'pill pill-advice' })[st.level] || 'pill pill-manual';
       const statusText = compatibilityTitle(st.level);
-      const statusTitle = st.level === 'ok' ? '✓' : st.level === 'conflict' ? '!' : '↗';
+      const statusTitle = st.level === 'ok' ? '<img src="./home-assets/figma/aeae608f4ed5efd2.svg" alt="">' : st.level === 'check' ? '<img src="./home-assets/figma/824d9517982cc293.svg" alt="">' : st.level === 'conflict' ? '!' : '↗';
       const statusBadge = `<button class="${statusClass} status-detail catalog-status-badge" data-act="preview_issue" data-slot="${slot}" data-id="${part.id}" aria-label="${statusText}" title="${statusText}">${statusTitle}</button>`;
       const specs = slot === 'case' ? [
         `Поддержка Standard-ATX: ${part.supportsAtx ? 'есть' : 'нет'}`,
@@ -2905,24 +2941,36 @@ function renderCatalog() {
       }
 
       return `
+        ${filters.groupBy === 'brand' && items[index-1]?.brand !== brand ? `<h3 class="catalog-group">${esc(brand)}</h3>` : ''}
         <div class="cat-card ${st.level === 'conflict' ? 'cat-conflict' : ''}">
-          <div class="cat-thumb">${partImgHtml(slot, part, 186)}</div>
+          <div class="cat-thumb">${card ? `<img src="${card.photo}" alt="${esc(card.name)}" width="200" height="200">
+            <img class="game-mark" src="./home-assets/figma/c3f9b768bd290cc8.png" alt="Игровой товар" width="40" height="40">
+            <img class="photo-mark" src="./home-assets/figma/8823d1474be742d1.svg" alt="">` : partImgHtml(slot, part, 186)}</div>
           <div class="catalog-description">
             <div class="catalog-title-row">${statusBadge}
-              <strong>${esc(part.name)}${isCurrent ? ' (в сборке)' : ''}</strong></div>
-            <div class="catalog-specs">${specs.map(line => `<div>${esc(line)}</div>`).join('')}</div>
+              <strong>${esc(card?.name || part.name)}</strong></div>
+            ${card ? catalogMetrics(card) : ''}
+            <div class="catalog-specs">${card ? card.specs.map(([k,v])=>`<div><span>${esc(k)}</span> ${esc(v)}</div>`).join('') :
+                specs.map(line => `<div>${esc(line)}</div>`).join('')}</div>
             ${mmHtml}
           </div>
           <div class="catalog-offer">
-            <strong>${fmt(part.price)}</strong>
-            <small>${diffStr}</small>
-            ${actionBtn}
-            ${part.stores ? `<span class="catalog-stock">В наличии <span class="dns-link">${esc(part.stores)}</span></span>` : ''}
+            <strong title="${esc(diffStr)}"><img src="./home-assets/figma/4b177a3736780d90.svg" alt="">${fmt(part.price)}</strong>
+            <small title="Тестовые данные">${card && part.price === card.price ? card.monthly : diffStr}</small>
+            <div class="catalog-purchase">
+              <button class="catalog-heart" data-act="favorite_part" data-id="${part.id}" aria-label="В избранное" aria-pressed="${favorite}"><img src="./home-assets/figma/1c733295dcb56794.svg" alt=""></button>
+              ${actionBtn}
+            </div>
+            ${part.stores ? `<div class="catalog-stock" title="Тестовые данные">В наличии <span class="dns-link">${esc(card?.stores || part.stores)}</span>
+              ${card ? `<div>Доставим на дом <span class="dns-link">${card.delivery}</span></div><div>Пункты выдачи <span class="dns-link">${card.pickup}</span></div>` : ''}
+            </div>` : ''}
           </div>
         </div>
       `;
     }).join('');
 
+  const checkFilter = (key,label) => `<label><input type="checkbox" data-extra-filter="${key}" ${filters[key] ? 'checked':''}>${label}</label>`;
+  const stock = filters.stock || ['available','today','tomorrow','later'];
   const activeFilters = state.catalog.spacious ? 'С большим зазором' :
     state.catalog.similarTo ? 'Похожие корпуса' : state.catalog.onlyCompat ? 'Совместимые товары' : '';
   const priceFilter = [state.catalog.minPrice == null ? '' : `от ${fmt(state.catalog.minPrice)}`,
@@ -2931,11 +2979,39 @@ function renderCatalog() {
     <div class="scrim catalog-scrim" data-act="catalog_scrim">
     <section class="modal catalog-modal" data-stop="1" role="dialog" aria-modal="true" aria-labelledby="catalog-title">
       <header class="work-dialog-head">
-        <h2 id="catalog-title">${slot === 'case' ? 'Корпуса' : esc(slotObj.label)} <span>${items.length} товаров</span></h2>
+        <h2 id="catalog-title">${slot === 'case' ? 'Корпуса' : esc(slotObj.label)} <span>${items.length} ${items.length === 1 ? "товар" : [2,3,4].includes(items.length) ? "товара" : "товаров"}</span></h2>
         <button class="icon-btn" data-act="back_to_cfg" aria-label="Закрыть каталог">${uiSvg('close', 18)}</button>
       </header>
       <div class="cols-cat" data-study-scroll>
-        <aside class="flt-panel new-added" data-new-tag="Новые фильтры 4 уровней">
+        <aside class="catalog-filters">
+          <button type="button" class="catalog-filter-search" data-act="open_all_filters"><img src="./home-assets/figma/770b2f28b32074cd.svg" alt="">Поиск по фильтрам</button>
+          <div class="flt-panel">
+          ${slot === 'case' ? `<details open class="flt-group stock-options">
+            <summary>Наличие в магазинах</summary>
+            <div class="catalog-region" title="Тестовые данные">В любом из 304 магазинов</div>
+            ${[['available','В наличии'],['today','Под заказ: сегодня'],['tomorrow','Под заказ: завтра'],['later','Под заказ: позже'],['missing','Отсутствующие в продаже']].map(([key,label])=>`<label>
+            <input type="checkbox" data-stock="${key}" ${stock.includes(key)?'checked':''}>${label}</label>`).join('')}
+          </details>
+          <div class="flt-group quick-options">
+            ${checkFilter('rated','Рейтинг 4.5 и выше')}
+            <label title="Нет данных"><input type="checkbox" disabled>Бонусы за отзыв</label>
+            ${checkFilter('own','Создано DNS')}
+            ${checkFilter('review','Есть отзывы')}
+          </div>
+          <div class="flt-group reliable-option">${checkFilter('reliable','Надёжные модели')}<span>минимум обращений в сервис</span></div>` : ''}
+          <div class="flt-group catalog-price-group">
+            <strong>Цена</strong>
+            <div class="catalog-sidebar-price">
+              <label><span class="a11y-hidden">Цена от</span><input class="input" type="number" min="0" id="cat-min-price" placeholder="от ${baseItems.length ? integerFormat.format(Math.min(...baseItems.map(row => row.part.price))) : ''}" value="${state.catalog.minPrice ?? ''}"></label>
+              <label><span class="a11y-hidden">Цена до</span><input class="input" type="number" min="0" id="cat-max-price" placeholder="до ${baseItems.length ? integerFormat.format(Math.max(...baseItems.map(row => row.part.price))) : ''}" value="${state.catalog.maxPrice ?? ''}"></label>
+              <button class="btn" data-act="apply_catalog_price" hidden>Применить</button>
+            </div>
+            ${priceBands.map(([min,max], index) => {
+              const label = min === null ? `До ${fmt(max)}` : max === null ? `От ${fmt(min)}` : `${integerFormat.format(min)} – ${fmt(max)}`;
+              return `<button class="catalog-price-band" data-act="toggle_price_band" data-min="${min ?? ''}" data-max="${max ?? ''}" aria-pressed="${selectedBand === index}">
+                <span aria-hidden="true"></span>${label}</button>`;
+            }).join('')}
+          </div>
           <div class="flt-group">
             <div class="flt-opt" style="font-weight:700;">
               <span>Только совместимые</span>
@@ -2943,24 +3019,11 @@ function renderCatalog() {
             </div>
           </div>
           <div class="flt-group">
-            <strong>Цена</strong>
-            <div class="catalog-sidebar-price">
-              <label><span class="a11y-hidden">Цена от</span><input class="input" type="number" min="0" id="cat-min-price" placeholder="от ${baseItems.length ? integerFormat.format(Math.min(...baseItems.map(row => row.part.price))) : ''}" value="${state.catalog.minPrice ?? ''}"></label>
-              <label><span class="a11y-hidden">Цена до</span><input class="input" type="number" min="0" id="cat-max-price" placeholder="до ${baseItems.length ? integerFormat.format(Math.max(...baseItems.map(row => row.part.price))) : ''}" value="${state.catalog.maxPrice ?? ''}"></label>
-              <button class="btn" data-act="apply_catalog_price">Применить</button>
-            </div>
-            ${priceBands.map(([min,max], index) => {
-              const label = min === null ? `До ${fmt(max)}` : max === null ? `От ${fmt(min)}` : `${integerFormat.format(min)} – ${fmt(max)}`;
-              return `<button class="catalog-price-band" data-act="toggle_price_band" data-min="${min ?? ''}" data-max="${max ?? ''}" aria-pressed="${selectedBand === index}">
-                <span aria-hidden="true">${selectedBand === index ? '✓' : ''}</span>${label}</button>`;
-            }).join('')}
-          </div>
-          <div class="flt-group">
             <strong>Статус совместимости</strong>
             ${[
               ['all', `Все модели (${cntAll})`],
               ['no_conflict', `Без конфликтов (${cntNoConf})`],
-              ['ok_only', `Только полностью совместимые (${cntOk})`],
+              ['ok_only', `Совместимые товары (${cntOk})`],
               ['issues_only', `С конфликтами и проверками (${cntIssues})`]
             ].map(([k, l]) => `
               <label class="flt-opt"><span class="flt-opt-l"><input type="radio" name="flt-st" value="${k}" ${state.catalog.statusFilter === k ? 'checked' : ''}> ${l}</span></label>
@@ -2989,6 +3052,8 @@ function renderCatalog() {
           ` : ''}
 
           ${hasActiveFilter ? `<button class="btn" style="width:100%;" data-act="reset_cat_filters">Сбросить фильтры</button>` : ''}
+          <button class="btn" data-act="open_all_filters">Все фильтры</button>
+          </div>
         </aside>
 
         <div class="catalog-items">
@@ -2997,21 +3062,23 @@ function renderCatalog() {
               <label class="catalog-search-field"><span class="a11y-hidden">Поиск модели</span>
                 <input class="input" id="cat-search" type="search" value="${esc(state.catalog.search)}" placeholder="Поиск по комплектующим">
               </label>
-              <button class="btn" data-act="open_all_filters">Все фильтры</button>
-            <select class="input" style="height:34px; font-size:13px;" id="cat-sort" aria-label="Сортировка">
-              <option value="default" ${state.catalog.sortBy === 'default' ? 'selected' : ''}>По умолчанию</option>
+              <label class="catalog-order">Сортировка: <select id="cat-sort" aria-label="Сортировка">
+              <option value="default" ${state.catalog.sortBy === 'default' ? 'selected' : ''}>сначала популярные</option>
               <option value="compat" ${state.catalog.sortBy === 'compat' ? 'selected' : ''}>Сначала совместимые</option>
               <option value="conflicts_first" ${state.catalog.sortBy === 'conflicts_first' ? 'selected' : ''}>Сначала с конфликтами</option>
               <option value="cheap" ${state.catalog.sortBy === 'cheap' ? 'selected' : ''}>Сначала дешевле</option>
               <option value="expensive" ${state.catalog.sortBy === 'expensive' ? 'selected' : ''}>Сначала дороже</option>
               ${slot === 'case' ? `<option value="compact" ${state.catalog.sortBy === 'compact' ? 'selected' : ''}>Сначала компактнее</option>` : ''}
-            </select>
+            </select></label>
+              <label class="catalog-order">Группировка: <select id="cat-group">
+                <option value="none">отсутствует</option><option value="brand" ${filters.groupBy === 'brand'?'selected':''}>по бренду</option>
+              </select></label>
             </div>
             ${activeFilters || priceFilter || caseOptions ? `<div class="catalog-filter-actions">
-              ${activeFilters ? `<button class="dns-chip active" data-act="remove_catalog_filter">${activeFilters} <span aria-hidden="true">×</span></button>` : ''}
+              ${activeFilters ? `<button class="dns-chip active" data-act="remove_catalog_filter">${activeFilters} <img src="./home-assets/figma/917036d52e48101c.svg" alt=""></button>` : ''}
               ${priceFilter ? `<span class="dns-chip">${priceFilter}</span>` : ''}
               ${caseOptions ? `<button class="dns-chip" data-act="open_all_filters">Параметры корпуса</button>` : ''}
-              <button class="btn-ghost-link" data-act="reset_cat_filters">Сбросить фильтры</button>
+              <button class="dns-chip" data-act="reset_cat_filters">Сбросить фильтры <img src="./home-assets/figma/8463e1d686c29ab3.svg" alt=""></button>
             </div>` : ''}
             ${gpu ? `<p><strong>В вашей сборке:</strong> видеокарта ${gpu.lenMm} мм${cooler?.heightMm ? `, кулер ${cooler.heightMm} мм` : ''}${board?.form ? `, плата ${esc(board.form.replace(/^Standard-/, ''))}` : ''}${psu?.lengthMm ? `, блок питания ${psu.lengthMm} мм` : ''}</p>` : ''}
           </div>
@@ -3301,7 +3368,7 @@ function applyReplacement(entries, keep = false) {
 
 function showCompatibleCatalog(slot, options = {}) {
   Object.assign(state.catalog, {
-    slot, search: '', onlyCompat: true, statusFilter: 'ok_only', brandFilter: 'all',
+    ...extraFilters, slot, search: '', onlyCompat: true, statusFilter: 'ok_only', brandFilter: 'all',
     compactOnly: false, lowRamOnly: false, similarTo: null, spacious: false, minPrice: null, maxPrice: null,
     formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false, ...options
   });
@@ -3561,7 +3628,7 @@ document.addEventListener('click', (e) => {
     state.catalog.sortBy = 'default';
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
-    Object.assign(state.catalog, { formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
+    Object.assign(state.catalog, { ...extraFilters, formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
     state.catalog.spacious = false; state.catalog.similarTo = null;
     state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.catalog.compactOnly = false;
@@ -3583,7 +3650,7 @@ document.addEventListener('click', (e) => {
     state.catalog.onlyCompat = false;
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
-    Object.assign(state.catalog, { formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
+    Object.assign(state.catalog, { ...extraFilters, formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
     state.catalog.spacious = false; state.catalog.similarTo = null;
     state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.screen = 'catalog';
@@ -3599,7 +3666,7 @@ document.addEventListener('click', (e) => {
     state.catalog.onlyCompat = false;
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
-    Object.assign(state.catalog, { formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
+    Object.assign(state.catalog, { ...extraFilters, formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
     state.catalog.spacious = false; state.catalog.similarTo = null;
     state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.screen = 'catalog';
@@ -3790,7 +3857,7 @@ document.addEventListener('click', (e) => {
     state.catalog.sortBy = 'default';
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
-    Object.assign(state.catalog, { formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
+    Object.assign(state.catalog, { ...extraFilters, formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
     state.catalog.spacious = false; state.catalog.similarTo = null;
     state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.catalog.lowRamOnly = false;
@@ -3798,6 +3865,13 @@ document.addEventListener('click', (e) => {
     state.screen = 'catalog';
     window.scrollTo(0, 0);
     render(); return;
+  }
+  if (act === 'favorite_part') {
+    const id = el.dataset.id;
+    if (favoriteParts.has(id)) favoriteParts.delete(id);
+    else favoriteParts.add(id);
+    el.setAttribute('aria-pressed',String(favoriteParts.has(id)));
+    return;
   }
   if (act === 'set_brand_filter') {
     state.catalog.brandFilter = el.dataset.brand || 'all';
@@ -3834,7 +3908,7 @@ document.addEventListener('click', (e) => {
     state.catalog.onlyCompat = false;
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
-    Object.assign(state.catalog, { formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
+    Object.assign(state.catalog, { ...extraFilters, formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
     state.catalog.spacious = false; state.catalog.similarTo = null;
     state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.catalog.compactOnly = false;
@@ -3897,7 +3971,9 @@ document.addEventListener('click', (e) => {
   }
   if (act === 'open_all_filters') {
     state.modal = { type: 'catalog_filters' };
-    render(); return;
+    render();
+    if (el.classList.contains('catalog-filter-search')) document.getElementById('all-filters-query').focus();
+    return;
   }
   if (act === 'go_filter_group') {
     const field = document.getElementById(`all-filters-${el.dataset.id}`);
@@ -3914,13 +3990,17 @@ document.addEventListener('click', (e) => {
       if (control instanceof HTMLInputElement && control.type === 'checkbox') control.checked = false;
       if (control instanceof HTMLInputElement && control.type === 'number') { control.value = ''; control.setCustomValidity(''); }
     }
+    for (const box of form.querySelectorAll('[data-stock-draft]')) box.checked = box.dataset.stockDraft !== 'missing';
     document.querySelector('.all-filters-chip').hidden = true;
+    document.getElementById('main-count').textContent = '';
     return;
   }
   if (act === 'clear_all_filter_compat') {
     document.getElementById('all-filter-status').value = 'all';
     el.hidden = true;
-    document.getElementById('all-filter-status').focus({ preventScroll: true });
+    document.getElementById('main-count').textContent = '';
+    document.getElementById('all-filter-compat').checked = false;
+    document.getElementById('all-filter-compat').focus({ preventScroll: true });
     return;
   }
   if (act === 'apply_all_filters') {
@@ -3928,7 +4008,13 @@ document.addEventListener('click', (e) => {
     const min = document.getElementById('all-filter-min');
     const max = document.getElementById('all-filter-max');
     max.setCustomValidity(min.value && max.value && min.valueAsNumber > max.valueAsNumber ? 'Укажите цену не ниже нижней границы.' : '');
-    if (!form.reportValidity()) return;
+    if (!form.checkValidity()) {
+      min.closest('details').open = true;
+      form.reportValidity(); return;
+    }
+    for (const box of form.querySelectorAll('[data-draft-filter]')) state.catalog[box.dataset.draftFilter] = box.checked;
+    const stock = Array.from(form.querySelectorAll('[data-stock-draft]:checked'), x=>x.dataset.stockDraft);
+    state.catalog.stock = stock.join() === 'available,today,tomorrow,later' ? null : stock;
     const status = document.getElementById('all-filter-status').value;
     const size = document.getElementById('all-filter-size')?.checked ?? false;
     state.catalog.minPrice = min.value ? min.valueAsNumber : null;
@@ -4011,8 +4097,21 @@ document.addEventListener('change', (e) => {
     state.catalog.statusFilter = t.value;
     state.catalog.onlyCompat = (t.value === 'ok_only');
     render();
-  } else if (t.id === 'all-filter-status') {
-    document.querySelector('.all-filters-chip').hidden = t.value !== 'ok_only';
+  } else if (t.id === 'all-filter-status' || t.id === 'all-filter-compat') {
+    const checked = t.id === 'all-filter-compat' ? t.checked : t.value === 'ok_only';
+    document.querySelector('.all-filters-chip').hidden = !checked;
+    document.getElementById('main-count').textContent = checked ? '1' : '';
+    document.getElementById('all-filter-compat').checked = checked;
+    if (t.id === 'all-filter-compat') document.getElementById('all-filter-status').value = checked ? 'ok_only' : 'all';
+  } else if (t.id === 'cat-group' || t.dataset.extraFilter || t.dataset.stock) {
+    dnsStudy.action('catalog_filter');
+    if (t.id === 'cat-group') state.catalog.groupBy = t.value;
+    if (t.dataset.extraFilter) state.catalog[t.dataset.extraFilter] = t.checked;
+    if (t.dataset.stock) {
+      const selected = Array.from(document.querySelectorAll('[data-stock]:checked'), x=>x.dataset.stock);
+      state.catalog.stock = selected.join() === 'available,today,tomorrow,later' ? null : selected;
+    }
+    render();
   } else if (t.id === 'cat-sort') {
     dnsStudy.action('catalog_filter');
     state.catalog.sortBy = t.value; render();
@@ -4029,11 +4128,15 @@ document.addEventListener('change', (e) => {
 
 document.addEventListener('input', (e) => {
   const t = e.target;
-  if (t.id === 'all-filters-query') {
+  if (t.id === 'cat-min-price' || t.id === 'cat-max-price') {
+    t.closest('.catalog-sidebar-price').querySelector('button').hidden = false;
+  } else if (t.id === 'all-filters-query') {
+    dnsStudy.action('catalog_search');
     const query = t.value.trim().toLocaleLowerCase('ru');
     const groups = [...document.querySelectorAll('.all-filters-group')];
     groups.forEach(group => { group.hidden = !group.textContent.toLocaleLowerCase('ru').includes(query); });
     document.querySelector('.all-filters-empty').hidden = groups.some(group => !group.hidden);
+    t.closest('.all-filters-content').scrollTop = 0;
   } else if (t.id === 'quiz-budget-inp') {
     const v = Number(t.value);
     if (v > 0) { state.brief.budget = v; state.budgetManuallyEdited = true; }
@@ -4071,7 +4174,7 @@ document.addEventListener('keydown', (e) => {
     state.catalog.onlyCompat = false;
     state.catalog.statusFilter = 'all';
     state.catalog.brandFilter = 'all';
-    Object.assign(state.catalog, { formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
+    Object.assign(state.catalog, { ...extraFilters, formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
     state.catalog.spacious = false; state.catalog.similarTo = null;
     state.catalog.minPrice = null; state.catalog.maxPrice = null;
     state.screen = 'catalog';

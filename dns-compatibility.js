@@ -180,9 +180,15 @@ function renderCatalogFilters() {
   const formats = Array.from(new Set(products.map(item => item.formFactor).filter(Boolean)));
   const isCase = c.slot === 'case';
   const canSize = isCase || c.slot === 'ram';
-  const groups = [['main', 'Основные'], ...(canSize ? [['size', 'Форм-фактор и габариты']] : []),
+  const groups = [['main', 'Основные'], ...(isCase ? [['rating','Рейтинг и обзоры'],['general','Общие параметры']] : []),
+    ...(canSize ? [['size', 'Форм-фактор и габариты']] : []),
     ...(isCase ? [['appearance', 'Внешний вид']] : []), ['compatibility', 'Совместимость'],
-    ...(isCase ? [['cooling', 'Охлаждение']] : [])];
+    ...(isCase ? [['cooling', 'Охлаждение'],['ports','Разъемы и интерфейсы лицевой панели']] : [])];
+  const checked = c.onlyCompat || c.statusFilter === 'ok_only';
+  const compatTotal = products.filter(part => catalogCompatible(c.slot,previewPartStatus(c.slot,part,state.build).st)).length;
+  const check = (key,label) => `<label class="catalog-filter-check"><input type="checkbox" data-draft-filter="${key}" ${c[key]?'checked':''}>${label}</label>`;
+  const missing = label => `<label class="catalog-filter-check" title="Нет данных"><input type="checkbox" disabled>${label}</label>`;
+  const stock = c.stock || ['available','today','tomorrow','later'];
   const fieldset = (id, fields) => `<fieldset id="all-filters-${id}" class="all-filters-group">
     <legend>${groups.find(([key]) => key === id)[1]}</legend>${fields}</fieldset>`;
   return `<div class="scrim" data-act="close_modal_scrim">
@@ -197,7 +203,7 @@ function renderCatalogFilters() {
       <div class="all-filters-layout">
         <aside class="all-filters-aside">
           <nav aria-label="Группы фильтров">
-            ${groups.map(([id, label], index) => `<button aria-current="${index === 0}" data-act="go_filter_group" data-id="${id}">${label}</button>`).join('')}
+            ${groups.map(([id, label], index) => `<button aria-current="${index === 0}" data-act="go_filter_group" data-id="${id}">${label}${id === "main" ? ` <span id="main-count">${checked ? 1 : ""}</span>` : ""}</button>`).join('')}
           </nav>
           <div class="all-filters-actions">
             <button class="btn btn-primary" data-act="apply_all_filters">Применить</button>
@@ -208,11 +214,32 @@ function renderCatalogFilters() {
           <label class="all-filters-query"><span class="a11y-hidden">Поиск по фильтрам</span>${uiSvg('search', 16)}<input class="input" id="all-filters-query" type="search" placeholder="Поиск по фильтрам"></label>
           <form class="catalog-filter-form" id="catalog-filter-form">
             ${fieldset('main', `
-              <label>Бренд<select class="input" id="all-filter-brand">${options([['all', 'Все бренды'], ...brands.map(brand => [brand, brand])], c.brandFilter)}</select></label>
-              <fieldset class="catalog-price-filter"><legend>Цена</legend>
-                <label>От, ₽<input class="input" id="all-filter-min" type="number" min="0" step="1" value="${c.minPrice ?? ''}"></label>
-                <label>До, ₽<input class="input" id="all-filter-max" type="number" min="0" step="1" value="${c.maxPrice ?? ''}"></label>
-              </fieldset>`)}
+              <div>
+                <details><summary>Наличие в магазинах</summary>
+                  ${[['available','В наличии'],['today','Под заказ: сегодня'],['tomorrow','Под заказ: завтра'],['later','Под заказ: позже'],['missing','Отсутствующие в продаже']].map(([key,label])=>`<label class="catalog-filter-check">
+                  <input type="checkbox" data-stock-draft="${key}" ${stock.includes(key)?'checked':''}>${label}</label>`).join('')}
+                </details>
+                <label class="catalog-filter-check"><input type="checkbox" id="all-filter-compat" ${checked?'checked':''}>Совместимые товары (${compatTotal})</label>
+                <details><summary>Цена</summary>
+                  <div class="catalog-price-filter">
+                    <label>От, ₽<input class="input" id="all-filter-min" type="number" min="0" step="1" value="${c.minPrice ?? ''}"></label>
+                    <label>До, ₽<input class="input" id="all-filter-max" type="number" min="0" step="1" value="${c.maxPrice ?? ''}"></label>
+                  </div>
+                </details>
+              </div>
+              <div>
+                ${isCase ? check('own','Создано DNS') : ''}
+                <details><summary>Бренд</summary>
+                  <select class="input" aria-label="Бренд" id="all-filter-brand">${options([['all', 'Все бренды'], ...brands.map(brand => [brand, brand])], c.brandFilter)}</select>
+                </details>
+                <div class="unavailable-filter" title="Нет данных">Гарантия</div>
+              </div>`)}
+            ${isCase ? fieldset('rating', `
+              <div>${check('rated','Рейтинг 4.5 и выше')}${missing('Хит продаж')}
+                ${check('reliable','<span>Надёжные модели<small>минимум обращений в сервис</small></span><img src="./home-assets/figma/52d348cbc817d027.svg" alt="">')}
+              </div>
+              <div>${check('review','Есть отзывы')}${missing('Бонусы за отзыв')}</div>`) : ''}
+            ${isCase ? fieldset('general', check('game','Для игрового компьютера')) : ''}
             ${canSize ? fieldset('size', `
               ${isCase ? `<label>Типоразмер<select class="input" id="all-filter-format">${options([['all','Все'], ...formats.map(name => [name,name])], c.formFilter || 'all')}</select></label>` : ''}
               <label class="catalog-filter-check"><input id="all-filter-size" type="checkbox" ${c.compactOnly || c.lowRamOnly ? 'checked' : ''}> ${isCase ? 'Компактные корпуса до 380 мм' : 'Память до 40 мм'}</label>`) : ''}
@@ -224,6 +251,7 @@ function renderCatalogFilters() {
               ['issues_only', 'С замечаниями']
             ], c.onlyCompat ? 'ok_only' : c.statusFilter)}</select></label>`)}
             ${isCase ? fieldset('cooling', `<label class="catalog-filter-check"><input id="all-filter-fans" type="checkbox" ${c.fansOnly ? 'checked' : ''}> Вентиляторы в комплекте</label>`) : ''}
+            ${isCase ? fieldset('ports', check('usbC','Порты USB Type-C')) : ''}
           </form>
           <p class="all-filters-empty" hidden>Подходящих фильтров нет.</p>
         </div>

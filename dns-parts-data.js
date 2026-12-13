@@ -346,3 +346,414 @@
     }
   };
 })();
+
+// Test fixtures from Figma 560:13288. The build always uses prices and limits from DNS_PARTS_DATA.
+window.DNS_CASE_CARDS = {
+  "case_rare_m6": {
+    "name": "Корпус ARDOR GAMING Rare M6 черный",
+    "rating": "4.77",
+    "reviews": "2.6k отзывов",
+    "discussion": "139",
+    "reliability": "Отличная надежность",
+    "specs": [
+      [
+        "Форм-фактор плат:",
+        "Micro-ATX, Mini-ITX, Standard-ATX"
+      ],
+      [
+        "Типоразмер:",
+        "Mid-Tower"
+      ],
+      [
+        "Слотов расширения:",
+        "7"
+      ],
+      [
+        "Вентиляторы:",
+        "3 x 120 мм, 3 x 140 мм"
+      ],
+      [
+        "Интерфейсы:",
+        "USB 2.0 Type-A, USB 3.2 Gen 1 Type-A"
+      ]
+    ],
+    "price": 4899,
+    "monthly": "от 478 ₽/ мес.",
+    "stores": "в 258 магазинах",
+    "delivery": "за 2 часа",
+    "pickup": "доступны",
+    "own": true,
+    "photo": "./home-assets/figma/287478234b70cb84.png",
+    "mark": "Создано DNS"
+  },
+  "case_fv150_blk": {
+    "name": "Корпус Cougar FV150 RGB [FV150 RGB black] черный",
+    "rating": "4.85",
+    "reviews": "2.5k отзывов",
+    "discussion": "94",
+    "reliability": "Отличная надежность",
+    "specs": [
+      [
+        "Форм-фактор плат:",
+        "Micro-ATX, Mini-ITX, Standard-ATX"
+      ],
+      [
+        "Типоразмер:",
+        "Mid-Tower"
+      ],
+      [
+        "Слотов расширения:",
+        "7"
+      ],
+      [
+        "Вентиляторы:",
+        "4 x 120 мм"
+      ],
+      [
+        "Интерфейсы:",
+        "USB 3.2 Gen 1 Type-A, USB 3.2 Gen 2 Type-C"
+      ]
+    ],
+    "price": 6899,
+    "monthly": "от 673 ₽/ мес.",
+    "stores": "в 242 магазинах",
+    "delivery": "за 2 часа",
+    "pickup": "доступны",
+    "own": false,
+    "photo": "./home-assets/figma/a5e9e21bfef6dd31.png",
+    "mark": "Эксклюзивно в DNS"
+  },
+  "case_crystal_cc1_b": {
+    "name": "Корпус ARDOR GAMING Crystal CC1 черный",
+    "rating": "4.86",
+    "reviews": "1.9k отзывов",
+    "discussion": "63",
+    "reliability": "Отличная надежность",
+    "specs": [
+      [
+        "Форм-фактор плат:",
+        "Micro-ATX, Mini-ITX, Standard-ATX"
+      ],
+      [
+        "Типоразмер:",
+        "Mid-Tower"
+      ],
+      [
+        "Слотов расширения:",
+        "7"
+      ],
+      [
+        "Вентиляторы:",
+        "3 x 120 мм"
+      ],
+      [
+        "Интерфейсы:",
+        "USB 3.2 Gen 1 Type-A"
+      ]
+    ],
+    "price": 5399,
+    "monthly": "от 526 ₽/ мес.",
+    "stores": "в 247 магазинах",
+    "delivery": "за 2 часа",
+    "pickup": "доступны",
+    "own": true,
+    "photo": "./home-assets/figma/62194955cb27bcdc.png",
+    "mark": "Создано DNS"
+  },
+  "case_rare_m2": {
+    "name": "Корпус ARDOR GAMING Rare M2 ARGB черный",
+    "rating": "4.81",
+    "reviews": "4.5k отзывов",
+    "discussion": "223",
+    "reliability": "Отличная надежность",
+    "specs": [
+      [
+        "Форм-фактор плат:",
+        "E-ATX, Micro-ATX, Mini-ITX, Standard-ATX"
+      ],
+      [
+        "Типоразмер:",
+        "Mid-Tower"
+      ],
+      [
+        "Слотов расширения:",
+        "8"
+      ],
+      [
+        "Вентиляторы:",
+        "4 x 120 мм"
+      ],
+      [
+        "Интерфейсы:",
+        "USB 2.0 Type-A, USB 3.2 Gen 1 Type-A"
+      ]
+    ],
+    "price": 5699,
+    "monthly": "от 556 ₽/ мес.",
+    "stores": "в 224 магазинах",
+    "delivery": "за 2 часа",
+    "pickup": "доступны",
+    "own": true,
+    "photo": "./home-assets/figma/f4c5631751422dc9.png",
+    "mark": "Создано DNS"
+  },
+  "case_fv150_wht": {
+    "name": "Корпус Cougar FV150 RGB белый",
+    "rating": "4.85",
+    "reviews": "2.5k отзывов",
+    "discussion": "40",
+    "reliability": "Отличная надежность",
+    "specs": [
+      [
+        "Форм-фактор плат:",
+        "Micro-ATX, Mini-ITX, Standard-ATX"
+      ],
+      [
+        "Типоразмер:",
+        "Mid-Tower"
+      ],
+      [
+        "Слотов расширения:",
+        "7"
+      ],
+      [
+        "Вентиляторы:",
+        "4 x 120 мм"
+      ],
+      [
+        "Интерфейсы:",
+        "USB 3.2 Gen 1 Type-A, USB 3.2 Gen 2 Type-C"
+      ]
+    ],
+    "price": 7199,
+    "monthly": "от 702 ₽/ мес.",
+    "stores": "в 81 магазине",
+    "delivery": "за 2 часа",
+    "pickup": "доступны",
+    "own": false,
+    "photo": "./home-assets/figma/0e7495b04f5dd8dc.png",
+    "mark": "Эксклюзивно в DNS"
+  },
+  "case_crystal_cc1_w": {
+    "name": "Корпус ARDOR GAMING Crystal CC1 белый",
+    "rating": "4.86",
+    "reviews": "1.9k отзывов",
+    "discussion": "94",
+    "reliability": "Отличная надежность",
+    "specs": [
+      [
+        "Форм-фактор плат:",
+        "Micro-ATX, Mini-ITX, Standard-ATX"
+      ],
+      [
+        "Типоразмер:",
+        "Mid-Tower"
+      ],
+      [
+        "Слотов расширения:",
+        "7"
+      ],
+      [
+        "Вентиляторы:",
+        "3 x 120 мм"
+      ],
+      [
+        "Интерфейсы:",
+        "USB 3.2 Gen 1 Type-A"
+      ]
+    ],
+    "price": 5099,
+    "monthly": "от 497 ₽/ мес.",
+    "stores": "в 182 магазинах",
+    "delivery": "за 2 часа",
+    "pickup": "доступны",
+    "own": true,
+    "photo": "./home-assets/figma/0848db17a1230908.png",
+    "mark": "Создано DNS"
+  },
+  "case_zalman_n4": {
+    "name": "Корпус ZALMAN N4 Rev.1 черный",
+    "rating": "4.74",
+    "reviews": "2.9k отзывов",
+    "discussion": "115",
+    "reliability": "Отличная надежность",
+    "specs": [
+      [
+        "Форм-фактор плат:",
+        "Micro-ATX, Mini-ITX, Standard-ATX"
+      ],
+      [
+        "Типоразмер:",
+        "Mid-Tower"
+      ],
+      [
+        "Слотов расширения:",
+        "7"
+      ],
+      [
+        "Вентиляторы:",
+        "3 x 120 мм, 3 x 140 мм"
+      ],
+      [
+        "Интерфейсы:",
+        "USB 2.0 Type-A, USB 3.2 Gen 1 Type-A"
+      ]
+    ],
+    "price": 4299,
+    "monthly": "от 419 ₽/ мес.",
+    "stores": "в 177 магазинах",
+    "delivery": "за 2 часа",
+    "pickup": "доступны",
+    "own": false,
+    "photo": "./home-assets/figma/1413eebff5691404.png",
+    "mark": ""
+  },
+  "case_king_95": {
+    "name": "Корпус MONTECH KING 95 PRO [King 95 Pro Black] черный",
+    "rating": "4.93",
+    "reviews": "2.2k отзывов",
+    "discussion": "77",
+    "reliability": "Отличная надежность",
+    "specs": [
+      [
+        "Форм-фактор плат:",
+        "Micro-ATX, Mini-ITX, Standard-ATX"
+      ],
+      [
+        "Типоразмер:",
+        "Mid-Tower"
+      ],
+      [
+        "Слотов расширения:",
+        "7"
+      ],
+      [
+        "Вентиляторы:",
+        "2 x 140 мм, 4 x 120 мм"
+      ],
+      [
+        "Интерфейсы:",
+        "USB 3.2 Gen 1 Type-A, USB 3.2 Gen 2 Type-C"
+      ]
+    ],
+    "price": 14799,
+    "monthly": "от 1 443 ₽/ мес.",
+    "stores": "в 22 магазинах",
+    "delivery": "за 2 часа",
+    "pickup": "доступны",
+    "own": false,
+    "photo": "./home-assets/figma/907343328871ef21.png",
+    "mark": ""
+  },
+  "case_dc_cg530": {
+    "name": "Корпус DEEPCOOL CG530 4F [R-CG530-BKADA4-G-1] черный",
+    "rating": "4.87",
+    "reviews": "1.2k отзывов",
+    "discussion": "33",
+    "reliability": "Отличная надежность",
+    "specs": [
+      [
+        "Форм-фактор плат:",
+        "Micro-ATX, Mini-ITX, Standard-ATX"
+      ],
+      [
+        "Типоразмер:",
+        "Mid-Tower"
+      ],
+      [
+        "Слотов расширения:",
+        "7"
+      ],
+      [
+        "Вентиляторы:",
+        "4 x 120 мм"
+      ],
+      [
+        "Интерфейсы:",
+        "USB 3.2 Gen 1 Type-A, USB 3.2 Gen 2 Type-C"
+      ]
+    ],
+    "price": 6499,
+    "monthly": "от 634 ₽/ мес.",
+    "stores": "в 33 магазинах",
+    "delivery": "за 2 часа",
+    "pickup": "доступны",
+    "own": false,
+    "photo": "./home-assets/figma/2cbf7392f86627e2.png",
+    "mark": ""
+  },
+  "case_dom_x3": {
+    "name": "Корпус ARDOR GAMING DOMINION X3 FRGB черный",
+    "rating": "4.72",
+    "reviews": "491 отзыв",
+    "discussion": "18",
+    "reliability": "Отличная надежность",
+    "specs": [
+      [
+        "Форм-фактор плат:",
+        "Micro-ATX, Mini-ITX, Standard-ATX"
+      ],
+      [
+        "Типоразмер:",
+        "Mid-Tower"
+      ],
+      [
+        "Слотов расширения:",
+        "7"
+      ],
+      [
+        "Вентиляторы:",
+        "4 x 120 мм"
+      ],
+      [
+        "Интерфейсы:",
+        "USB 2.0 Type-A, USB 3.2 Gen 1 Type-A"
+      ]
+    ],
+    "price": 3599,
+    "monthly": "от 351 ₽/ мес.",
+    "stores": "в 142 магазинах",
+    "delivery": "за 2 часа",
+    "pickup": "доступны",
+    "own": true,
+    "photo": "./home-assets/figma/aef6c562db21101b.png",
+    "mark": "Создано DNS"
+  },
+  "case_cougar_mx110": {
+    "name": "Корпус Cougar MX110 RGB [MX110 RGB Black] черный",
+    "rating": "4.79",
+    "reviews": "968 отзывов",
+    "discussion": "21",
+    "reliability": "Отличная надежность",
+    "specs": [
+      [
+        "Форм-фактор плат:",
+        "Micro-ATX, Mini-ITX, Standard-ATX"
+      ],
+      [
+        "Типоразмер:",
+        "Mid-Tower"
+      ],
+      [
+        "Слотов расширения:",
+        "7"
+      ],
+      [
+        "Вентиляторы:",
+        "4 x 120 мм"
+      ],
+      [
+        "Интерфейсы:",
+        "USB 2.0 Type-A, USB 3.2 Gen 1 Type-A"
+      ]
+    ],
+    "price": 3299,
+    "monthly": "от 322 ₽/ мес.",
+    "stores": "в 197 магазинах",
+    "delivery": "за 2 часа",
+    "pickup": "доступны",
+    "own": false,
+    "photo": "./home-assets/figma/852d63e4b3a2ce61.png",
+    "mark": "Эксклюзивно в DNS"
+  }
+};
