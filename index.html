@@ -1485,7 +1485,7 @@
 <script src="./dns-parts-data.js?v=2.3.0"></script>
 <script src="./dns-performance.js?v=2.3.0"></script>
 <script src="./dns-compatibility.js?v=2.3.0"></script>
-<script src="./dns-study.js?v=2.3.0"></script>
+<script src="./dns-study.js?v=231"></script>
 <script src="./dns-menu-data.js?v=2.3.0"></script>
 <script>
 // ==================== DATA CATALOG ====================
@@ -2988,6 +2988,8 @@ function renderCatalog() {
     });
   }
   if (filters.stock) baseItems = baseItems.filter(({part}) => filters.stock.includes(part.stores ? 'available' : 'missing'));
+  if(state.catalog.visibleIds)baseItems=baseItems.filter(it=>state.catalog.visibleIds.includes(it.part.id));
+  window.catalogMirrorIds=baseItems.map(it=>it.part.id);
   const cntAll = baseItems.length;
   const cntNoConf = baseItems.filter(it => it.st.level !== 'conflict').length;
   const cntOk = baseItems.filter(it => catalogCompatible(slot,it.st)).length;
@@ -3503,7 +3505,7 @@ function loadViewerScripts(){
       script.src=src;script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
     });
   }
-  return Promise.all([load('vendor/three.min.js'),load('pc-viewer.js?v=20')]);
+  return Promise.all([load('vendor/three.min.js'),load('pc-viewer.js?v=21')]);
 }
 let pendingInstalls=[];
 let lastViewerState='';
@@ -4380,5 +4382,6 @@ for (const { key } of ALL_SLOTS) {
 if (Object.values(state.build).some(Boolean)) state.screen = 'configurator';
 render();
 </script>
+<script src="./dns-mirror.js?v=231"></script>
 </body>
 </html>

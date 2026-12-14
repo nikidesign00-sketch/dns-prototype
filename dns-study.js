@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const version = 'dns-2.3.0';
+  const version = 'dns-2.3.1';
   const mode = new URLSearchParams(location.search).get('test');
   const live = mode === '1';
   if (!live && mode !== 'manual') {
@@ -158,7 +158,7 @@
         const script=document.createElement('script');
         script.src='./vendor/mqtt.min.js';
         script.onload=async()=>{
-          const {stream}=await import('./dns-channel.js?v=230');
+          const {stream}=await import('./dns-channel.js?v=231');
           transport=await stream(data.rows,data.session,()=>stopped);
           if(stopped)transport.stop();
         };
@@ -221,7 +221,7 @@
 
   function drawControls() {
     if(live){
-      picker.innerHTML=stopped?'':'<button data-study-control="leave">Идёт запись кликов и прокрутки. Остановить</button>';
+      picker.innerHTML=stopped?'':'<button data-study-control="leave">Исследователь видит прототип и клики. Остановить</button>';
       return;
     }
     const active = Boolean(data.active);

@@ -1,4 +1,5 @@
-import {reader,observe} from './dns-channel.js?v=230';
+import {reader,observe} from './dns-channel.js?v=231';
+import {stage} from './dns-stage.js?v=231';
 const byId=id=>document.getElementById(id);
 const network=byId('network'), people=byId('people'), follow=byId('follow');
 const sessions=new Map(), events=new Map(), seen=new Set();
@@ -12,7 +13,7 @@ function stateOf(s) {
 }
 function render(){
   const selected=people.value;
-  people.replaceChildren(new Option('Все участники',''),...[...sessions.keys()].map(id=>new Option(id.slice(0,8),id)));
+  people.replaceChildren(new Option('Активный участник',''),...[...sessions.keys()].map(id=>new Option(id.slice(0,8),id)));
   people.value=sessions.has(selected)?selected:'';
   const all=[...events.values()].filter(r=>!people.value||r.session_id===people.value).sort((a,b)=>a.time.localeCompare(b.time));
   const recent=new Map();
@@ -39,7 +40,7 @@ function render(){
 }
 function store(){return db.transaction('packets','readwrite').objectStore('packets')}
 function valid(row,id){
-  return row.session_id===id && /^[a-f0-9-]{36}$/.test(row.event_id) && row.version==='dns-2.3.0' && row.task_id==='DNS-01' &&
+  return row.session_id===id && /^[a-f0-9-]{36}$/.test(row.event_id) && ['dns-2.3.0','dns-2.3.1'].includes(row.version) && row.task_id==='DNS-01' &&
     [row.screen,row.action,row.surface,row.attempt_id,row.visit_id].every(v=>typeof v==='string' && /^[a-zA-Z0-9][a-zA-Z0-9_/-]{0,90}$/.test(v)) &&
     Number.isFinite(Date.parse(row.time)) && new Date(row.time).toISOString()===row.time &&
     numberNames.every(k=>row[k]==null||Number.isSafeInteger(row[k])&&row[k]>=0&&row[k]<1e10);
@@ -55,13 +56,18 @@ async function boot(){
   async function receive(packet,live=false,serverTime=0,cached=false){
     try{
       if(seen.has(packet))return;
-      const {id,at,away,rows}=await open(packet);
+      const {id,at,away,rows,mirror}=await open(packet);
+      if(mirror){
+        if(live && at>=cutoff && Math.abs(Date.now()-at)<30000 && /^[a-f0-9-]{36}$/.test(id))stage.receive(id,at,mirror);
+        return;
+      }
       if(!/^[a-f0-9-]{36}$/.test(id)||!Array.isArray(rows)||!Number.isFinite(at)||at<Math.max(Date.now()-retention,cutoff)||at>Date.now()+60000||!rows.every(r=>valid(r,id)))return;
       seen.add(packet);
       const s=sessions.get(id)||{at:0};
       const newer=at>s.at || (at===s.at && away) || !s.at;
       if(newer)Object.assign(s,{at,away});
       sessions.set(id,s);
+      if(live&&newer&&(s.away||s.done))stage.away(id);
       let changed=false;
       for(const row of rows){
         if(events.has(row.event_id)||Date.parse(row.time)<cutoff)continue;
@@ -98,7 +104,8 @@ async function boot(){
   }
   recover();render();setInterval(recover,60000);setInterval(render,5000);
 }
-people.onchange=follow.onchange=render;
+people.onchange=()=>{render();stage.choose(people.value)};
+follow.onchange=render;
 groupPicker.addEventListener('change',()=>follow.value='no');
 for(const format of ['csv','tsv'])byId(format).onclick=()=>{
   const sep=format==='csv'?',':'\t';
@@ -110,6 +117,6 @@ for(const format of ['csv','tsv'])byId(format).onclick=()=>{
 byId('clear').onclick=()=>{
   if(!confirm('Удалить историю наблюдения из этого браузера?'))return;
   cutoff=Date.now();localStorage.setItem('dns-cutoff',cutoff+'');
-  if(db)store().clear();events.clear();sessions.clear();seen.clear();render();
+  if(db)store().clear();stage.clear();events.clear();sessions.clear();seen.clear();render();
 };
 boot().catch(()=>network.textContent='Не удалось открыть панель. Проверьте личную ссылку.');

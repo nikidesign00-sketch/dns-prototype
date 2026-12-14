@@ -45,6 +45,8 @@ export function observe(receive,status) {
     status(true);
     c.publish(channel+'/sync','sync');
   }),()=>status(false));
+  const watch=()=>{if(c.connected)c.publish(channel+'/watch','watch')};
+  c.on('connect',watch);setInterval(watch,8000);
   c.on('message',(_,v)=>receive(v.toString(),true));
   return async ()=>{
     const r=await fetch(buffer+'/json?poll=1&since=all',{cache:'no-store',referrerPolicy:'no-referrer'});
@@ -76,8 +78,22 @@ export async function stream(rows,id,stopped) {
       } while(sent<rows.length && c.connected);
     } finally {busy=false;if(!document.hidden)farewell=await seal(payload([],true))}
   }
-  const c=connect(()=>{sent=0;c.subscribe(channel+'/sync');sync()},()=>{});
-  c.on('message',()=>{if(Date.now()-lastSync>5000){lastSync=Date.now();sent=0;sync()}});
+  const c=connect(()=>{sent=0;c.subscribe([channel+'/sync',channel+'/watch']);sync()},()=>{});
+  let watchUntil=Date.now()+10000, stopMirror;
+  c.on('message',topic=>{
+    watchUntil=Date.now()+20000;
+    if(topic.endsWith('/sync') && Date.now()-lastSync>5000){lastSync=Date.now();sent=0;sync()}
+  });
+  const watching=setInterval(()=>{
+    if(stopped()||!c.connected||Date.now()>watchUntil){
+      stopMirror?.();stopMirror=null;
+    }else if(!stopMirror){
+      stopMirror=window.startDNSMirror?.(async mirror=>{
+        const packet=await seal({id,at:Date.now(),mirror});
+        if(!stopped()&&packet.length<16000)publish(packet);
+      });
+    }
+  },400);
   const pending=new Map();
   function store(k,v) {
     pending.set(k,v);
@@ -156,7 +172,7 @@ export async function stream(rows,id,stopped) {
   window.addEventListener('pageshow',visibility);
   change();
   return {change,async stop(){
-    clearInterval(pulse);clearInterval(backup);clearTimeout(timer);
+    stopMirror?.();clearInterval(watching);clearInterval(pulse);clearInterval(backup);clearTimeout(timer);
     document.removeEventListener('visibilitychange',visibility);
     window.removeEventListener('pagehide',hide);
     window.removeEventListener('pageshow',visibility);

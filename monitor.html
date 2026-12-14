@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; worker-src blob:; connect-src wss://broker.emqx.io:8084 https://ntfy.sh">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; frame-src 'self'; worker-src blob:; connect-src wss://broker.emqx.io:8084 https://ntfy.sh">
   <title>Наблюдение за тестом DNS</title>
   <style>
     * { box-sizing: border-box }
@@ -32,16 +32,45 @@
     #network{color:#17643b}
     #report{display:flex;flex-direction:column} #report[hidden]{display:none}
     #report section:nth-child(2){order:-1}
+    main{max-width:1680px;padding:16px 24px}
+    header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+    h1{font-size:22px;margin:0 auto 0 0}
+    select,button{background:white;border:1px solid #ccd5de;border-radius:8px;color:#24374a;font-size:14px;padding:8px 12px}
+    #stage{position:relative;height:calc(100dvh - 144px);min-height:320px;background:#dce3ea;border-radius:12px;overflow:hidden;display:grid;place-items:center}
+    #stage:fullscreen{height:100vh;border-radius:0;background:#1f2935}
+    #glass{position:absolute;overflow:hidden;background:white;box-shadow:0 2px 12px #2030401f}
+    iframe{transform-origin:0 0;pointer-events:none;border:0;display:block}
+    #cursor{position:absolute;pointer-events:none;filter:drop-shadow(0 1px 2px #1118);transition:left .1s linear,top .1s linear}
+    [hidden]{display:none!important}
+    .tap{position:absolute;border-radius:50%;border:3px solid #ff5900;background:#ff8a0044;box-shadow:0 0 0 2px white;transform:translate(-50%,-50%);animation:tap .75s ease-out forwards}
+    @keyframes tap{from{width:12px;height:12px}to{width:62px;height:62px;opacity:0}}
+    #live{position:absolute;bottom:8px;left:8px;padding:4px 10px;border-radius:18px;background:#172534d9;color:white;font-size:13px}
+    #waiting{color:#41566b}
+    summary{cursor:pointer;font-size:16px;font-weight:600;padding:16px 0}
   </style>
 </head>
 <body>
   <main>
-    <h1>Наблюдение за тестом DNS</h1>
+    <header>
+      <h1>Экран участника</h1>
+      <select aria-label="Участник" id="people"></select>
+      <button id="enlarge">На весь экран</button>
+    </header>
+    <div id="stage">
+      <div id="glass">
+        <iframe title="Прототип участника" tabindex="-1" sandbox="allow-scripts" inert></iframe>
+        <svg id="cursor" hidden width="26" height="32" viewBox="0 0 26 32"><path d="M3 2L22 19L13 19L9 28Z" fill="#ff5400" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>
+      </div>
+      <span id="waiting">Ожидаем участника</span>
+      <div id="live" hidden></div>
+    </div>
+    <details><summary>Подробности теста</summary>
+    <p>При автоматическом выборе на экране отображается один активный участник, в отчёте — все. Для просмотра отдельного отчёта выберите участника вверху.</p>
     <section>
       <strong id="network">Откройте личную ссылку наблюдателя</strong>
       <p id="cache"></p>
       <div class="filters">
-        <label>Участники<select id="people"></select></label>
+
         <label><span>Карта</span><select id="follow"><option value="yes">Следить за экраном</option><option value="no">Выбрать вручную</option></select></label>
         <button id="csv">Скачать CSV</button><button id="tsv">Скачать TSV</button><button id="clear">Очистить историю</button>
       </div>
@@ -84,9 +113,10 @@
         <p id="journal-count"></p>
       </section>
     </div>
+    </details>
   </main>
   <script src="./dns-study-review.js"></script>
   <script src="./vendor/mqtt.min.js"></script>
-  <script type="module" src="./dns-monitor.js?v=230"></script>
+  <script type="module" src="./dns-monitor.js?v=231"></script>
 </body>
 </html>

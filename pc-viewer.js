@@ -3487,5 +3487,8 @@ function createPcViewer(options={}) {
     running=true;wake();
   }
   if(assemblyBuilder)displayMode(false);
-  return {sync,suspend,zoom(delta){zoom(delta);wake();},preset:setAssemblyPreset,configureAssembly};
+  return {sync,suspend,mirrorPose(p){
+    if(p){setPose(p,true);wake();return}
+    return {yaw:camState.yaw,pitch:camState.pitch,radius:camState.radius,target:target.toArray()};
+  },zoom(delta){zoom(delta);wake();},preset:setAssemblyPreset,configureAssembly};
 }
