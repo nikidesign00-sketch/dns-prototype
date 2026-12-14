@@ -8,7 +8,7 @@
 <title>DNS — интернет-магазин цифровой и бытовой техники (прототип Конфигуратора ПК)</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:,">
-<link href="./home-assets/fonts/pt-sans.css?v=2.2.3" rel="stylesheet">
+<link href="./home-assets/fonts/pt-sans.css?v=2.2.4" rel="stylesheet">
 <style>
   :root {
     --dns-orange-400: #FFA218;
@@ -1478,16 +1478,16 @@
   .side-buy-compact .pass-row{padding:9px 14px;font-size:12.5px;}
   .modal-3d{max-width:820px;padding:0;overflow:hidden;}
 </style>
-<link rel="stylesheet" href="./dns-release.css?v=2.2.3">
+<link rel="stylesheet" href="./dns-release.css?v=2.2.4">
 </head>
 <body>
 <div id="app"></div>
 
-<script src="./dns-parts-data.js?v=2.2.3"></script>
-<script src="./dns-performance.js?v=2.2.3"></script>
-<script src="./dns-compatibility.js?v=2.2.3"></script>
-<script src="./dns-study.js?v=2.2.3"></script>
-<script src="./dns-menu-data.js?v=2.2.3"></script>
+<script src="./dns-parts-data.js?v=2.2.4"></script>
+<script src="./dns-performance.js?v=2.2.4"></script>
+<script src="./dns-compatibility.js?v=2.2.4"></script>
+<script src="./dns-study.js?v=2.2.4"></script>
+<script src="./dns-menu-data.js?v=2.2.4"></script>
 <script>
 // ==================== DATA CATALOG ====================
 const SLOTS = [
@@ -2699,10 +2699,13 @@ function renderConfigurator() {
     const compatSummaryText = confCnt
       ? `Есть конфликты (${confCnt})`
       : ev.issues.some(i => ['unknown','manual'].includes(i.level)) ? 'Совместимость проверена частично'
+      : ev.emptyRequired.length ? 'Выбраны не все детали'
       : chkCnt && ev.issues.some(i => i.level === 'check' && i.checkType !== 'tight_cooler') ? 'Требуется проверка'
       : `${ev.totalItemsCount} из ${ev.totalItemsCount} деталей совместимы`;
     const compatSummaryIssue = ev.issues.find(issue => issue.level === (confCnt ? 'conflict' : 'check'));
-    const compatRowBg = confCnt ? '#FEEAEA' : chkCnt ? '#fff6dc' : '#e8f6e8';
+    const compatible = !confCnt && !chkCnt && !ev.emptyRequired.length &&
+      !ev.issues.some(issue => ['unknown','manual'].includes(issue.level));
+    const compatRowBg = confCnt ? '#FEEAEA' : chkCnt ? '#fff6dc' : '#f7f7f7';
     const compatExpanded = Boolean(state.acc.compatDetails);
 
     topSidebarCard = `
@@ -2719,6 +2722,11 @@ function renderConfigurator() {
           </label>
         </div>
         ${ev.dnsBlockedReason && !confCnt ? `<div style="padding:0 16px 12px; font-size:13px; color:var(--dns-text-secondary);">${esc(ev.dnsBlockedReason)}</div>` : ''}
+        ${compatible ? `
+          <div class="pass-row cfg-compat-summary cfg-compatible" role="status">
+            <strong>Все детали совместимы</strong>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8l3.5 3.5L13.5 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>` : `
         <button class="pass-row cfg-compat-summary" aria-expanded="${compatExpanded}" style="background:${compatRowBg};" data-act="toggle_acc" data-key="compatDetails">
           <span><strong>${compatSummaryText}</strong>${compatSummaryIssue ? `<small>${!confCnt && compatSummaryIssue.checkType === 'tight_cooler' ? `Проверьте зазор кулера: ${compatSummaryIssue.gapMm} мм` : esc(compatSummaryIssue.short)}</small>` : ''}</span>
           <span class="dns-link cfg-details">${compatExpanded ? 'Свернуть' : 'Детали'}<img src="./home-assets/figma/314f9fd18b6ef67b.svg" alt=""></span>
@@ -2738,6 +2746,7 @@ function renderConfigurator() {
             `;
           }).join('')}
         ` : ''}
+        `}
         <div class="side-checkout-body">
           <button class="btn btn-primary btn-l" data-act="open_cart">Перейти к оформлению</button>
           <div class="side-sec-btns">
@@ -3184,11 +3193,12 @@ function renderQuizModal() {
   } else if (step === 3) {
     bodyHtml = `
       ${stepperHtml}
-      <div class="quiz-grid-2">
+      <div class="quiz-grid-2" role="radiogroup" aria-label="Размер корпуса">
         ${[['Обычный', 'Обычный корпус', 'Больше места для комплектующих'], ['Компактный', 'Компактный корпус', 'Меньше места, проверим длину GPU']].map(([v, t, s]) => {
           const on = b.caseSize === v;
-          return `<button class="quiz-choice ${on ? 'selected' : ''}" aria-pressed="${on}" data-act="set_pref" data-field="caseSize" data-val="${v}">
-          <span class="quiz-check" aria-hidden="true"></span><span><strong>${t}</strong><small>${s}</small></span></button>`;
+          return `<label class="quiz-choice case-choice ${on ? 'selected' : ''}">
+            <input type="radio" name="quiz-case" data-act="set_pref" data-field="caseSize" data-val="${v}" ${on ? 'checked' : ''}>
+            <span class="quiz-radio" aria-hidden="true"></span><span><strong>${t}</strong><small>${s}</small></span></label>`;
         }).join('')}
       </div>
       <div>
