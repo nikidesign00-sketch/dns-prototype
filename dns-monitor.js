@@ -40,7 +40,7 @@ function render(){
 }
 function store(){return db.transaction('packets','readwrite').objectStore('packets')}
 function valid(row,id){
-  return row.session_id===id && /^[a-f0-9-]{36}$/.test(row.event_id) && ['dns-2.3.0','dns-2.3.1'].includes(row.version) && row.task_id==='DNS-01' &&
+  return row.session_id===id && /^[a-f0-9-]{36}$/.test(row.event_id) && ['dns-2.3.0','dns-2.3.1','dns-2.3.2'].includes(row.version) && row.task_id==='DNS-01' &&
     [row.screen,row.action,row.surface,row.attempt_id,row.visit_id].every(v=>typeof v==='string' && /^[a-zA-Z0-9][a-zA-Z0-9_/-]{0,90}$/.test(v)) &&
     Number.isFinite(Date.parse(row.time)) && new Date(row.time).toISOString()===row.time &&
     numberNames.every(k=>row[k]==null||Number.isSafeInteger(row[k])&&row[k]>=0&&row[k]<1e10);

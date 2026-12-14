@@ -19,7 +19,7 @@
     const ui=select(state,'screen quizOpen quizStep catalogMenuOpen catalogMenuTab homeFeedTab cfgViewMode pc3dSelected build openPopover perfTab performance manualParts acc');
     ui.brief=brief(state.brief);
     ui.resultDraft=brief(state.resultDraft);
-    ui.catalog=select(state.catalog,'slot onlyCompat statusFilter brandFilter compactOnly lowRamOnly inStockOnly sortBy formFilter colorFilter windowOnly fansOnly spacious similarTo own rated reliable review usbC game stock');
+    ui.catalog=select(state.catalog,'slot aquarium groupBy onlyCompat statusFilter brandFilter compactOnly lowRamOnly inStockOnly sortBy formFilter colorFilter windowOnly fansOnly spacious similarTo own rated reliable review usbC game stock');
     ui.catalog.visibleIds=state.screen==='catalog'?window.catalogMirrorIds:null;
     ui.drawer=panel(state.drawer);
     ui.modal=panel(state.modal);

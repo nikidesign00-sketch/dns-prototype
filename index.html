@@ -1477,15 +1477,15 @@
   .side-buy-compact .pass-row{padding:9px 14px;font-size:12.5px;}
   .modal-3d{max-width:820px;padding:0;overflow:hidden;}
 </style>
-<link rel="stylesheet" href="./dns-release.css?v=2.3.0">
+<link rel="stylesheet" href="./dns-release.css?v=232">
 </head>
 <body>
 <div id="app"></div>
 
-<script src="./dns-parts-data.js?v=2.3.0"></script>
+<script src="./dns-parts-data.js?v=232"></script>
 <script src="./dns-performance.js?v=2.3.0"></script>
-<script src="./dns-compatibility.js?v=2.3.0"></script>
-<script src="./dns-study.js?v=231"></script>
+<script src="./dns-compatibility.js?v=232"></script>
+<script src="./dns-study.js?v=232"></script>
 <script src="./dns-menu-data.js?v=2.3.0"></script>
 <script>
 // ==================== DATA CATALOG ====================
@@ -1555,7 +1555,7 @@ const state = {
   drawer: null,
   modal: null,
   openPopover: null,
-  catalog: { slot: 'case', onlyCompat: false, statusFilter: 'all', brandFilter: 'all', compactOnly: false, lowRamOnly: false, inStockOnly: true, sortBy: 'compat', search: '' },
+  catalog: { slot: 'case', onlyCompat: true, statusFilter: 'ok_only', brandFilter: 'all', compactOnly: false, lowRamOnly: false, inStockOnly: true, sortBy: 'compat', search: '' },
   globalSearch: '',
   globalSearchOpen: false,
   perfTab: 'both',
@@ -2914,7 +2914,7 @@ function renderConfigurator() {
 
 const favoriteParts = new Set();
 const catalogCards = window.DNS_CASE_CARDS;
-const extraFilters = { own:false, rated:false, reliable:false, review:false, game:false, usbC:false, groupBy:'none', stock:null };
+const extraFilters = { aquarium:false, own:false, rated:false, reliable:false, review:false, game:false, usbC:false, groupBy:'none', stock:null };
 function catalogMetrics(card) {
   return `<div class="catalog-labels">${card.mark ? `<span class="${card.own ? 'dns-made' : ''}">${esc(card.mark)}</span>` : ''}</div>
     <div class="catalog-metrics" title="Тестовые данные">
@@ -2960,6 +2960,7 @@ function renderCatalog() {
     const { formFilter, colorFilter, windowOnly, fansOnly } = state.catalog;
     if (formFilter && formFilter !== 'all') baseItems = baseItems.filter(row => row.part.formFactor === formFilter);
     if (colorFilter && colorFilter !== 'all') baseItems = baseItems.filter(row => row.part.color === colorFilter);
+    if (state.catalog.aquarium) baseItems = baseItems.filter(row=>row.part.archetypeName === 'Аквариум');
     if (windowOnly) baseItems = baseItems.filter(row => row.part.glass);
     if (fansOnly) baseItems = baseItems.filter(row => row.part.fans > 0);
   }
@@ -3022,7 +3023,7 @@ function renderCatalog() {
   const caseOptions = addedFilter || slot === 'case' && Boolean(
     (state.catalog.formFilter && state.catalog.formFilter !== 'all') || (state.catalog.colorFilter && state.catalog.colorFilter !== 'all') ||
     state.catalog.windowOnly || state.catalog.fansOnly);
-  const hasActiveFilter = caseOptions || Boolean(state.catalog.spacious || state.catalog.similarTo || state.catalog.minPrice != null || state.catalog.maxPrice != null) || !!(state.catalog.search.trim() || state.catalog.onlyCompat || state.catalog.statusFilter !== 'all' || state.catalog.brandFilter !== 'all' || state.catalog.compactOnly || state.catalog.lowRamOnly);
+  const hasActiveFilter = filters.aquarium || caseOptions || Boolean(state.catalog.spacious || state.catalog.similarTo || state.catalog.minPrice != null || state.catalog.maxPrice != null) || !!(state.catalog.search.trim() || state.catalog.onlyCompat || state.catalog.statusFilter !== 'all' || state.catalog.brandFilter !== 'all' || state.catalog.compactOnly || state.catalog.lowRamOnly);
 
   const itemsHtml = items.length === 0
     ? `<div class="card card-pad" style="display:flex; justify-content:space-between; align-items:center; gap:12px;"><span>Под выбранные фильтры ничего не нашлось.</span><button class="btn" data-act="reset_cat_filters">Сбросить фильтры</button></div>`
@@ -3082,8 +3083,22 @@ function renderCatalog() {
 
   const checkFilter = (key,label) => `<label><input type="checkbox" data-extra-filter="${key}" ${filters[key] ? 'checked':''}>${label}</label>`;
   const stock = filters.stock || ['available','today','tomorrow','later'];
-  const activeFilters = state.catalog.spacious ? 'С большим зазором' :
-    state.catalog.similarTo ? (slot === 'case' ? 'Похожие корпуса' : 'Похожие модели') : state.catalog.onlyCompat ? 'Совместимые товары' : '';
+  const dimensions = [
+    gpu?.lenMm && `видеокарта ${gpu.lenMm} мм`,
+    cooler?.heightMm && `кулер ${cooler.heightMm} мм`,
+    board?.form && `плата ${board.form.replace(/^Standard-/, '')}`,
+    psu?.psuDepthMm && `блок питания ${psu.psuDepthMm} мм`
+  ].filter(Boolean);
+  const chip = (key,label) => `<button class="dns-chip active" data-act="remove_catalog_filter" data-filter="${key}" aria-label="Снять фильтр «${esc(label)}»">${esc(label)}<img src="./home-assets/figma/917036d52e48101c.svg" alt=""></button>`;
+  const activeFilters = [
+    filters.onlyCompat && chip('compat','Совместимые товары'),
+    filters.aquarium && chip('aquarium','Корпус-аквариум'),
+    filters.spacious && chip('spacious','С большим зазором'),
+    filters.similarTo && chip('similar',slot==='case'?'Похожие корпуса':'Похожие модели'),
+    filters.compactOnly && chip('compactOnly','Компактные до 380 мм'),
+    filters.lowRamOnly && chip('lowRamOnly','Низкие до 40 мм'),
+    filters.brandFilter !== 'all' && chip('brand',filters.brandFilter)
+  ].filter(Boolean).join('');
   const priceFilter = [state.catalog.minPrice == null ? '' : `от ${fmt(state.catalog.minPrice)}`,
     state.catalog.maxPrice == null ? '' : `до ${fmt(state.catalog.maxPrice)}`].filter(Boolean).join(' ');
   return `
@@ -3186,12 +3201,12 @@ function renderCatalog() {
               </select></label>
             </div>
             ${activeFilters || priceFilter || caseOptions ? `<div class="catalog-filter-actions">
-              ${activeFilters ? `<button class="dns-chip active" data-act="remove_catalog_filter">${activeFilters} <img src="./home-assets/figma/917036d52e48101c.svg" alt=""></button>` : ''}
+              ${activeFilters}
               ${priceFilter ? `<span class="dns-chip">${priceFilter}</span>` : ''}
               ${caseOptions ? `<button class="dns-chip" data-act="open_all_filters">Параметры корпуса</button>` : ''}
               <button class="dns-chip" data-act="reset_cat_filters">Сбросить фильтры <img src="./home-assets/figma/8463e1d686c29ab3.svg" alt=""></button>
             </div>` : ''}
-            ${gpu ? `<p><strong>В вашей сборке:</strong> видеокарта ${gpu.lenMm} мм${cooler?.heightMm ? `, кулер ${cooler.heightMm} мм` : ''}${board?.form ? `, плата ${esc(board.form.replace(/^Standard-/, ''))}` : ''}${psu?.lengthMm ? `, блок питания ${psu.lengthMm} мм` : ''}</p>` : ''}
+            ${dimensions.length ? `<p><strong>В вашей сборке:</strong> ${esc(dimensions.join(', '))}</p>` : ''}
           </div>
           ${itemsHtml}
         </div>
@@ -3482,9 +3497,13 @@ function applyReplacement(entries, keep = false) {
 }
 
 function showCompatibleCatalog(slot, options = {}) {
+  state.catalogMenuOpen = false;
+  state.globalSearchOpen = false;
+  state.openPopover = null;
+  state.quizOpen = false;
   catalogReturn = null;
   Object.assign(state.catalog, {
-    ...extraFilters, slot, search: '', onlyCompat: true, statusFilter: 'ok_only', brandFilter: 'all',
+    ...extraFilters, slot, search: '', sortBy: 'default', onlyCompat: true, statusFilter: 'ok_only', brandFilter: 'all',
     compactOnly: false, lowRamOnly: false, similarTo: null, spacious: false, minPrice: null, maxPrice: null,
     formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false, ...options
   });
@@ -3765,23 +3784,8 @@ document.addEventListener('click', (e) => {
     render(); return;
   }
   if (act === 'enter_configurator_slot') {
-    state.catalogMenuOpen = false; state.globalSearchOpen = false;
-    state.drawer = null; state.modal = null; state.openPopover = null;
-    state.quizOpen = false;
-    state.catalog.slot = el.dataset.slot;
-    state.catalog.search = '';
-    state.catalog.onlyCompat = false;
-    state.catalog.sortBy = 'default';
-    state.catalog.statusFilter = 'all';
-    state.catalog.brandFilter = 'all';
-    Object.assign(state.catalog, { ...extraFilters, formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
-    state.catalog.spacious = false; state.catalog.similarTo = null;
-    state.catalog.minPrice = null; state.catalog.maxPrice = null;
-    state.catalog.compactOnly = false;
-    state.catalog.lowRamOnly = false;
-    state.screen = 'catalog';
-    window.scrollTo(0, 0);
-    render(); return;
+    showCompatibleCatalog(el.dataset.slot);
+    return;
   }
   if (act === 'clear_global_search') {
     state.globalSearch = ''; state.globalSearchOpen = false; render(); return;
@@ -3790,34 +3794,14 @@ document.addEventListener('click', (e) => {
     const q = state.globalSearch.trim();
     if (!q) { showToast('Введите запрос в поиск (например: RTX 5090 или Ryzen)'); return; }
     const hits = searchAllParts(q);
-    state.globalSearchOpen = false;
-    state.catalog.slot = hits[0] ? hits[0].slot : 'gpu';
-    state.catalog.search = q;
-    state.catalog.onlyCompat = false;
-    state.catalog.statusFilter = 'all';
-    state.catalog.brandFilter = 'all';
-    Object.assign(state.catalog, { ...extraFilters, formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
-    state.catalog.spacious = false; state.catalog.similarTo = null;
-    state.catalog.minPrice = null; state.catalog.maxPrice = null;
-    state.screen = 'catalog';
-    window.scrollTo(0, 0);
-    render(); return;
+    showCompatibleCatalog(hits[0]?.slot || 'gpu', {search:q});
+    return;
   }
   if (act === 'pick_global_part') {
     const slot = el.dataset.slot, id = el.dataset.id;
     const part = findPart(slot, id);
-    state.globalSearchOpen = false;
-    state.catalog.slot = slot;
-    state.catalog.search = part ? part.name.split(' ').slice(0, 4).join(' ') : '';
-    state.catalog.onlyCompat = false;
-    state.catalog.statusFilter = 'all';
-    state.catalog.brandFilter = 'all';
-    Object.assign(state.catalog, { ...extraFilters, formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
-    state.catalog.spacious = false; state.catalog.similarTo = null;
-    state.catalog.minPrice = null; state.catalog.maxPrice = null;
-    state.screen = 'catalog';
-    window.scrollTo(0, 0);
-    render(); return;
+    showCompatibleCatalog(slot, {search:part ? part.name.split(' ').slice(0, 4).join(' ') : ''});
+    return;
   }
   if (act === 'home_stub') {
     showToast('В прототипе активен сценарий Конфигуратора ПК');
@@ -3998,21 +3982,9 @@ document.addEventListener('click', (e) => {
   }
 
   if (act === 'open_catalog') {
-    state.modal = null;
-    state.catalog.slot = el.dataset.slot;
-    state.catalog.search = '';
-    state.catalog.onlyCompat = el.dataset.slot === 'case' && Boolean(state.build.case);
-    state.catalog.sortBy = 'default';
-    state.catalog.statusFilter = 'all';
-    state.catalog.brandFilter = 'all';
-    Object.assign(state.catalog, { ...extraFilters, formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
-    state.catalog.spacious = false; state.catalog.similarTo = null;
-    state.catalog.minPrice = null; state.catalog.maxPrice = null;
-    state.catalog.lowRamOnly = false;
-    state.catalog.compactOnly = (el.dataset.slot === 'case' && state.brief.caseSize === 'Компактный');
-    state.screen = 'catalog';
-    window.scrollTo(0, 0);
-    render(); return;
+    const slot = el.dataset.slot;
+    showCompatibleCatalog(slot, {compactOnly:slot === 'case' && state.brief.caseSize === 'Компактный'});
+    return;
   }
   if (act === 'favorite_part') {
     const id = el.dataset.id;
@@ -4026,8 +3998,10 @@ document.addEventListener('click', (e) => {
     render(); return;
   }
   if (act === 'remove_catalog_filter') {
-    if (state.catalog.spacious) state.catalog.spacious = false;
-    else if (state.catalog.similarTo) state.catalog.similarTo = null;
+    const key = el.dataset.filter;
+    if (key === 'similar') state.catalog.similarTo = null;
+    else if (key === 'brand') state.catalog.brandFilter = 'all';
+    else if (['aquarium','spacious','compactOnly','lowRamOnly'].includes(key)) state.catalog[key] = false;
     else { state.catalog.onlyCompat = false; state.catalog.statusFilter = 'all'; }
     render(); return;
   }
@@ -4329,18 +4303,7 @@ document.addEventListener('keydown', (e) => {
     const q = state.globalSearch.trim();
     if (!q) return;
     const hits = searchAllParts(q);
-    state.globalSearchOpen = false;
-    state.catalog.slot = hits[0] ? hits[0].slot : 'gpu';
-    state.catalog.search = q;
-    state.catalog.onlyCompat = false;
-    state.catalog.statusFilter = 'all';
-    state.catalog.brandFilter = 'all';
-    Object.assign(state.catalog, { ...extraFilters, formFilter: 'all', colorFilter: 'all', windowOnly: false, fansOnly: false });
-    state.catalog.spacious = false; state.catalog.similarTo = null;
-    state.catalog.minPrice = null; state.catalog.maxPrice = null;
-    state.screen = 'catalog';
-    window.scrollTo(0, 0);
-    render();
+    showCompatibleCatalog(hits[0]?.slot || 'gpu', {search:q});
     return;
   }
   if (e.key === 'Tab') {
@@ -4382,6 +4345,6 @@ for (const { key } of ALL_SLOTS) {
 if (Object.values(state.build).some(Boolean)) state.screen = 'configurator';
 render();
 </script>
-<script src="./dns-mirror.js?v=231"></script>
+<script src="./dns-mirror.js?v=232"></script>
 </body>
 </html>

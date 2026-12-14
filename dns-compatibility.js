@@ -322,6 +322,7 @@ function renderCatalogFilters() {
               ${isCase ? `<label>Типоразмер<select class="input" id="all-filter-format">${options([['all','Все'], ...formats.map(name => [name,name])], c.formFilter || 'all')}</select></label>` : ''}
               <label class="catalog-filter-check"><input id="all-filter-size" type="checkbox" ${c.compactOnly || c.lowRamOnly ? 'checked' : ''}> ${isCase ? 'Компактные корпуса до 380 мм' : 'Память до 40 мм'}</label>`) : ''}
             ${isCase ? fieldset('appearance', `
+              ${check('aquarium','Корпус-аквариум')}
               <label>Цвет корпуса<select class="input" id="all-filter-color">${options([['all','Все'],['black','Чёрный'],['white','Белый']], c.colorFilter || 'all')}</select></label>
               <label class="catalog-filter-check"><input id="all-filter-window" type="checkbox" ${c.windowOnly ? 'checked' : ''}> Стеклянная панель</label>`) : ''}
             ${fieldset('compatibility', `<label>Статус совместимости<select class="input" id="all-filter-status">${options([
