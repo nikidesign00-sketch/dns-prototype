@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; worker-src blob:; connect-src wss://broker.emqx.io:8084 https://ntfy.sh">
+  <title>Наблюдение за тестом DNS</title>
+  <style>
+    * { box-sizing: border-box }
+    body { font: 16px/1.5 system-ui, sans-serif; color: #233447; background: #f3f5f7; margin: 0 }
+    main { max-width: 1200px; margin: auto; padding: 28px 20px }
+    h1 { margin-top: 0 }
+    h2 { font-size: 20px; margin: 0 0 12px }
+    section { background: white; border: 1px solid #d6dfe8; border-radius: 12px; padding: 16px; margin-top: 16px }
+    label { display: grid; gap: 4px; max-width: 100% }
+    input, select { font: inherit; max-width: 100%; padding: 6px }
+    table { text-align: left; width: 100%; border-collapse: collapse }
+    th, td { padding: 7px; border-bottom: 1px solid #d6dfe8; vertical-align: top }
+    .filters { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px }
+    .maps { display: grid; align-items: start; grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr); gap: 20px }
+    figure { margin: 0; min-width: 0 }
+    figcaption { margin-top: 8px; color: #344861 }
+    .map-scroll { max-height: 580px; overflow: auto; border: 1px solid #d6dfe8; }
+    canvas { display: block; width: 100%; background: #eaf0f6 }
+    .table-scroll { overflow: auto }
+    #message { min-height: 24px }
+    @media (max-width: 730px) { .maps { grid-template-columns: 1fr } }
+    button{font:inherit;border:1px solid #ddd;border-radius:8px;background:#fff;padding:6px 12px;cursor:pointer;align-self:end}
+    button:hover{background:#fff3e5}
+    #feed{font-size:14px;color:#425568} #presence p{background:#f5f7fa;padding:10px;border-radius:6px}
+    #network{color:#17643b}
+    #report{display:flex;flex-direction:column} #report[hidden]{display:none}
+    #report section:nth-child(2){order:-1}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Наблюдение за тестом DNS</h1>
+    <section>
+      <strong id="network">Откройте личную ссылку наблюдателя</strong>
+      <p id="cache"></p>
+      <div class="filters">
+        <label>Участники<select id="people"></select></label>
+        <label><span>Карта</span><select id="follow"><option value="yes">Следить за экраном</option><option value="no">Выбрать вручную</option></select></label>
+        <button id="csv">Скачать CSV</button><button id="tsv">Скачать TSV</button><button id="clear">Очистить историю</button>
+      </div>
+      <div id="presence"></div>
+      <p id="message" role="status"></p><input hidden id="files" type="file">
+      <div id="feed"></div>
+    </section>
+    <div id="report" hidden>
+      <section>
+        <h2>Прохождение заданий</h2><p>Цель — открыть сборку из рекомендаций. Незавершённые попытки учитываются через пять минут после ухода.</p>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Версия</th><th>Задание</th><th>Успех без подсказки</th><th>С подсказкой</th><th>Медиана до успеха</th><th>Возвраты в опросе</th><th>Где прервались</th></tr></thead>
+          <tbody id="metrics"></tbody>
+        </table></div>
+      </section>
+      <section>
+        <h2>Карты кликов и прокрутки</h2>
+        <div class="filters">
+          <label>Версия, экран, область и окно <select id="group"></select></label>
+          <label style="display:none">Задание <select id="task"><option value="">Все задания</option></select></label>
+        </div>
+        <div class="maps">
+          <figure>
+            <div class="map-scroll"><canvas id="clicks" width="480" height="300" aria-label="Карта плотности кликов"></canvas></div>
+            <figcaption id="click-caption"></figcaption>
+          </figure>
+          <figure>
+            <canvas id="depth" width="400" height="248" aria-label="Глубина прокрутки по посещениям"></canvas>
+            <figcaption id="depth-caption"></figcaption>
+            <table><tbody id="depth-summary"></tbody></table>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h2>Журнал действий</h2>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Время</th><th>Экран</th><th>Область</th><th>Действие</th><th>Задание</th><th>Координаты</th></tr></thead>
+          <tbody id="journal"></tbody>
+        </table></div>
+        <p id="journal-count"></p>
+      </section>
+    </div>
+  </main>
+  <script src="./dns-study-review.js"></script>
+  <script src="./vendor/mqtt.min.js"></script>
+  <script type="module" src="./dns-monitor.js?v=230"></script>
+</body>
+</html>

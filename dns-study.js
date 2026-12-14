@@ -1,12 +1,14 @@
 (() => {
   'use strict';
-  const version = 'dns-2.2.7';
-  if (new URLSearchParams(location.search).get('test') !== '1') {
+  const version = 'dns-2.3.0';
+  const mode = new URLSearchParams(location.search).get('test');
+  const live = mode === '1';
+  if (!live && mode !== 'manual') {
     window.dnsStudy = { view() {}, action() {} };
     return;
   }
 
-  const storageKey = 'dns-ux-test-v1';
+  const storageKey = live ? 'dns-auto-v1' : 'dns-ux-test-v1';
   const tasks = { 'DNS-01': 'Подбор сборки', 'DNS-02': 'Сравнение производительности', 'DNS-03': 'Замена комплектующего' };
   const columns = ['event_id', 'time', 'elapsed_ms', 'session_id', 'task_id', 'attempt_id', 'version', 'screen', 'surface',
     'visit_id', 'action', 'viewport_w', 'viewport_h', 'region_w', 'region_h', 'x', 'y', 'content_h', 'depth_pct'];
@@ -55,7 +57,14 @@
   let searchView = null;
   let minimized = Boolean(data.active);
 
+  let transport, stopped=false, left=0;
+  const lastKey='dns-auto-last';
+  function touch(away=false) {
+    if(!live||stopped||!data.active||(left && Date.now()-left>=300000))return;
+    try{localStorage.setItem(lastKey,JSON.stringify({session:data.session,active:data.active,at:Date.now(),away}))}catch{}
+  }
   function save() {
+    if(live){touch(document.hidden);transport?.change();return}
     try {
       sessionStorage.setItem(storageKey, JSON.stringify(data));
     } catch {
@@ -138,6 +147,23 @@
     if (!view || next.screen !== view.screen || next.surface !== view.surface) {
       flushSearch();
       view = { ...next };
+      if(live && !data.active && !stopped) {
+        let last;
+        try{last=JSON.parse(localStorage.getItem(lastKey))}catch{}
+        const resume=last && Date.now()-last.at<300000 && last.active;
+        data.session=resume?last.session:crypto.randomUUID();
+        data.active=resume?last.active:{task:'DNS-01',started:Date.now(),id:crypto.randomUUID()};
+        view.visit=crypto.randomUUID();
+        record(resume?'resume':'task_start');
+        const script=document.createElement('script');
+        script.src='./vendor/mqtt.min.js';
+        script.onload=async()=>{
+          const {stream}=await import('./dns-channel.js?v=230');
+          transport=await stream(data.rows,data.session,()=>stopped);
+          if(stopped)transport.stop();
+        };
+        document.head.append(script);
+      }
       startVisit();
     } else {
       view.selector = next.selector;
@@ -167,6 +193,10 @@
         : { region_w: innerWidth, region_h: innerHeight, content_h: innerHeight, x: event.clientX, y: event.clientY });
     }
     if (Object.hasOwn(actions, id)) record(actions[id]);
+    if(live && id==='load_preset' && !data.active.success){
+      data.active.success=true;
+      record('task_success');
+    }
   }
 
   function handleScroll(event) {
@@ -190,6 +220,10 @@
   }
 
   function drawControls() {
+    if(live){
+      picker.innerHTML=stopped?'':'<button data-study-control="leave">Идёт запись кликов и прокрутки. Остановить</button>';
+      return;
+    }
     const active = Boolean(data.active);
     picker.innerHTML = minimized
       ? '<button data-study-control="expand">UX-тест: запись идёт</button>'
@@ -213,6 +247,17 @@
   picker.addEventListener('click', event => {
     const command = event.target.closest('[data-study-control]')?.dataset.studyControl;
     if (!command) return;
+    if(live){
+      if(command==='leave'){
+        flushSearch();depth();record('task_stop');
+        stopped=true;data.active=null;
+        try{localStorage.removeItem(lastKey)}catch{}
+        transport?.stop();
+        drawControls();
+        history.replaceState(null,'',location.pathname+location.hash);
+      }
+      return;
+    }
     if (command === 'expand' || command === 'collapse') minimized = command === 'collapse';
     if (command === 'start') {
       const task = picker.querySelector('select').value;
@@ -234,6 +279,22 @@
     drawControls();
   });
 
+  if(live){
+
+    setInterval(()=>{if(!document.hidden)touch()},10000);
+    function visibility(){
+      if(document.hidden){left ||= Date.now();touch(true)}
+      else if(left && Date.now()-left>=300000 && !stopped){
+        stopped=true;
+        data.active=null;
+        location.reload();
+      }
+      else {left=0;touch()}
+    }
+    document.addEventListener('visibilitychange',visibility);
+    window.addEventListener('pagehide',()=>touch(true));
+    window.addEventListener('pageshow',visibility);
+  }
   window.dnsStudy = { view: setView, action };
   document.addEventListener('click', handleClick, { capture: true });
   document.addEventListener('scroll', handleScroll, { capture: true, passive: true });
