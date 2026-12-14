@@ -19,7 +19,7 @@ function proposalRow(part, slot, description) {
 }
 
 function workDialog(title, level, content) {
-  const color = { check: 'amber', conflict: 'red', unknown: 'muted', advice: 'blue' }[level] || 'muted';
+  const color = { ok: 'green', check: 'amber', conflict: 'red', unknown: 'muted', advice: 'blue' }[level] || 'muted';
   return `<div class="scrim" data-act="close_modal_scrim">
     <section class="modal work-dialog" role="dialog" aria-modal="true" aria-labelledby="compat-modal-title">
       <header class="work-dialog-head">
@@ -89,32 +89,54 @@ function renderConflictDialog(modal) {
   if (!part) return '';
   const trial = { ...state.build, [slot]: part.id };
   const relevant = evaluateBuild(trial, {}, new Set()).issues.filter(issue => issue.level === 'conflict' && issue.slots.includes(slot));
-  const issue = relevant[0];
+  const issue = relevant.find(item => item.id === modal.issueId) || relevant[0];
   if (!issue) return '';
   if (slot === 'case' && issue.id === 'mb_case_form') return renderCaseConflict({ ...modal, issues: relevant }, part, issue);
 
   const otherSlot = issue.slots.find(key => key !== slot);
-  const otherLabel = ALL_SLOTS.find(item => item.key === otherSlot)?.label;
   const currentPrice = evaluateBuild(state.build).partsTotal;
-  const allConflicts = evaluateBuild(trial, {}, new Set()).issues.filter(item => item.level === 'conflict');
-  const pair = (PARTS[otherSlot] || []).map(candidate => ({
-    candidate,
-    evaluated: evaluateBuild({ ...trial, [otherSlot]: candidate.id }, {}, new Set())
-  })).find(({ evaluated }) => allConflicts.length > 0 &&
-    !evaluated.issues.some(item => item.level === 'conflict' || item.level === 'unknown'));
+  const alreadyInstalled = state.build[slot] === part.id;
+  const replacementFor = key => (PARTS[key] || [])
+    .filter(candidate => candidate.id !== trial[key] && candidate.id !== state.build[key])
+    .sort((a,b) => a.price - b.price)
+    .map(candidate => ({
+      candidate, key,
+      evaluated: evaluateBuild({ ...trial, [key]: candidate.id }, {}, new Set())
+    })).find(({ evaluated }) => !evaluated.issues.some(item => ['conflict','unknown'].includes(item.level)));
+  const pair = replacementFor(otherSlot) || replacementFor(slot);
+  const twoChanges = pair && !alreadyInstalled && pair.key !== slot;
+  const similarSlot = alreadyInstalled && pair ? pair.key : slot;
+  const referenceId = similarSlot === slot ? part.id : state.build[similarSlot];
+  const similarButton = `<button class="btn-ghost-link" data-act="find_similar_part" data-slot="${similarSlot}" data-id="${referenceId}">Показать похожие</button>`;
   return workDialog('Конфликт комплектующих', 'conflict', `
     <h3>${esc(issue.title)}</h3>
-    ${relevant.slice(1).map(item => `<p>${esc(item.title)}</p>`).join('')}
+    ${relevant.filter(item => item !== issue).map(item => `<p>${esc(item.title)}</p>`).join('')}
     ${pair ? `
-      <div class="work-dialog-section"><strong>Совместимая пара</strong></div>
-      ${proposalRow(pair.candidate, otherSlot, `Устраняет конфликт. Изменение стоимости сборки: ${fmtSigned(pair.evaluated.partsTotal - currentPrice)}.`)}
+      <div class="work-dialog-section"><strong>${twoChanges ? 'Совместимая пара' : 'Подходящая замена'}</strong>${similarButton}</div>
+      ${!twoChanges ? '' : proposalRow(part, slot, 'Выбранная модель')}
+      ${proposalRow(pair.candidate, pair.key, `Устраняет конфликт. Изменение стоимости сборки: ${fmtSigned(pair.evaluated.partsTotal - currentPrice)}.`)}
       <div class="modal-foot">
-        <button class="btn" data-act="filter_compat_slot" data-slot="${slot}">Другие варианты</button>
-        <button class="btn btn-primary" data-act="apply_universal_fix" data-s1="${slot}" data-id1="${part.id}" data-s2="${otherSlot}" data-id2="${pair.candidate.id}">Заменить две детали</button>
+        <button class="btn" data-act="filter_compat_slot" data-slot="${similarSlot}">Другие варианты</button>
+        ${!twoChanges
+          ? `<button class="btn btn-primary" data-act="select_part" data-slot="${pair.key}" data-id="${pair.candidate.id}">${state.build[pair.key] ? 'Заменить' : 'Добавить'}</button>`
+          : `<button class="btn btn-primary" data-act="apply_universal_fix" data-s1="${slot}" data-id1="${part.id}" data-s2="${otherSlot}" data-id2="${pair.candidate.id}">Заменить две детали</button>`}
       </div>` : `
-      <p>${otherLabel ? `${esc(otherLabel)} и выбранная деталь требуют другой пары.` : 'Проверьте характеристики деталей.'}</p>
+      <div class="work-dialog-section"><strong>Другие модели</strong>${similarButton}</div>
+      <p>Одной заменой устранить все конфликты не получится. Проверьте совместимость остальных деталей.</p>
       <div class="modal-foot"><button class="btn btn-primary" data-act="filter_compat_slot" data-slot="${slot}">Показать совместимые</button></div>`}
   `);
+}
+
+function renderCatalogOk({slot, partId}) {
+  const part = findPart(slot, partId);
+  const current = state.build[slot] === partId;
+  return workDialog('Деталь совместима', 'ok', `
+    <p>По проверенным характеристикам конфликтов с выбранными комплектующими нет.</p>
+    ${proposalRow(part, slot, part.specs)}
+    <div class="modal-foot">
+      <button class="btn" data-act="close_modal">Вернуться в каталог</button>
+      ${current ? '' : `<button class="btn btn-primary" data-act="select_part" data-slot="${slot}" data-id="${partId}">${state.build[slot] ? 'Заменить' : 'Добавить'}</button>`}
+    </div>`);
 }
 
 function renderStatusDrawer(d) {

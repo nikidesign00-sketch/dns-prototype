@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const version = 'dns-2.2.4';
+  const version = 'dns-2.2.5';
   if (new URLSearchParams(location.search).get('test') !== '1') {
     window.dnsStudy = { view() {}, action() {} };
     return;
@@ -21,7 +21,7 @@
     open_catalog: 'catalog_open', back_to_cfg: 'catalog_back', clear_cat_search: 'catalog_search',
     set_brand_filter: 'catalog_filter', reset_cat_filters: 'catalog_filter', toggle_compact: 'catalog_filter',
     toggle_low_ram: 'catalog_filter', filter_compat_slot: 'catalog_filter', find_spacious_case: 'catalog_filter',
-    find_low_ram: 'catalog_filter', apply_all_filters: 'catalog_filter', open_all_filters: 'catalog_filters_open',
+    find_similar_part: 'catalog_filter', find_similar_case: 'catalog_filter', find_low_ram: 'catalog_filter', apply_all_filters: 'catalog_filter', open_all_filters: 'catalog_filters_open',
     open_issue: 'status_open', open_issue_by_id: 'status_open', preview_issue: 'status_open',
     open_preset_advice: 'status_open', open_conflict: 'status_open', open_clearance: 'status_open', confirm_unknown: 'status_open', select_part: 'replacement_select',
     apply_universal_fix: 'replacement_select', apply_manual_conflict: 'replacement_select',

@@ -8,7 +8,7 @@
 <title>DNS — интернет-магазин цифровой и бытовой техники (прототип Конфигуратора ПК)</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:,">
-<link href="./home-assets/fonts/pt-sans.css?v=2.2.4" rel="stylesheet">
+<link href="./home-assets/fonts/pt-sans.css?v=2.2.5" rel="stylesheet">
 <style>
   :root {
     --dns-orange-400: #FFA218;
@@ -658,8 +658,7 @@
     text-align: left;
     background: var(--dns-bg-surface);
   }
-  .pass-row:hover { background: var(--dns-bg-subtle); }
-  .pass-row.clickable-warn { background: #FFFDF8; }
+
 
   .acc-row-btn {
     width: 100%;
@@ -1478,16 +1477,16 @@
   .side-buy-compact .pass-row{padding:9px 14px;font-size:12.5px;}
   .modal-3d{max-width:820px;padding:0;overflow:hidden;}
 </style>
-<link rel="stylesheet" href="./dns-release.css?v=2.2.4">
+<link rel="stylesheet" href="./dns-release.css?v=2.2.5">
 </head>
 <body>
 <div id="app"></div>
 
-<script src="./dns-parts-data.js?v=2.2.4"></script>
-<script src="./dns-performance.js?v=2.2.4"></script>
-<script src="./dns-compatibility.js?v=2.2.4"></script>
-<script src="./dns-study.js?v=2.2.4"></script>
-<script src="./dns-menu-data.js?v=2.2.4"></script>
+<script src="./dns-parts-data.js?v=2.2.5"></script>
+<script src="./dns-performance.js?v=2.2.5"></script>
+<script src="./dns-compatibility.js?v=2.2.5"></script>
+<script src="./dns-study.js?v=2.2.5"></script>
+<script src="./dns-menu-data.js?v=2.2.5"></script>
 <script>
 // ==================== DATA CATALOG ====================
 const SLOTS = [
@@ -1560,7 +1559,7 @@ const state = {
   globalSearch: '',
   globalSearchOpen: false,
   perfTab: 'both',
-  selectedGame: 'cyberpunk',
+  performance: null,
   manualParts: {},
   acc: { extraSlots: false, compatDetails: false, perfPicker: false, verified: false, power: false, connectors: false },
   toast: null
@@ -1879,7 +1878,6 @@ function uiSvg(name, size = 18) {
   const map = {
     left: '<path d="M12.5 5l-5 5 5 5"/>',
     right: '<path d="M7.5 5l5 5-5 5"/>',
-    warning: '<path d="M9 3Q10 1 11 3L18 16Q19 18 17 18H3Q1 18 2 16Z M10 8v4m0 3h.01"/>',
     trash: '<path d="M4 5.5h12M7.5 5.5v-2h5v2M5.5 5.5l.8 10.5h7.4l.8-10.5M8.5 8.5v4.7M11.5 8.5v4.7"/>',
     replace: '<path d="M4.5 8C5.5 5.2 8.2 3.8 11.5 4.2c2.3.3 3.7 1.8 4.5 3.3M13.2 7.5h3l-.2-3M15.5 12c-1 2.8-3.7 4.2-7 3.8-2.3-.3-3.7-1.8-4.5-3.3M6.8 12.5h-3l.2 3"/>',
     more: '<circle cx="5" cy="10" r="1.2" fill="currentColor"/><circle cx="10" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/>',
@@ -2728,23 +2726,19 @@ function renderConfigurator() {
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8l3.5 3.5L13.5 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </div>` : `
         <button class="pass-row cfg-compat-summary" aria-expanded="${compatExpanded}" style="background:${compatRowBg};" data-act="toggle_acc" data-key="compatDetails">
-          <span><strong>${compatSummaryText}</strong>${compatSummaryIssue ? `<small>${!confCnt && compatSummaryIssue.checkType === 'tight_cooler' ? `Проверьте зазор кулера: ${compatSummaryIssue.gapMm} мм` : esc(compatSummaryIssue.short)}</small>` : ''}</span>
+          <span><strong>${compatSummaryText}</strong>${!compatExpanded && compatSummaryIssue ? `<small>${!confCnt && compatSummaryIssue.checkType === 'tight_cooler' ? `Проверьте зазор кулера: ${compatSummaryIssue.gapMm} мм` : esc(compatSummaryIssue.short)}</small>` : ''}</span>
           <span class="dns-link cfg-details">${compatExpanded ? 'Свернуть' : 'Детали'}<img src="./home-assets/figma/314f9fd18b6ef67b.svg" alt=""></span>
         </button>
         ${compatExpanded ? `
-          <div class="pass-row">
-            <span class="status-inline"><span class="dot-6 dot-green"></span><span>${ev.okChecks.length} проверок пройдено</span></span>
-            <span style="font-size:12px; color:var(--dns-text-muted);">совместимо</span>
+          <div class="cfg-checks">
+            <div class="cfg-check-row"><span class="dot-6 dot-green"></span><span>Проверок пройдено: ${ev.okChecks.length}</span></div>
+            ${ev.issues.map(iss => {
+              const color = { conflict: 'red', manual: 'muted', unknown: 'muted', check: 'amber', advice: 'blue' }[iss.level];
+              return `<button class="cfg-check-row" data-act="open_issue_by_id" data-id="${iss.id}">
+                <span class="dot-6 dot-${color}"></span><span>${esc(iss.short)}</span><span class="dns-link">Открыть</span>
+              </button>`;
+            }).join('')}
           </div>
-          ${ev.issues.map(iss => {
-            const dotCls = { conflict: 'dot-red', manual: 'dot-muted', unknown: 'dot-muted', check: 'dot-amber', advice: 'dot-blue' }[iss.level];
-            return `
-              <button class="pass-row ${iss.level === 'check' || iss.level === 'conflict' ? 'clickable-warn' : ''}" data-act="open_issue_by_id" data-id="${iss.id}">
-                <span class="status-inline"><span class="dot-6 ${dotCls}"></span><span>${esc(iss.short)}</span></span>
-                <span class="dns-link" style="font-size:12px;">открыть</span>
-              </button>
-            `;
-          }).join('')}
         ` : ''}
         `}
         <div class="side-checkout-body">
@@ -2763,19 +2757,20 @@ function renderConfigurator() {
 
   const performanceKey = Object.keys(PRESET_BUILDS).find(key => PRESET_BUILDS[key].parts.gpu === b.gpu)
     || (ev.gpu?.fps2k >= 100 ? 'pro' : ev.gpu?.fps2k >= 85 ? 'opt' : ev.gpu?.fps2k >= 60 ? 'eco' : 'lowfit');
-  const game = comparisonGames.find(([key]) => key === state.selectedGame);
-  const fps = fpsForScenario(performanceKey, state.selectedGame, state.brief.gameRes);
-  const blender = comparisonBlender.classroom[performanceKey];
+  const prefs = state.performance || defaultPerformance();
+  const game = comparisonGames.find(([key]) => key === prefs.game);
+  const scene = comparisonScenes.find(([key]) => key === prefs.scene);
+  const quality = comparisonSettings.find(([key]) => key === prefs.quality)[1];
+  const fps = fpsForScenario(performanceKey, prefs.game, prefs.resolution, prefs.quality);
+  const blender = comparisonBlender[prefs.scene][performanceKey];
   const perfHtml = !ev.gpu ? '' : `
     <div class="card cfg-performance">
       <div class="cfg-perf-heading">
         <h2>Производительность</h2>
-        <label class="cfg-game">Выбрать игру<select aria-label="Выбрать игру" data-game-select="1">
-          ${comparisonGames.map(([id, name]) => `<option value="${id}" ${id === state.selectedGame ? 'selected' : ''}>${name}</option>`).join('')}
-        </select></label>
+        <button class="btn-ghost-link cfg-edit-performance" data-act="open_comparison" data-id="${performanceKey}">Изменить</button>
       </div>
-      <div class="cfg-perf-row"><img src="${comparisonImage(game[0])}" alt=""><span><strong>${game[1]}</strong><small>${esc(state.brief.gameRes)}</small></span><b>${fps === null ? 'Нет данных' : `≈ ${fps} FPS`}</b></div>
-      <div class="cfg-perf-row"><img src="${comparisonImage('classroom')}" alt=""><span><strong>Blender</strong><small>Сцена Classroom</small></span><b>${blender ? `${integerFormat.format(blender)}<small>сэмплов/мин</small>` : 'Нет данных'}</b></div>
+      <div class="cfg-perf-row"><img src="${comparisonImage(game[0])}" alt=""><span><strong>${game[1]}</strong><small>${esc(prefs.resolution)}<br>Графика: ${quality.toLowerCase()}</small></span><b>${fps === null ? 'Нет данных' : `≈ ${fps} FPS`}</b></div>
+      <div class="cfg-perf-row"><img src="${comparisonImage(scene[0])}" alt=""><span><strong>Blender</strong><small>${scene[1]}<br>${sceneLevels[scene[0]]}</small></span><b>${blender ? `${integerFormat.format(blender)}<small>сэмплов/мин</small>` : 'Нет данных'}</b></div>
     </div>`;
 
   const groupedSlots = [
@@ -2897,7 +2892,9 @@ function renderCatalog() {
     const ids = new Set(compatibleCases(state.build, true).map(part => part.id));
     baseItems = baseItems.filter(it => ids.has(it.part.id));
   }
-  if (slot === 'case' && state.catalog.similarTo) {
+  const similar = findPart(slot, state.catalog.similarTo);
+  if (similar && slot !== 'case') baseItems = baseItems.filter(row => row.part.id !== similar.id);
+  if (slot === 'case' && similar) {
     const reference = findPart('case', state.catalog.similarTo);
     baseItems = baseItems.filter(it => it.part.id !== reference.id && it.part.color === reference.color);
   }
@@ -2936,6 +2933,11 @@ function renderCatalog() {
     const order = Object.keys(catalogCards);
     items.sort((a,b) => order.indexOf(a.part.id) - order.indexOf(b.part.id));
   }
+  if (similar && slot !== 'case' && filters.sortBy === 'default') {
+    const score = ({part}) => ['form','ramType','socket','gb','vramGb','watt','tier','fanMm']
+      .filter(field => similar[field] != null && part[field] === similar[field]).length;
+    items.sort((a,b) => score(b) - score(a) || Math.abs(a.part.price - similar.price) - Math.abs(b.part.price - similar.price));
+  }
   if (filters.groupBy === 'brand') items.sort((a,b) => a.brand.localeCompare(b.brand, 'ru'));
   const addedFilter = filters.stock || slot === 'case' && (filters.own || filters.rated || filters.reliable || filters.review || filters.usbC || filters.game);
   const caseOptions = addedFilter || slot === 'case' && Boolean(
@@ -2955,7 +2957,7 @@ function renderCatalog() {
 
       const statusClass = ({ ok: 'status-inline', conflict: 'pill pill-conflict', check: 'pill pill-check', advice: 'pill pill-advice' })[st.level] || 'pill pill-manual';
       const statusText = compatibilityTitle(st.level);
-      const statusTitle = st.level === 'ok' ? '<img src="./home-assets/figma/aeae608f4ed5efd2.svg" alt="">' : st.level === 'check' ? '<img src="./home-assets/figma/824d9517982cc293.svg" alt="">' : uiSvg(st.level === 'conflict' ? 'warning' : 'info', 16);
+      const statusTitle = st.level === 'ok' ? '<img src="./home-assets/figma/aeae608f4ed5efd2.svg" alt="">' : st.level === 'check' ? '<img src="./home-assets/figma/824d9517982cc293.svg" alt="">' : uiSvg(st.level === 'conflict' ? 'close' : 'info', 16);
       const statusAction = st.level === 'conflict' ? 'open_conflict' :
         slot === 'case' && iss?.checkType === 'tight_cooler' ? 'open_clearance' : 'preview_issue';
       const statusBadge = `<button class="${statusClass} status-detail catalog-status-badge" data-act="${statusAction}" data-slot="${slot}" data-id="${part.id}" aria-label="${statusText}" title="${statusText}">${statusTitle}</button>`;
@@ -3002,7 +3004,7 @@ function renderCatalog() {
   const checkFilter = (key,label) => `<label><input type="checkbox" data-extra-filter="${key}" ${filters[key] ? 'checked':''}>${label}</label>`;
   const stock = filters.stock || ['available','today','tomorrow','later'];
   const activeFilters = state.catalog.spacious ? 'С большим зазором' :
-    state.catalog.similarTo ? 'Похожие корпуса' : state.catalog.onlyCompat ? 'Совместимые товары' : '';
+    state.catalog.similarTo ? (slot === 'case' ? 'Похожие корпуса' : 'Похожие модели') : state.catalog.onlyCompat ? 'Совместимые товары' : '';
   const priceFilter = [state.catalog.minPrice == null ? '' : `от ${fmt(state.catalog.minPrice)}`,
     state.catalog.maxPrice == null ? '' : `до ${fmt(state.catalog.maxPrice)}`].filter(Boolean).join(' ');
   return `
@@ -3056,7 +3058,7 @@ function renderCatalog() {
               ['ok_only', `Совместимые товары (${cntOk})`],
               ['issues_only', `С конфликтами и проверками (${cntIssues})`]
             ].map(([k, l]) => `
-              <label class="flt-opt"><span class="flt-opt-l"><input type="radio" name="flt-st" value="${k}" ${state.catalog.statusFilter === k ? 'checked' : ''}> ${l}</span></label>
+              <label class="flt-opt"><span class="flt-opt-l"><input type="radio" name="flt-st" value="${k}" ${(state.catalog.onlyCompat ? 'ok_only' : state.catalog.statusFilter) === k ? 'checked' : ''}> ${l}</span></label>
             `).join('')}
           </div>
 
@@ -3266,6 +3268,7 @@ function renderModal() {
   if (!state.modal) return '';
   const m = state.modal;
 
+  if (m.type === 'catalog_ok') return renderCatalogOk(m);
   if (m.type === 'performance') return renderPerformanceDialog(m);
 
   if (m.type === 'conflict') return renderConflictDialog(m);
@@ -3372,7 +3375,7 @@ function renderModal() {
 
 function openBuildIssue(issue, slot, from = 'configurator', partId = state.build[slot], related = []) {
   if (issue?.level === 'conflict') {
-    state.modal = { type: 'conflict', slot, partId };
+    state.modal = { type: 'conflict', slot, partId, issueId: issue.id };
     return;
   }
   state.drawer = { type: issue?.level || 'ok', issue, slot, partId, from, issues: related };
@@ -3398,6 +3401,7 @@ function applyReplacement(entries, keep = false) {
 }
 
 function showCompatibleCatalog(slot, options = {}) {
+  catalogReturn = null;
   Object.assign(state.catalog, {
     ...extraFilters, slot, search: '', onlyCompat: true, statusFilter: 'ok_only', brandFilter: 'all',
     compactOnly: false, lowRamOnly: false, similarTo: null, spacious: false, minPrice: null, maxPrice: null,
@@ -3505,6 +3509,7 @@ function currentSurface() {
 
 let lastSurface = '';
 let focusReturn = null;
+let catalogReturn = null;
 const focusable = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]';
 
 function findPreviousControl(previous, within = document) {
@@ -3525,6 +3530,10 @@ function render() {
   const before = app.querySelector('.scrim:not([inert]) .modal, .drawer-scrim:not([inert]) .drawer');
   const oldScroll = before?.querySelector('[data-study-scroll]') || before;
   const oldScrollTop = oldScroll?.scrollTop ?? 0;
+  if (before?.classList.contains('catalog-modal') && state.modal) {
+    catalogReturn = { previous, top: oldScrollTop, items: before.querySelector('.catalog-items')?.scrollTop || 0 };
+  }
+  if (state.screen !== 'catalog') catalogReturn = null;
   document.body.classList.toggle('screen-home', state.screen === 'home');
   const mainHtml = state.screen === 'home'
     ? renderHome()
@@ -3548,7 +3557,15 @@ function render() {
       const area = overlay.querySelector('[data-study-scroll]') || overlay;
       area.scrollTop = oldScrollTop;
     }
-    const currentControl = findPreviousControl(previous, overlay);
+    const restoring = overlay.classList.contains('catalog-modal') && catalogReturn;
+    const currentControl = findPreviousControl(restoring ? restoring.previous : previous, overlay);
+    if (restoring) {
+      if (currentControl) {
+        overlay.querySelector('[data-study-scroll]').scrollTop = restoring.top;
+        overlay.querySelector('.catalog-items').scrollTop = restoring.items;
+      }
+      catalogReturn = null;
+    }
     if (!before || !currentControl || currentControl.matches('button, a')) {
       (currentControl || overlay.querySelector(focusable))?.focus({ preventScroll: true });
     }
@@ -3820,6 +3837,7 @@ document.addEventListener('click', (e) => {
   if (act === 'load_preset') {
     const p = PRESET_BUILDS[el.dataset.id];
     if (p) {
+      state.performance = null;
       state.loadedPresetName = p.name;
       state.build = { ...p.parts };
       state.prevSnapshot = null; state.verifiedChecks = new Set();
@@ -3953,14 +3971,19 @@ document.addEventListener('click', (e) => {
   if (act === 'open_preset_advice') { state.drawer = { type: 'advice', adviceType: el.dataset.advice || 'm2' }; render(); return; }
   if (act === 'open_comparison') {
     state.openPopover = null;
-    state.modal = { type: 'performance', preset: el.dataset.id, keys: getBuildPresetKeys(state.brief.budget),
-      tab: 'games', game: 'cyberpunk', scene: 'classroom', resolution: state.brief.gameRes, quality: 'high', offset: 0 };
+    const inBuild = state.screen === 'configurator';
+    const preset = el.dataset.id;
+    let keys = getBuildPresetKeys(state.brief.budget);
+    if (!keys.includes(preset)) keys = preset === 'lowfit' ? ['lowfit','eco','opt'] : ['eco','opt','pro'];
+    const prefs = inBuild ? (state.performance ||= defaultPerformance()) : defaultPerformance();
+    state.modal = { type: 'performance', preset, keys, inBuild, ...prefs,
+      tab: 'games', offset: prefs.game === comparisonGames.at(-1)[0] ? 1 : 0 };
     render(); return;
   }
   if (act === 'comparison_tab') { state.modal.tab = el.dataset.id; render(); return; }
   if (act === 'comparison_carousel') { state.modal.offset = 1 - state.modal.offset; render(); return; }
   if (act === 'comparison_pick') {
-    state.modal[state.modal.tab === 'games' ? 'game' : 'scene'] = el.dataset.id;
+    setPerformanceOption(state.modal.tab === 'games' ? 'game' : 'scene', el.dataset.id);
     render(); return;
   }
   if (act === 'dismiss_update') { state.prevSnapshot = null; render(); return; }
@@ -3994,6 +4017,10 @@ document.addEventListener('click', (e) => {
   }
   if (act === 'filter_compat_slot') {
     showCompatibleCatalog(el.dataset.slot || state.catalog.slot);
+    return;
+  }
+  if (act === 'find_similar_part') {
+    showCompatibleCatalog(el.dataset.slot, { similarTo: el.dataset.id, sortBy: 'default' });
     return;
   }
   if (act === 'find_similar_case') {
@@ -4075,7 +4102,7 @@ document.addEventListener('click', (e) => {
   if (act === 'open_issue' || act === 'open_issue_by_id') {
     const ev = evaluateBuild(state.build);
     const issue = act === 'open_issue' ? ev.slotStatus[el.dataset.slot]?.mainIssue : ev.issues.find(i => i.id === el.dataset.id);
-    const slot = el.dataset.slot || issue?.slots[0];
+    const slot = el.dataset.slot || issue?.slots.find(key => state.prevSnapshot && state.prevSnapshot.build[key] !== state.build[key]) || issue?.slots[0];
     if (!slot) return;
     state.modal = null;
     openBuildIssue(issue, slot, 'configurator', state.build[slot],
@@ -4085,6 +4112,10 @@ document.addEventListener('click', (e) => {
   if (act === 'preview_issue') {
     const part = findPart(el.dataset.slot, el.dataset.id);
     const { st, ev } = previewPartStatus(el.dataset.slot, part, state.build);
+    if (st.level === 'ok') {
+      state.modal = { type: 'catalog_ok', slot: el.dataset.slot, partId: part.id };
+      render(); return;
+    }
     openBuildIssue(st.mainIssue, el.dataset.slot, 'catalog', part.id,
       ev.issues.filter(item => item !== st.mainIssue && item.slots.includes(el.dataset.slot)));
     render(); return;
@@ -4128,6 +4159,7 @@ document.addEventListener('change', (e) => {
     state.catalog.statusFilter = t.value;
     state.catalog.onlyCompat = (t.value === 'ok_only');
     render();
+    document.querySelector('[name="flt-st"]:checked')?.focus({preventScroll:true});
   } else if (t.id === 'all-filter-status' || t.id === 'all-filter-compat') {
     const checked = t.id === 'all-filter-compat' ? t.checked : t.value === 'ok_only';
     document.querySelector('.all-filters-chip').hidden = !checked;
@@ -4148,12 +4180,10 @@ document.addEventListener('change', (e) => {
     state.catalog.sortBy = t.value; render();
   } else if (t.id === 'comparison-resolution' || t.id === 'comparison-quality') {
     dnsStudy.action('comparison_setting');
-    state.modal[t.id === 'comparison-resolution' ? 'resolution' : 'quality'] = t.value; render();
+    setPerformanceOption(t.id === 'comparison-resolution' ? 'resolution' : 'quality', t.value); render();
     document.getElementById(t.id).focus();
   } else if (t.id === 'quiz-budget-inp' || t.id === 'pop-budget-inp') {
     if (t.validity.valid) dnsStudy.action('budget_change');
-  } else if (t.dataset && t.dataset.gameSelect) {
-    state.selectedGame = t.value; render();
   }
 });
 

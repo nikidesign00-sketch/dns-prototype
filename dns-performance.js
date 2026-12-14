@@ -3,6 +3,8 @@ const comparisonGames = [
   ['alanwake', 'Alan Wake 2'], ['rdr2', 'Red Dead Redemption 2'], ['fortnite', 'Fortnite']
 ];
 const comparisonScenes = [['classroom', 'Classroom'], ['junkshop', 'Junkshop'], ['monster', 'Monster']];
+// Условная группировка сцен для выбора нагрузки в прототипе.
+const sceneLevels = { monster: 'Простая сцена', classroom: 'Средняя сложность', junkshop: 'Сложная сцена' };
 const comparisonGpu = { lowfit: 'RTX 3050', eco: 'RTX 5060', opt: 'RTX 5060 Ti', pro: 'RTX 5070' };
 const comparisonResolutions = [['Full HD', 'Full HD (1920 × 1080)'], ['2K (1440p)', '2K (2560 × 1440)'], ['4K', '4K (3840 × 2160)']];
 const comparisonSettings = [['medium', 'Средняя'], ['high', 'Высокая'], ['ultra', 'Ультра']];
@@ -30,6 +32,15 @@ function fpsForScenario(preset, game, resolution, quality = 'high') {
   return Number.isFinite(value) ? Math.round(value) : null;
 }
 
+function defaultPerformance() {
+  return { game: 'cyberpunk', scene: 'classroom', resolution: state.brief.gameRes, quality: 'high' };
+}
+
+function setPerformanceOption(field, value) {
+  state.modal[field] = value;
+  if (state.modal.inBuild) state.performance[field] = value;
+}
+
 function renderPerformanceDialog(modal) {
   const { preset, keys, tab, game, scene, resolution, quality, offset } = modal;
   const games = tab === 'games';
@@ -39,6 +50,12 @@ function renderPerformanceDialog(modal) {
     key, label: comparisonGpu[key], price: evaluateBuild(PRESET_BUILDS[key].parts, null, new Set()).totalWithService,
     value: games ? fpsForScenario(key, game, resolution, quality) : comparisonBlender[scene][key] ?? null
   }));
+  if (modal.inBuild) {
+    const current = rows.find(row => row.key === preset);
+    const build = evaluateBuild(state.build);
+    current.price = build.totalWithService;
+    current.label = build.gpu.name.match(/(?:RTX|GTX|RX)\s*\d+(?:\s*Ti)?/i)?.[0] || 'Ваша сборка';
+  }
   const max = Math.max(1, ...rows.map(row => row.value ?? 0));
   const index = rows.findIndex(row => row.key === preset);
   const selected = rows[index];
@@ -69,7 +86,7 @@ function renderPerformanceDialog(modal) {
           <div id="perf-tab-content" role="tabpanel" aria-labelledby="perf-${tab}-tab">
             <div class="perf-picks ${games ? 'perf-picks-games' : ''}">
               ${cards.map(([id, title]) => `<button class="perf-pick" data-act="comparison_pick" data-id="${id}" aria-pressed="${id === activeCard}">
-                <span class="perf-pick-art"><img src="${comparisonImage(id)}" alt=""></span><span>${title}</span>
+                <span class="perf-pick-art"><img src="${comparisonImage(id)}" alt=""></span><span>${title}${!games && modal.inBuild ? `<small class="scene-level">${sceneLevels[id]}</small>` : ''}</span>
               </button>`).join('')}
               ${games ? `<button class="perf-carousel" data-act="comparison_carousel" aria-label="${offset ? 'Предыдущая игра' : 'Следующая игра'}">${uiSvg(offset ? 'left' : 'right', 20)}</button>` : ''}
             </div>
