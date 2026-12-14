@@ -745,3 +745,30 @@ button.slot-status:hover > span { color: var(--dns-link); }
 .cfg-more .popover { inset: auto 0 calc(100% + 8px) auto; width: max-content; padding: 4px; border: 0; }
 .cfg-more .popover button { display: block; width: 100%; padding: 10px 12px; text-align: left; border-radius: 8px; }
 .cfg-parts-list { width: 100%; resize: vertical; font: inherit; }
+
+/* Figma 672:23281 */
+.drawer[data-status-panel] .drawer-hdr { flex: 0 0 64px; align-items: center; padding: 8px 16px 8px 20px; border: 0; background: #f6f6f6; }
+.drawer-hdr #status-drawer-title { display: flex; align-items: center; gap: 8px; }
+.drawer-hdr .icon-btn { width: 36px; height: 36px; border: 0; background: transparent; }
+.drawer-hdr .icon-btn:hover img { filter: brightness(.55); }
+.drawer[data-status-panel] .drawer-body,.catalog-status-content { display: flex; flex-direction: column; min-height: 0; gap: 20px; padding: 16px 20px; font-size: 14px; line-height: 20px; }
+.catalog-status-content { padding: 0; }
+.drawer[data-status-panel] .drawer-body > *, .catalog-status-content > * { flex: none; }
+.drawer[data-status-panel] .drawer-body h3,.catalog-status-content h3 { margin: 0; font-size: 16px; line-height: 22px; }
+.drawer-body h3 + p,.catalog-status-content h3 + p { margin-top: 4px; }
+.status-meter { height: 12px; background: #ff9f00; overflow: hidden; border-radius: 4px; margin-bottom: 8px; }
+.status-meter span { display: block; height: 100%; background: #d9d9d9; }
+.status-facts { margin: 0; }
+.status-facts div { min-height: 40px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.status-facts div + div { border-top: 1px solid #eee; }
+.status-facts dd { margin: 0; font-weight: 700; text-align: right; }
+.status-meter + dl div:last-child { font-weight: 700; }
+.drawer[data-status-panel] .drawer-foot { flex: none; flex-flow: row wrap; justify-content: flex-end; padding: 12px 20px 20px; border: 0; }
+.drawer-foot .btn { height: 44px; padding: 0 16px; font-size: 16px; line-height: 24px; border-radius: 12px; }
+.drawer-body .work-dialog-section { margin: 0; flex-wrap: wrap; font-size: 16px; }
+.drawer-body .work-dialog-section button { font-size: 14px; }
+.drawer-body .work-dialog-row { grid-template-columns: 52px minmax(0,1fr); column-gap: 12px; row-gap: 4px; padding: 12px; margin: -8px 0 0; }
+.drawer-body .work-dialog-row > span { grid-row: span 2; align-self: start; }
+.drawer-body .work-dialog-row b { grid-column: 2; font-size: 16px; }
+.drawer-body .work-dialog-row strong { overflow-wrap: anywhere; }
+.drawer-body .work-dialog-row small { margin-top: 4px; }

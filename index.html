@@ -8,7 +8,7 @@
 <title>DNS — интернет-магазин цифровой и бытовой техники (прототип Конфигуратора ПК)</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:,">
-<link href="./home-assets/fonts/pt-sans.css?v=2.2.6" rel="stylesheet">
+<link href="./home-assets/fonts/pt-sans.css?v=2.2.7" rel="stylesheet">
 <style>
   :root {
     --dns-orange-400: #FFA218;
@@ -1477,16 +1477,16 @@
   .side-buy-compact .pass-row{padding:9px 14px;font-size:12.5px;}
   .modal-3d{max-width:820px;padding:0;overflow:hidden;}
 </style>
-<link rel="stylesheet" href="./dns-release.css?v=2.2.6">
+<link rel="stylesheet" href="./dns-release.css?v=2.2.7">
 </head>
 <body>
 <div id="app"></div>
 
-<script src="./dns-parts-data.js?v=2.2.6"></script>
-<script src="./dns-performance.js?v=2.2.6"></script>
-<script src="./dns-compatibility.js?v=2.2.6"></script>
-<script src="./dns-study.js?v=2.2.6"></script>
-<script src="./dns-menu-data.js?v=2.2.6"></script>
+<script src="./dns-parts-data.js?v=2.2.7"></script>
+<script src="./dns-performance.js?v=2.2.7"></script>
+<script src="./dns-compatibility.js?v=2.2.7"></script>
+<script src="./dns-study.js?v=2.2.7"></script>
+<script src="./dns-menu-data.js?v=2.2.7"></script>
 <script>
 // ==================== DATA CATALOG ====================
 const SLOTS = [
@@ -3345,6 +3345,7 @@ function renderModal() {
   if (!state.modal) return '';
   const m = state.modal;
 
+  if (m.type === 'catalog_status') return renderStatusDrawer(m.status);
   if (m.type === 'catalog_ok') return renderCatalogOk(m);
   if (m.type === 'performance') return renderPerformanceDialog(m);
 
@@ -3452,11 +3453,11 @@ function renderModal() {
 }
 
 function openBuildIssue(issue, slot, from = 'configurator', partId = state.build[slot], related = []) {
-  if (issue?.level === 'conflict') {
-    state.modal = { type: 'conflict', slot, partId, issueId: issue.id };
-    return;
-  }
-  state.drawer = { type: issue?.level || 'ok', issue, slot, partId, from, issues: related };
+  const status = { type: issue?.level || 'ok', issue, issueId: issue?.id, slot, partId, from, issues: related };
+  state.drawer = null;
+  state.modal = null;
+  if (from === 'catalog') state.modal = { type: 'catalog_status', status };
+  else state.drawer = status;
 }
 
 function applyReplacement(entries, keep = false) {
@@ -3502,7 +3503,7 @@ function loadViewerScripts(){
       script.src=src;script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
     });
   }
-  return Promise.all([load('vendor/three.min.js'),load('pc-viewer.js?v=19')]);
+  return Promise.all([load('vendor/three.min.js'),load('pc-viewer.js?v=20')]);
 }
 let pendingInstalls=[];
 let lastViewerState='';
@@ -3540,7 +3541,7 @@ function mountBuildViewer(){
       pcViewer=createPcViewer({canvas,stage:viewerHost,onSelect(slot){
         state.pc3dSelected=slot;
         const issue=evaluateBuild(state.build).slotStatus[slot]?.mainIssue;
-        if(issue){state.modal=null;openBuildIssue(issue,slot);}
+        if(issue){state.modal=null;openBuildIssue(issue,slot,'configurator',state.build[slot],evaluateBuild(state.build).issues.filter(i=>i.id!==issue.id&&i.slots.includes(slot)));}
         render();
       }});
     }catch(error){
@@ -3574,7 +3575,8 @@ function currentSurface() {
   const screen = state.screen === 'catalog' ? `catalog-${state.catalog.slot}` :
     state.screen === 'results' && state.brief.budget < presetPrice(firstPresetForBrief(state.brief)) ? 'results-low-budget' : account;
   if (state.modal) {
-    const mode = state.modal.type === 'performance' ? `-${state.modal.tab}` : '';
+    const mode = state.modal.type === 'performance' ? `-${state.modal.tab}` :
+      state.modal.type === 'catalog_status' ? `-${state.modal.status.type}` : '';
     return { screen, surface: `modal/${state.modal.type}${mode}`, selector: '#app > .scrim:not([inert]) .modal' };
   }
   if (state.drawer) return { screen, surface: `drawer/${state.drawer.type}`, selector: '.drawer' };
@@ -4096,7 +4098,7 @@ document.addEventListener('click', (e) => {
     state.modal = { type: 'conflict', slot: el.dataset.slot || 'case', partId: el.dataset.id };
     render(); return;
   }
-  if (act === 'open_clearance') {
+  if (act === 'open_clearance' && state.screen === 'catalog') {
     const part = findPart('case', el.dataset.id);
     const issue = evaluateBuild({ ...state.build, case: part.id }, {}, new Set()).issues.find(item => item.id === 'cooler_tight');
     if (!issue) return;

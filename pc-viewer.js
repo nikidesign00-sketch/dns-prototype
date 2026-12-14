@@ -3236,7 +3236,7 @@ function createPcViewer(options={}) {
     advanceInstallation(now);
     renderer.render(scene,camera);
     paintHalo();
-    paintFit();
+    if (!embedded || !liveInfo) paintFit();
     if(!embedded&&!detailView&&!installation&&(moving||pinDirty)){positionPin();pinDirty=moving;}
     raf=requestAnimationFrame(animate);
   }
@@ -3246,41 +3246,72 @@ function createPcViewer(options={}) {
   let alertPass;
   function createHalo(){
     const mask = new THREE.WebGLRenderTarget(1,1);
-    const overlay = new THREE.Scene();
-    const outline = new THREE.ShaderMaterial({
-      uniforms:{mask:{value:mask.texture}, pixel:{value:new THREE.Vector2()}},
-      depthTest:false,depthWrite:false,transparent:true,toneMapped:false,
-      vertexShader:`varying vec2 v;
-        void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-      fragmentShader:`uniform sampler2D mask;
-        uniform vec2 pixel;
-        varying vec2 v;
-        void main(){
-          vec4 center=texture2D(mask,v);
-          vec3 color=center.rgb;
-          float edge=0., alertPass=0.;
-          for(int i=0;i<8;i++){
-            float a=float(i)*0.785398;
-            vec2 d=vec2(cos(a),sin(a))*pixel;
-            vec4 nearSample=texture2D(mask,v+d*1.25);
-            vec4 midSample=texture2D(mask,v+d*3.0);
-            vec4 farSample=texture2D(mask,v+d*6.0);
-            edge=max(edge,smoothstep(0.018,0.07,abs(nearSample.a-center.a)));
-            alertPass+=step(.035,abs(midSample.a-center.a))*.16+step(.035,abs(farSample.a-center.a))*.055;
-            if(center.a<.01){
-              if(farSample.a>.01)color=farSample.rgb;
-              if(midSample.a>.01)color=midSample.rgb;
-              if(nearSample.a>.01)color=nearSample.rgb;
-            }
-          }
-          float glow=min(.56,alertPass);
-          float alpha=max(edge*.96,glow+step(.01,center.a)*.055);
-          gl_FragColor=vec4(mix(color,vec3(1.),edge*.18),alpha);
-        }`
-    });
-    overlay.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),outline));
-    overlay.children[0].frustumCulled=false;
-    return {mask,overlay,outline,flat:new THREE.Scene(),sources:[],materials:new Map()};
+    const target = () => new THREE.WebGLRenderTarget(1,1,{depthBuffer:false});
+    const edge=target(), horizontal=target();
+    const pixel=new THREE.Vector2();
+    const plane=new THREE.PlaneGeometry(2,2);
+    function pass(uniforms,fragmentShader,composite=false){
+      const shader = new THREE.ShaderMaterial({
+        uniforms,depthTest:false,depthWrite:false,transparent:composite,toneMapped:false,
+        vertexShader:`varying vec2 v;
+          void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+        fragmentShader
+      });
+      const screen=new THREE.Scene();
+      const mesh=new THREE.Mesh(plane,shader);
+      mesh.frustumCulled=false;
+      screen.add(mesh);
+      return screen;
+    }
+    // Compute a thin, premultiplied edge on the supersampled silhouette.
+    // The chassis has the lowest ID, so a part in front keeps its own alert color.
+    const outline=pass({mask:{value:mask.texture},pixel:{value:pixel}},`
+      uniform sampler2D mask;
+      uniform vec2 pixel;
+      varying vec2 v;
+      void main(){
+        vec4 c=texture2D(mask,v);
+        vec4 top=c;
+        float coverage=0.;
+        for(int i=0;i<12;i++){
+          float a=float(i)*0.52359878;
+          vec4 n=texture2D(mask,v+vec2(cos(a),sin(a))*pixel*.78);
+          coverage+=smoothstep(.012,.065,abs(n.a-c.a));
+          if(n.a>top.a)top=n;
+        }
+        float t=smoothstep(.35,4.7,coverage);
+        gl_FragColor=vec4(top.rgb*t,t);
+      }`);
+    // Separable Gaussian glow. The narrow, unblurred core remains independent.
+    const blur=`
+      uniform sampler2D source;
+      uniform vec2 pixel;
+      varying vec2 v;
+      vec4 soften(vec2 d){
+        vec4 value=texture2D(source,v)*.137;
+        for(int j=1;j<=7;j++){
+          float x=float(j);
+          value+=(texture2D(source,v+x*d)+texture2D(source,v-x*d))*.137*exp(-x*x/18.);
+        }
+        return value;
+      }`;
+    const spread=pass({source:{value:edge.texture},pixel:{value:pixel}},blur+`
+      void main(){gl_FragColor=soften(vec2(pixel.x,0.));}`);
+    const overlay=pass({source:{value:horizontal.texture},core:{value:edge.texture},pixel:{value:pixel}},blur+`
+      uniform sampler2D core;
+      void main(){
+        vec4 mist=soften(vec2(0.,pixel.y));
+        vec2 d=.23*pixel;
+        vec4 line=.25*(texture2D(core,v+d)+texture2D(core,v-d)
+                      +texture2D(core,v+vec2(-d.x,d.y))+texture2D(core,v+vec2(d.x,-d.y)));
+        float base=min(.58,mist.a*1.65);
+        vec3 glow=mist.rgb/max(mist.a,.001);
+        vec3 ink=line.rgb/max(line.a,.001);
+        float a=line.a+base*(1.-line.a);
+        vec3 rgb=mix(glow,mix(ink,vec3(1.),.14),line.a/max(a,.001));
+        gl_FragColor=vec4(rgb,a);
+      }`,true);
+    return {mask,edge,horizontal,pixel,outline,spread,overlay,flat:new THREE.Scene(),sources:[],materials:new Map()};
   }
   function updateHalo(){
     if(!embedded || !liveInfo)return;
@@ -3310,11 +3341,14 @@ function createPcViewer(options={}) {
   }
   function paintHalo(){
     if(!alertPass?.sources.length||installation)return;
-    const {mask,flat,overlay,outline,sources}=alertPass;
+    const {mask,edge,horizontal,pixel,flat,outline,spread,overlay,sources}=alertPass;
     const w=stageBox.clientWidth,h=stageBox.clientHeight;
     if(!w||!h)return;
-    mask.setSize(w,h);
-    outline.uniforms.pixel.value.set(1/w,1/h);
+    const scale=Math.min(3,Math.max(2,renderer.getPixelRatio()*1.5),Math.sqrt(2300000/(w*h)));
+    mask.setSize(Math.round(w*scale),Math.round(h*scale));
+    edge.setSize(mask.width,mask.height);
+    horizontal.setSize(w,h);
+    pixel.set(1/w,1/h);
     for(const {source,proxy} of sources){
       proxy.visible=true;
       for(let node=source;node;node=node.parent)if(!node.visible){proxy.visible=false;break;}
@@ -3324,6 +3358,10 @@ function createPcViewer(options={}) {
     const auto=renderer.autoClear;
     renderer.setRenderTarget(mask);
     renderer.render(flat,camera);
+    renderer.setRenderTarget(edge);
+    renderer.render(outline,camera);
+    renderer.setRenderTarget(horizontal);
+    renderer.render(spread,camera);
     renderer.setRenderTarget(null);
     renderer.autoClear=false;
     renderer.render(overlay,camera);
