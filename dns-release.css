@@ -715,7 +715,7 @@ body .scrim .icon-btn[aria-label="Закрыть"]:hover, body .icon-btn[data-ac
 .case-choice input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .case-choice:has(input:focus-visible) { outline: 2px solid var(--dns-link); outline-offset: 2px; }
 .side-buy-compact .pass-row.cfg-compatible { min-height: 36px; padding: 8px 12px; line-height: 20px; background: #e9f8eb; }
-.cfg-compatible svg { color: #7d8580; }
+.cfg-compatible svg { color: #176b28; opacity: 1; }
 .cfg-edit-performance { font-size: 13px; font-weight: 700; }
 .cfg-viewer-card .cfg-viewer-preview { margin-top: 12px; border-radius: 12px; overflow: hidden; }
 .catalog-filters input[name="flt-st"] {
@@ -736,3 +736,12 @@ button.cfg-check-row:is(:hover,:focus-visible) { background: #f7f7f7; }
 .side-buy-compact .pass-row.cfg-compat-summary[aria-expanded=true] { min-height: 40px; }
 .cfg-checks .cfg-check-row .dot-6 { align-self: center; }
 .scene-level { display: block; color: var(--dns-text-secondary); font-size: 13px; }
+
+.slot-mid .slot-status { display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; white-space: nowrap; color: #333; font-size: 14px; font-weight: 400; line-height: 20px; }
+.slot-status > span { display: inline-flex; align-items: center; gap: 2px; }
+.slot-status img { display: block; }
+button.slot-status:hover > span { color: var(--dns-link); }
+.slot-row.slot-conflict { box-shadow: none; background: white; }
+.cfg-more .popover { inset: auto 0 calc(100% + 8px) auto; width: max-content; padding: 4px; border: 0; }
+.cfg-more .popover button { display: block; width: 100%; padding: 10px 12px; text-align: left; border-radius: 8px; }
+.cfg-parts-list { width: 100%; resize: vertical; font: inherit; }

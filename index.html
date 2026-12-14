@@ -8,7 +8,7 @@
 <title>DNS — интернет-магазин цифровой и бытовой техники (прототип Конфигуратора ПК)</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:,">
-<link href="./home-assets/fonts/pt-sans.css?v=2.2.5" rel="stylesheet">
+<link href="./home-assets/fonts/pt-sans.css?v=2.2.6" rel="stylesheet">
 <style>
   :root {
     --dns-orange-400: #FFA218;
@@ -1477,16 +1477,16 @@
   .side-buy-compact .pass-row{padding:9px 14px;font-size:12.5px;}
   .modal-3d{max-width:820px;padding:0;overflow:hidden;}
 </style>
-<link rel="stylesheet" href="./dns-release.css?v=2.2.5">
+<link rel="stylesheet" href="./dns-release.css?v=2.2.6">
 </head>
 <body>
 <div id="app"></div>
 
-<script src="./dns-parts-data.js?v=2.2.5"></script>
-<script src="./dns-performance.js?v=2.2.5"></script>
-<script src="./dns-compatibility.js?v=2.2.5"></script>
-<script src="./dns-study.js?v=2.2.5"></script>
-<script src="./dns-menu-data.js?v=2.2.5"></script>
+<script src="./dns-parts-data.js?v=2.2.6"></script>
+<script src="./dns-performance.js?v=2.2.6"></script>
+<script src="./dns-compatibility.js?v=2.2.6"></script>
+<script src="./dns-study.js?v=2.2.6"></script>
+<script src="./dns-menu-data.js?v=2.2.6"></script>
 <script>
 // ==================== DATA CATALOG ====================
 const SLOTS = [
@@ -2306,10 +2306,10 @@ function renderHome() {
   `;
 }
 
-function recommendationReasons(key, brief, fps, blender) {
+function recommendationReasons(key, brief) {
   const games = brief.tasks.includes('games');
   const render = brief.tasks.includes('3d');
-  const work = brief.tasks.includes('code') || brief.tasks.includes('office');
+  // 357:12083, вариант А для первого выбора.
   if (games && render && brief.tasks.length === 2 && brief.gameRes === '2K (1440p)') {
     return {
       lowfit: ['Для требовательных игр подойдут средние настройки графики в Full HD. В Blender вы сможете создать первую 3D-модель и посмотреть, как она выглядит при разном свете.'],
@@ -2318,16 +2318,77 @@ function recommendationReasons(key, brief, fps, blender) {
       pro: ['В играх в 2K можно играть с качеством графики «Ультра».', 'В Blender этот ПК быстрее обрабатывает каждый кадр.', 'Чем длиннее анимация, тем больше времени вы сэкономите.']
     }[key];
   }
-  return [
-    games && `Cyberpunk 2077 в ${brief.gameRes} на высоких настройках — около ${fps} FPS.`,
-    render && `В Blender на сцене Classroom — ${integerFormat.format(blender)} сэмплов в минуту.`,
-    (work || brief.tasks.includes('video')) && {
-      lowfit: 'Подойдёт для документов, учёбы и коротких роликов.',
-      eco: 'Можно редактировать фото и монтировать видео в Full HD.',
-      opt: 'Видеопамять пригодится для монтажа с эффектами.',
-      pro: 'На SSD объёмом 2 ТБ поместится больше исходников.'
-    }[key]
-  ].filter(Boolean);
+  const row = ['lowfit','eco','opt','pro'].indexOf(key);
+  const video = brief.tasks.includes('video');
+  const code = brief.tasks.includes('code');
+  const office = brief.tasks.includes('office');
+  const gameText = {
+    'Full HD': ['В требовательных играх начните со средних настроек.', 'В Full HD можно повысить качество теней.', 'В Full HD можно добавить отражения и сложное освещение.', 'Для игр в Full HD можно сэкономить на видеокарте.'],
+    '2K (1440p)': ['В Full HD игра будет идти плавнее, чем в 2K.', 'В 2K в требовательных играх стоит снизить качество теней.', 'В играх в 2K можно повысить качество теней и отражений.', 'В играх в 2K можно выбрать графику «Ультра».'],
+    '4K': ['Для плавной игры лучше перейти с 4K на Full HD.', 'В 4K начните со средних настроек или перейдите на 2K.', 'В 4K снизьте качество теней, чтобы игра шла плавнее.', 'В 4K движения в игре будут плавнее при тех же настройках.']
+  };
+  const lines = [];
+  if (games) lines.push(gameText[brief.gameRes][row]);
+  if (render) lines.push([
+    'В Blender можно создать и осветить первую модель.',
+    'В Blender можно собрать сцену из нескольких моделей.',
+    'В Blender хватит видеопамяти для сцен с мелкими деталями.',
+    'В Blender этот ПК быстрее обрабатывает каждый кадр.'
+  ][row]);
+  if (games && render && office && (video || code)) {
+    const combined = video && code ? [
+      'Подойдёт для учёбы, кода и коротких роликов.',
+      'Хватит памяти для учёбы, кода и монтажа в Full HD.',
+      'Можно вести урок по видеосвязи и показывать код и видео.',
+      'На SSD хватит места для уроков, видео и проектов.'
+    ] : code ? [
+      'Можно учиться писать код и работать с документами.',
+      'Можно открыть среду разработки и учебные материалы.',
+      'Можно запускать модели ИИ для работы с текстом.',
+      'Для учёбы и небольших программ хватит младшей сборки.'
+    ] : [
+      'Подойдёт для учёбы и монтажа коротких роликов.',
+      'Можно записывать уроки и монтировать их в Full HD.',
+      'Хватит памяти для видеомонтажа и работы с документами.',
+      'На SSD поместятся учебные материалы и исходники видео.'
+    ];
+    return [...lines, combined[row]];
+  }
+  if (video && code) lines.push([
+    'Подойдёт для учёбы, кода и монтажа коротких роликов.',
+    'Хватит памяти для монтажа в Full HD и редактора кода.',
+    'Видеопамять пригодится для эффектов и моделей ИИ.',
+    'На SSD хватит места для исходников видео и моделей ИИ.'
+  ][row]);
+  else if (video) lines.push([
+    'Можно обрабатывать фото и собирать короткие ролики.',
+    'Можно монтировать видео в Full HD с эффектами.',
+    'Видеопамять пригодится для цветокоррекции и эффектов.',
+    'На SSD поместится больше исходников для монтажа в 4K.'
+  ][row]);
+  else if (code) lines.push([
+    'Можно учиться писать код и запускать небольшие проекты.',
+    'Хватит памяти для редактора кода, браузера и базы данных.',
+    'В видеопамять поместится более крупная модель ИИ.',
+    'Процессор поможет быстрее собрать большой проект.'
+  ][row]);
+  if (office) lines.push([
+    'Можно работать с документами и учиться по видеосвязи.',
+    'Можно открыть большую таблицу и несколько программ.',
+    'Для документов и браузера можно выбрать ПК дешевле.',
+    'Для учёбы и офисных программ хватит и младшей сборки.'
+  ][row]);
+  if (games && lines.length === 1) {
+    const disk = findPart('ssd', PRESET_BUILDS[key].parts.ssd);
+    lines.push(`Если игра занимает 100 ГБ, на SSD поместится около ${Math.max(1,Math.floor((disk.gb-100)/100))} таких игр с запасом места для системы.`);
+  }
+  if (render && lines.length === 1) lines.push([
+    'Для первых уроков не придётся доплачивать за скорость рендера.',
+    'На кадр со множеством деталей уйдёт больше времени.',
+    'В сцене можно использовать больше объектов и текстур.',
+    'Чем длиннее анимация, тем больше времени вы сэкономите.'
+  ][row]);
+  return lines;
 }
 
 function renderResults() {
@@ -2415,7 +2476,7 @@ function renderResults() {
       ['Память', `${ram.gb} ГБ ${ram.ramType}`],
       ['SSD', drive.name.replace(/^.*?накопитель /, '') + (drive.gb >= 2000 ? `, ${drive.gb / 1000} ТБ` : '')]
     ];
-    const why = recommendationReasons(key, b, fps, blender);
+    const why = recommendationReasons(key, b);
     const role = isRecommended ? 'Рекомендуем для ваших задач' : key === 'lowfit' ? 'Базовый Full HD' :
       key === 'pro' ? 'С запасом' : key === 'eco' ? 'Экономнее' : 'Больше видеопамяти';
     return `
@@ -2554,6 +2615,22 @@ function renderSidebarViewer(b) {
   `;
 }
 
+// Figma 455:12465 — общая строка статуса для основных и дополнительных слотов.
+const slotLabels = {
+  ok: ['Совместимо', 'e90731f43b3c243f.svg'],
+  check: ['Проверить', 'fa64e03c96e826ae.svg'],
+  unknown: ['Нет данных', 'fa64e03c96e826ae.svg'],
+  conflict: ['Несовместимо', '71722b60d1143b09.svg'],
+  advice: ['Совет', '6c2aee7bbaf1af07.svg'],
+  manual: ['Оставлено', '74cdaa94e418514b.svg']
+};
+function slotLabel(slot, level) {
+  const [label, dot] = slotLabels[level];
+  const mark = `<img src="./home-assets/figma/${dot}" alt="">`;
+  if (level === 'ok') return `<span class="slot-status">${mark}${label}</span>`;
+  return `<button class="slot-status" data-act="open_issue" data-slot="${slot}">${mark}<span>${label}<img src="./home-assets/figma/56291b2d38eebb91.svg" alt=""></span></button>`;
+}
+
 function renderConfigurator() {
   const b = state.build;
   const ev = evaluateBuild(b);
@@ -2591,14 +2668,7 @@ function renderConfigurator() {
     }
 
     const st = ev.slotStatus[s.key];
-    const pillMap = {
-      conflict: 'pill-conflict',
-      manual: 'pill-manual',
-      check: 'pill-check',
-      advice: 'pill-advice'
-    };
-    const statusBlock = `<button class="status-detail ${st.level === 'ok' ? 'status-inline' : `pill ${pillMap[st.level] || 'pill-check'} pill-click`}" data-act="open_issue" data-slot="${s.key}">${st.level === 'ok' ? '<span class="dot-6 dot-green"></span>' : ''}${esc(compatibilityTitle(st.level))}${uiSvg('right',14)}</button>`;
-
+    const statusBlock = slotLabel(s.key, st.level);
     return `
       <div class="slot-row ${st.level === 'conflict' ? 'slot-conflict' : ''}">
         <div class="slot-thumb">${partImgHtml(s.key, p, 48)}</div>
@@ -2608,7 +2678,7 @@ function renderConfigurator() {
           <div class="slot-avail">В наличии <span class="dns-link">${p.stores}</span></div>
           <div class="slot-avail">Пункты выдачи <span class="dns-link">доступны</span></div>
         </div>
-        <div class="slot-mid ${st.level !== 'ok' ? 'new-added new-added-compact' : ''}" ${st.level !== 'ok' ? 'data-new-tag="Новый статус"' : ''}>${statusBlock}</div>
+        <div class="slot-mid">${statusBlock}</div>
         <div class="slot-controls">
           <button class="icon-btn" title="Убрать" data-act="remove_part" data-slot="${s.key}">${uiSvg('trash', 18)}</button>
           <div class="qty-stepper"><span>−</span><span>1</span><span>+</span></div>
@@ -2637,9 +2707,7 @@ function renderConfigurator() {
       `;
     }
     const st = ev.slotStatus[s.key] || { level: 'ok', label: 'Совместимо' };
-    const statusBlock = st.level === 'ok'
-      ? `<span class="status-inline"><span class="dot-6 dot-green"></span><span>Совместимо</span></span>`
-      : `<button class="pill pill-conflict pill-click" data-act="open_issue" data-slot="${s.key}">${esc(st.label)}</button>`;
+    const statusBlock = slotLabel(s.key, st.level);
     return `
       <div class="slot-row ${st.level === 'conflict' ? 'slot-conflict' : ''}">
         <div class="slot-thumb">${partImgHtml(s.key, p, 48)}</div>
@@ -2696,8 +2764,8 @@ function renderConfigurator() {
   } else {
     const compatSummaryText = confCnt
       ? `Есть конфликты (${confCnt})`
-      : ev.issues.some(i => ['unknown','manual'].includes(i.level)) ? 'Совместимость проверена частично'
       : ev.emptyRequired.length ? 'Выбраны не все детали'
+      : ev.issues.some(i => ['unknown','manual'].includes(i.level)) ? 'Совместимость проверена частично'
       : chkCnt && ev.issues.some(i => i.level === 'check' && i.checkType !== 'tight_cooler') ? 'Требуется проверка'
       : `${ev.totalItemsCount} из ${ev.totalItemsCount} деталей совместимы`;
     const compatSummaryIssue = ev.issues.find(issue => issue.level === (confCnt ? 'conflict' : 'check'));
@@ -2719,19 +2787,22 @@ function renderConfigurator() {
             <span class="dns-toggle-track"></span>
           </label>
         </div>
-        ${ev.dnsBlockedReason && !confCnt ? `<div style="padding:0 16px 12px; font-size:13px; color:var(--dns-text-secondary);">${esc(ev.dnsBlockedReason)}</div>` : ''}
+        ${ev.dnsBlockedReason && !confCnt && !ev.emptyRequired.length ? `<div style="padding:0 16px 12px; font-size:13px; color:var(--dns-text-secondary);">${esc(ev.dnsBlockedReason)}</div>` : ''}
         ${compatible ? `
           <div class="pass-row cfg-compat-summary cfg-compatible" role="status">
             <strong>Все детали совместимы</strong>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8l3.5 3.5L13.5 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </div>` : `
         <button class="pass-row cfg-compat-summary" aria-expanded="${compatExpanded}" style="background:${compatRowBg};" data-act="toggle_acc" data-key="compatDetails">
-          <span><strong>${compatSummaryText}</strong>${!compatExpanded && compatSummaryIssue ? `<small>${!confCnt && compatSummaryIssue.checkType === 'tight_cooler' ? `Проверьте зазор кулера: ${compatSummaryIssue.gapMm} мм` : esc(compatSummaryIssue.short)}</small>` : ''}</span>
+          <span><strong>${compatSummaryText}</strong>${!compatExpanded && ev.emptyRequired.length && !confCnt ? `<small>${ev.emptyRequired.map(item => esc(item.label)).join(', ')}</small>` : !compatExpanded && compatSummaryIssue ? `<small>${!confCnt && compatSummaryIssue.checkType === 'tight_cooler' ? `Проверьте зазор кулера: ${compatSummaryIssue.gapMm} мм` : esc(compatSummaryIssue.short)}</small>` : ''}</span>
           <span class="dns-link cfg-details">${compatExpanded ? 'Свернуть' : 'Детали'}<img src="./home-assets/figma/314f9fd18b6ef67b.svg" alt=""></span>
         </button>
         ${compatExpanded ? `
           <div class="cfg-checks">
-            <div class="cfg-check-row"><span class="dot-6 dot-green"></span><span>Проверок пройдено: ${ev.okChecks.length}</span></div>
+            ${ev.emptyRequired.map(item => `<button class="cfg-check-row" data-act="open_catalog" data-slot="${item.key}">
+              <span class="dot-6 dot-muted"></span><span>${esc(item.label)}</span><span class="dns-link">Добавить</span>
+            </button>`).join('')}
+            ${!ev.emptyRequired.length ? `<div class="cfg-check-row"><span class="dot-6 dot-green"></span><span>Проверок пройдено: ${ev.okChecks.length}</span></div>` : ''}
             ${ev.issues.map(iss => {
               const color = { conflict: 'red', manual: 'muted', unknown: 'muted', check: 'amber', advice: 'blue' }[iss.level];
               return `<button class="cfg-check-row" data-act="open_issue_by_id" data-id="${iss.id}">
@@ -2746,7 +2817,13 @@ function renderConfigurator() {
           <div class="side-sec-btns">
             <button class="btn btn-soft" data-act="copy_link">Сохранить</button>
             <button class="btn btn-soft" data-act="clear_build">Очистить</button>
-            <button class="icon-btn" data-act="open_club" title="Обсудить в Клубе DNS">${uiSvg('more', 17)}</button>
+            <div class="chip-wrap cfg-more">
+              <button class="icon-btn" aria-label="Другие действия со сборкой" aria-expanded="${state.openPopover === 'build'}" data-act="build_actions">${uiSvg('more', 17)}</button>
+              ${state.openPopover === 'build' ? `<div class="popover">
+                <button data-act="copy_link">Скопировать ссылку</button>
+                <button data-act="copy_parts">Скопировать список деталей</button>
+              </div>` : ''}
+            </div>
           </div>
         </div>
       </div>
@@ -3274,6 +3351,7 @@ function renderModal() {
   if (m.type === 'conflict') return renderConflictDialog(m);
   if (m.type === 'clearance') return renderClearanceDialog(m);
   if (m.type === 'catalog_filters') return renderCatalogFilters();
+  if (m.type === 'parts_list') return workDialog('Список деталей', 'ok', `<textarea readonly aria-label="Список деталей" rows="10" class="cfg-parts-list">${esc(m.text)}</textarea>`);
   if (m.type === 'share') return workDialog('Ссылка на сборку', 'ok', `<label class="result-menu-label">Скопируйте ссылку
     <input class="input" type="url" readonly value="${esc(m.url)}">
     </label><div class="modal-foot"><button class="btn" data-act="close_modal">Закрыть</button></div>`);
@@ -3424,7 +3502,7 @@ function loadViewerScripts(){
       script.src=src;script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
     });
   }
-  return Promise.all([load('vendor/three.min.js'),load('pc-viewer.js?v=18')]);
+  return Promise.all([load('vendor/three.min.js'),load('pc-viewer.js?v=19')]);
 }
 let pendingInstalls=[];
 let lastViewerState='';
@@ -3479,7 +3557,7 @@ function mountBuildViewer(){
   for(const {key} of VIEWER_SLOTS){
     parts[key]=findPart(key,state.build[key]);
     const level=ev.slotStatus[key]?.level;
-    status[key]={cls:level==='conflict'?'pill-err':level==='check'?'pill-warn':'pill-ok'};
+    status[key]={level,cls:level==='conflict'?'pill-err':level==='check'||level==='unknown'?'pill-warn':'pill-ok'};
   }
   const selected=state.pc3dSelected||ev.issues[0]?.slots[0]||Object.keys(parts).find(k=>parts[k])||'gpu';
   const signature=JSON.stringify([state.build,selected,status,isModal]);
@@ -3626,6 +3704,22 @@ document.addEventListener('click', (e) => {
   }
 
   const act = el.dataset.act;
+  if (act === 'build_actions') {
+    state.openPopover = state.openPopover === 'build' ? null : 'build';
+    render(); return;
+  }
+  if (state.openPopover === 'build') {
+    state.openPopover = null;
+    if (act === 'copy_link' || act === 'copy_parts') render();
+  }
+  if (act === 'copy_parts') {
+    const text = ALL_SLOTS.map(({key}) => findPart(key, state.build[key])).filter(Boolean)
+      .map(part => `${part.name} — ${fmt(part.price)}`).join('\n');
+    (navigator.clipboard?.writeText(text) || Promise.reject()).then(() => showToast('Список деталей скопирован'), () => {
+      state.modal = { type: 'parts_list', text }; render();
+    });
+    return;
+  }
   if (act !== 'toggle_catalog_menu' && act !== 'set_cat_tab' && state.catalogMenuOpen) {
     state.catalogMenuOpen = false;
   }
@@ -3864,6 +3958,7 @@ document.addEventListener('click', (e) => {
   }
   if (act === 'remove_part') {
     state.build[el.dataset.slot] = null;
+    state.verifiedChecks = new Set();
     delete state.manualParts[el.dataset.slot];
     state.prevSnapshot = null;
     render(); return;

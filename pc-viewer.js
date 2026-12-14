@@ -3235,10 +3235,102 @@ function createPcViewer(options={}) {
     if(spinning)for(const rotor of spinFans)rotor.rotation.z+=2.5*dt;
     advanceInstallation(now);
     renderer.render(scene,camera);
+    paintHalo();
     paintFit();
     if(!embedded&&!detailView&&!installation&&(moving||pinDirty)){positionPin();pinDirty=moving;}
     raf=requestAnimationFrame(animate);
   }
+  // Render alerted parts only, using the same geometry and world transforms as the PC.
+  // Alpha encodes slot identity so neighboring parts of the same color keep their edges.
+  const alertColors = { conflict: 0xff3838, check: 0xff9d00, unknown: 0xff9d00, advice: 0x007de3 };
+  let alertPass;
+  function createHalo(){
+    const mask = new THREE.WebGLRenderTarget(1,1);
+    const overlay = new THREE.Scene();
+    const outline = new THREE.ShaderMaterial({
+      uniforms:{mask:{value:mask.texture}, pixel:{value:new THREE.Vector2()}},
+      depthTest:false,depthWrite:false,transparent:true,toneMapped:false,
+      vertexShader:`varying vec2 v;
+        void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+      fragmentShader:`uniform sampler2D mask;
+        uniform vec2 pixel;
+        varying vec2 v;
+        void main(){
+          vec4 center=texture2D(mask,v);
+          vec3 color=center.rgb;
+          float edge=0., alertPass=0.;
+          for(int i=0;i<8;i++){
+            float a=float(i)*0.785398;
+            vec2 d=vec2(cos(a),sin(a))*pixel;
+            vec4 nearSample=texture2D(mask,v+d*1.25);
+            vec4 midSample=texture2D(mask,v+d*3.0);
+            vec4 farSample=texture2D(mask,v+d*6.0);
+            edge=max(edge,smoothstep(0.018,0.07,abs(nearSample.a-center.a)));
+            alertPass+=step(.035,abs(midSample.a-center.a))*.16+step(.035,abs(farSample.a-center.a))*.055;
+            if(center.a<.01){
+              if(farSample.a>.01)color=farSample.rgb;
+              if(midSample.a>.01)color=midSample.rgb;
+              if(nearSample.a>.01)color=nearSample.rgb;
+            }
+          }
+          float glow=min(.56,alertPass);
+          float alpha=max(edge*.96,glow+step(.01,center.a)*.055);
+          gl_FragColor=vec4(mix(color,vec3(1.),edge*.18),alpha);
+        }`
+    });
+    overlay.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),outline));
+    overlay.children[0].frustumCulled=false;
+    return {mask,overlay,outline,flat:new THREE.Scene(),sources:[],materials:new Map()};
+  }
+  function updateHalo(){
+    if(!embedded || !liveInfo)return;
+    const active=installationOrder.filter(key=>slotPresent(key)&&hardware[key]&&alertColors[liveInfo[key]?.level]);
+    if(!active.length&&!alertPass)return;
+    alertPass ||= createHalo();
+    alertPass.flat.clear();
+    alertPass.sources.length=0;
+    for(const key of active){
+      const level=liveInfo[key].level;
+      const code=key+level;
+      if(!alertPass.materials.has(code)){
+        const material=new THREE.MeshBasicMaterial({color:alertColors[level],side:THREE.DoubleSide,
+          depthWrite:key!=='case',toneMapped:false,transparent:true,blending:THREE.NoBlending,
+          opacity:(installationOrder.indexOf(key)+1)/12});
+        alertPass.materials.set(code,material);
+      }
+      hardware[key].traverse(source=>{
+        if(!source.isMesh||source.isInstancedMesh)return;
+        const proxy=new THREE.Mesh(source.geometry,alertPass.materials.get(code));
+        proxy.matrixAutoUpdate=false;
+        proxy.renderOrder=key==='case'?-1:0;
+        alertPass.flat.add(proxy);
+        alertPass.sources.push({source,proxy});
+      });
+    }
+  }
+  function paintHalo(){
+    if(!alertPass?.sources.length||installation)return;
+    const {mask,flat,overlay,outline,sources}=alertPass;
+    const w=stageBox.clientWidth,h=stageBox.clientHeight;
+    if(!w||!h)return;
+    mask.setSize(w,h);
+    outline.uniforms.pixel.value.set(1/w,1/h);
+    for(const {source,proxy} of sources){
+      proxy.visible=true;
+      for(let node=source;node;node=node.parent)if(!node.visible){proxy.visible=false;break;}
+      proxy.matrix.copy(source.matrixWorld);
+      proxy.matrixWorldNeedsUpdate=true;
+    }
+    const auto=renderer.autoClear;
+    renderer.setRenderTarget(mask);
+    renderer.render(flat,camera);
+    renderer.setRenderTarget(null);
+    renderer.autoClear=false;
+    renderer.render(overlay,camera);
+    renderer.autoClear=auto;
+  }
+
+
   function sync(payload){
     finishInstallation();
     const previous=configured;
@@ -3279,6 +3371,7 @@ function createPcViewer(options={}) {
     positionCoolingFit(configured.case);
     applyPresence();
     applyHighlightMaterials();
+    updateHalo();
     const keys=installationOrder.filter(slotPresent);
     const regroup=!previous||Boolean(previous.case)!==Boolean(configured.case)||
       previous.case?.caseLayout!==configured.case?.caseLayout||(!configured.case&&payload.install.length);
