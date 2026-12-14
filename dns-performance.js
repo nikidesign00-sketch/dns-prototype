@@ -9,11 +9,11 @@ const comparisonSettings = [['medium', 'Средняя'], ['high', 'Высока
 
 // Согласованные тестовые значения 678:23515. Прежняя ветка RTX 3050 — 347:12245.
 const comparisonFps = { lowfit: 32, eco: 60, opt: 71, pro: 97 };
-// Blender Open Data, снимок 12.12.2026, медианы по GPU и сценам.
+// lowfit — демонстрационные числа. Остальные — Blender Open Data, снимок 12.12.2026, медианы по GPU и сценам.
 const comparisonBlender = {
-  classroom: { eco: 984, opt: 1133, pro: 1562 },
-  junkshop: { eco: 963, opt: 1131, pro: 1696 },
-  monster: { eco: 1725, opt: 2033, pro: 2895 }
+  classroom: { lowfit: 490, eco: 984, opt: 1133, pro: 1562 },
+  junkshop: { lowfit: 470, eco: 963, opt: 1131, pro: 1696 },
+  monster: { lowfit: 845, eco: 1725, opt: 2033, pro: 2895 }
 };
 const integerFormat = new Intl.NumberFormat('ru-RU');
 
@@ -22,8 +22,12 @@ function comparisonImage(id) {
 }
 
 function fpsForScenario(preset, game, resolution, quality = 'high') {
-  if (game !== 'cyberpunk' || resolution !== '2K (1440p)' || quality !== 'high') return null;
-  return comparisonFps[preset] ?? null;
+  // D-014. Коэффициенты для ЮТ, не результаты замеров.
+  const scene = { cyberpunk: 1, bg3: 1.32, cs2: 3.2, alanwake: .78, rdr2: 1.18, fortnite: 1.54 };
+  const pixels = { 'Full HD': 1.45, '2K (1440p)': 1, '4K': .56 };
+  const detail = { medium: 1.24, high: 1, ultra: .8 };
+  const value = comparisonFps[preset] * scene[game] * pixels[resolution] * detail[quality];
+  return Number.isFinite(value) ? Math.round(value) : null;
 }
 
 function renderPerformanceDialog(modal) {
@@ -67,7 +71,7 @@ function renderPerformanceDialog(modal) {
               ${cards.map(([id, title]) => `<button class="perf-pick" data-act="comparison_pick" data-id="${id}" aria-pressed="${id === activeCard}">
                 <span class="perf-pick-art"><img src="${comparisonImage(id)}" alt=""></span><span>${title}</span>
               </button>`).join('')}
-              ${games ? `<button class="perf-carousel" data-act="comparison_carousel" aria-label="${offset ? 'Предыдущая игра' : 'Следующая игра'}">${offset ? '‹' : '›'}</button>` : ''}
+              ${games ? `<button class="perf-carousel" data-act="comparison_carousel" aria-label="${offset ? 'Предыдущая игра' : 'Следующая игра'}">${uiSvg(offset ? 'left' : 'right', 20)}</button>` : ''}
             </div>
             <div class="perf-settings">
               ${games ? `<label>Разрешение: <select id="comparison-resolution">${options(comparisonResolutions, resolution)}</select></label>
@@ -85,8 +89,8 @@ function renderPerformanceDialog(modal) {
               </li>`).join('')}
             </ul>
             <div class="perf-explainer"><strong>${comparison}</strong><span>Разница в цене: ${fmt(Math.abs(selected.price - neighbor.price))}</span></div>
-            <div class="perf-method">${games ? 'Условные FPS для теста интерфейса. Cyberpunk 2077: высокая графика, без трассировки лучей.'
-              : 'Медиана по каждой видеокарте. Чем больше сэмплов в минуту, тем быстрее рендер. <a href="https://opendata.blender.org/" target="_blank" rel="noopener noreferrer">Blender Open Data</a>'}</div>
+            <div class="perf-method">${games ? 'FPS показывает, сколько кадров в секунду выводит игра. Значения условные, без трассировки лучей.'
+              : keys.includes('lowfit') ? 'Для RTX 3050 показан условный результат. Чем больше сэмплов в минуту, тем быстрее рендер.' : 'Медиана по каждой видеокарте. Чем больше сэмплов в минуту, тем быстрее рендер. <a href="https://opendata.blender.org/" target="_blank" rel="noopener noreferrer">Blender Open Data</a>'}</div>
           </div>
         </div>
       </section>

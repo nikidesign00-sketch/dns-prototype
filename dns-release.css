@@ -132,7 +132,7 @@ html { scrollbar-gutter: stable; }
 .dns-catdrop-item { padding-block: 9px; }
 .quiz-budget-input { width: 100%; background: var(--dns-bg-subtle); }
 .perf-dialog-head .icon-btn, .work-dialog-head .icon-btn { border-color: transparent; background: transparent; }
-.perf-dialog-head .icon-btn:hover, .work-dialog-head .icon-btn:hover { background: white; }
+
 .catalog-scrim { padding: 0 30px; }
 .catalog-modal { width: min(1380px, 100%); max-width: none; max-height: 100dvh; height: 100dvh; background: #f5f5f5; padding: 0; gap: 0; overflow: hidden; }
 .catalog-modal > .work-dialog-head { min-height: 58px; background: white; padding-left: 20px; }
@@ -678,3 +678,39 @@ html:has(.dns-header.with-catalog-menu) { overflow: hidden; }
 .unavailable-filter { cursor: default; color: #858585; }
 .all-filters-group details[open] { padding-bottom: 12px; }
 .all-filters-group .catalog-price-filter { padding: 4px; border: 0; min-width: 0; }
+
+/* 409:12991, 146:10056 */
+.side-buy-compact .configuration-total { margin: 0 16px; padding: 14px 0 13px; align-items: center; font-size: 16px; line-height: 26px; }
+.side-buy-compact .side-price-lg { font-size: 20px; line-height: 26px; }
+.side-buy-compact .side-sub { font-size: 13px; font-weight: 400; line-height: 18px; color: #777; margin-top: 4px; }
+.side-buy-compact .side-row-split { height: 52px; border: 0; }
+.cfg-service,.cfg-details,.cfg-head-actions button,.slot-row .status-detail,.perf-carousel { display: inline-flex; align-items: center; gap: 4px; }
+.cfg-service { font-size: 16px; }
+.cfg-details { font-size: 13px; font-weight: bold; }
+[aria-expanded=true] .cfg-details img { transform: rotate(180deg); }
+.side-buy-compact .dns-toggle { width: 40px; }
+.side-buy-compact .dns-toggle input:checked + .dns-toggle-track:after { transform: translateX(20px); }
+.side-buy-compact .pass-row.cfg-compat-summary { min-height: 60px; font-size: 14px; border-radius: 8px; }
+.cfg-compat-summary small { font-size: 13px; line-height: 18px; margin: 0; }
+.side-buy-compact .side-checkout-body { border: 0; gap: 8px; }
+.side-buy-compact .btn-l { font-size: 16px; }
+.side-sec-btns .btn-soft,.side-sec-btns .icon-btn { height: 44px; font-weight: 400; font-size: 16px; border: none; background: #f7f7f7; border-radius: 12px; }
+.side-sec-btns .icon-btn { width: 44px; }
+.side-sec-btns button:hover { background: #eee; }
+.cfg-viewer-card { padding: 14px 16px 16px; }
+.cfg-viewer-tabs { height: 36px; border-radius: 8px; background: #f2f2f2; padding: 2px; }
+.cfg-viewer-tabs button { height: 32px; min-width: 64px; border: none; border-radius: 6px; font-size: 16px; }
+.cfg-viewer-tabs button[aria-pressed=true] { box-shadow: 0 1px 4px #0002; }
+.cfg-viewer-reset { margin-top: 14px; }
+.cfg-help { display: inline-grid; place-items: center; width: 16px; height: 16px; background: transparent; padding: 0; border: 0; position: relative; }
+.cfg-help::before { content: ''; position: absolute; inset: -4px; }
+.cfg-help img { display: block; }
+#cfg-tip { position: fixed; z-index: 99999; max-width: min(280px,100vw - 24px); background: #333; color: white; font-size: 14px; line-height: 20px; padding: 10px 12px; border-radius: 8px; pointer-events: none; }
+.cfg-game,.perf-settings select { padding: 0 20px 0 0; background: transparent url("./home-assets/figma/314f9fd18b6ef67b.svg") right center no-repeat; cursor: pointer; }
+.cfg-game { position: relative; font-size: 13px; font-weight: bold; color: var(--dns-link); }
+.cfg-game select { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; opacity: 0; }
+.cfg-game:focus-within { outline: 2px solid currentColor; }
+.perf-settings select { appearance: none; field-sizing: content; }
+.perf-carousel { justify-content: center; }
+.catalog-purchase .btn { white-space: nowrap; }
+body .scrim .icon-btn[aria-label="Закрыть"]:hover, body .icon-btn[data-act^="close"]:hover { background: transparent; border-color: transparent; box-shadow: none; color: #333; }

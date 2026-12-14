@@ -8,7 +8,7 @@
 <title>DNS — интернет-магазин цифровой и бытовой техники (прототип Конфигуратора ПК)</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:,">
-<link href="./home-assets/fonts/pt-sans.css?v=2.2.2" rel="stylesheet">
+<link href="./home-assets/fonts/pt-sans.css?v=2.2.3" rel="stylesheet">
 <style>
   :root {
     --dns-orange-400: #FFA218;
@@ -1478,16 +1478,16 @@
   .side-buy-compact .pass-row{padding:9px 14px;font-size:12.5px;}
   .modal-3d{max-width:820px;padding:0;overflow:hidden;}
 </style>
-<link rel="stylesheet" href="./dns-release.css?v=2.2.2">
+<link rel="stylesheet" href="./dns-release.css?v=2.2.3">
 </head>
 <body>
 <div id="app"></div>
 
-<script src="./dns-parts-data.js?v=2.2.2"></script>
-<script src="./dns-performance.js"></script>
-<script src="./dns-compatibility.js?v=2.2.2"></script>
-<script src="./dns-study.js?v=2.2.2"></script>
-<script src="./dns-menu-data.js?v=2.2.2"></script>
+<script src="./dns-parts-data.js?v=2.2.3"></script>
+<script src="./dns-performance.js?v=2.2.3"></script>
+<script src="./dns-compatibility.js?v=2.2.3"></script>
+<script src="./dns-study.js?v=2.2.3"></script>
+<script src="./dns-menu-data.js?v=2.2.3"></script>
 <script>
 // ==================== DATA CATALOG ====================
 const SLOTS = [
@@ -1877,6 +1877,9 @@ function hwSvg(slot, size = 40, color = '#8C8C8C') {
 
 function uiSvg(name, size = 18) {
   const map = {
+    left: '<path d="M12.5 5l-5 5 5 5"/>',
+    right: '<path d="M7.5 5l5 5-5 5"/>',
+    warning: '<path d="M9 3Q10 1 11 3L18 16Q19 18 17 18H3Q1 18 2 16Z M10 8v4m0 3h.01"/>',
     trash: '<path d="M4 5.5h12M7.5 5.5v-2h5v2M5.5 5.5l.8 10.5h7.4l.8-10.5M8.5 8.5v4.7M11.5 8.5v4.7"/>',
     replace: '<path d="M4.5 8C5.5 5.2 8.2 3.8 11.5 4.2c2.3.3 3.7 1.8 4.5 3.3M13.2 7.5h3l-.2-3M15.5 12c-1 2.8-3.7 4.2-7 3.8-2.3-.3-3.7-1.8-4.5-3.3M6.8 12.5h-3l.2 3"/>',
     more: '<circle cx="5" cy="10" r="1.2" fill="currentColor"/><circle cx="10" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/>',
@@ -2007,7 +2010,7 @@ function renderHeader() {
           <div class="dns-global-search">
             <input type="text" id="global-search-inp" aria-label="Поиск по сайту" value="${esc(state.globalSearch)}" placeholder="Поиск по сайту" autocomplete="off">
             <div class="dns-search-tools">
-              ${state.globalSearch ? '<button data-act="clear_global_search" aria-label="Очистить поиск">×</button>' :
+              ${state.globalSearch ? `<button data-act="clear_global_search" aria-label="Очистить поиск">${uiSvg('close')}</button>` :
                 `<button type="button" data-act="home_stub" aria-label="Поиск по фото">${headerArt('camera')}</button>`}
               <span class="dns-vdiv"></span>
               <button data-act="submit_global_search" aria-label="Найти">${headerArt('search')}</button>
@@ -2070,8 +2073,8 @@ function renderGlobalSearchDropdown() {
 }
 
 function homeCarouselButtons(track) {
-  return `<button class="home-carousel-button home-carousel-prev" type="button" data-act="scroll_home_row" data-track="${track}" data-direction="-1" aria-label="Прокрутить влево" disabled>‹</button>
-    <button class="home-carousel-button home-carousel-next" type="button" data-act="scroll_home_row" data-track="${track}" data-direction="1" aria-label="Прокрутить вправо">›</button>`;
+  return `<button class="home-carousel-button home-carousel-prev" type="button" data-act="scroll_home_row" data-track="${track}" data-direction="-1" aria-label="Прокрутить влево" disabled>${uiSvg('left')}</button>
+    <button class="home-carousel-button home-carousel-next" type="button" data-act="scroll_home_row" data-track="${track}" data-direction="1" aria-label="Прокрутить вправо">${uiSvg('right')}</button>`;
 }
 
 function renderHome() {
@@ -2309,7 +2312,7 @@ function recommendationReasons(key, brief, fps, blender) {
   const games = brief.tasks.includes('games');
   const render = brief.tasks.includes('3d');
   const work = brief.tasks.includes('code') || brief.tasks.includes('office');
-  if (games && render && brief.tasks.length === 2 && fps !== null) {
+  if (games && render && brief.tasks.length === 2 && brief.gameRes === '2K (1440p)') {
     return {
       lowfit: ['Для требовательных игр подойдут средние настройки графики в Full HD. В Blender вы сможете создать первую 3D-модель и посмотреть, как она выглядит при разном свете.'],
       eco: ['В 2K можно играть на высоких настройках графики.', 'В требовательных играх стоит снизить качество теней.', 'В Blender можно собрать сцену из нескольких моделей.'],
@@ -2318,11 +2321,14 @@ function recommendationReasons(key, brief, fps, blender) {
     }[key];
   }
   return [
-    games && (fps === null ? 'Для выбранного разрешения пока нет сопоставимых тестов.' : 'Сравните средний FPS в Cyberpunk 2077 на высоких настройках.'),
-    render && (blender ? 'Скорость рендера в Blender измерена на сцене Classroom.' : 'Для рендера Blender в этом варианте нет данных.'),
-    brief.tasks.includes('video')
-      ? (work ? 'Для работы и монтажа сравните процессор, память и SSD.' : 'Для монтажа сравните процессор и объём памяти.')
-      : work && 'Для работы сравните объём памяти и накопителя.'
+    games && `Cyberpunk 2077 в ${brief.gameRes} на высоких настройках — около ${fps} FPS.`,
+    render && `В Blender на сцене Classroom — ${integerFormat.format(blender)} сэмплов в минуту.`,
+    (work || brief.tasks.includes('video')) && {
+      lowfit: 'Подойдёт для документов, учёбы и коротких роликов.',
+      eco: 'Можно редактировать фото и монтировать видео в Full HD.',
+      opt: 'Видеопамять пригодится для монтажа с эффектами.',
+      pro: 'На SSD объёмом 2 ТБ поместится больше исходников.'
+    }[key]
   ].filter(Boolean);
 }
 
@@ -2486,6 +2492,49 @@ function renderCasePhoto(part) {
   </figure>`;
 }
 
+function helpButton(label, text) {
+  return `<button type="button" class="cfg-help" aria-label="${esc(label)}" data-tip="${esc(text)}"><img width="16" height="16" src="./home-assets/figma/5d74546d28d875b1.svg" alt=""></button>`;
+}
+
+let tipAnchor, pinnedTip;
+function hideHelp() {
+  tipAnchor?.removeAttribute('aria-describedby');
+  document.getElementById('cfg-tip')?.remove();
+  tipAnchor = pinnedTip = null;
+}
+function showHelp(anchor) {
+  if (tipAnchor === anchor) return;
+  hideHelp();
+  tipAnchor = anchor;
+  const tip = document.createElement('div');
+  tip.id = 'cfg-tip';
+  tip.setAttribute('role','tooltip');
+  tip.textContent = anchor.dataset.tip;
+  anchor.setAttribute('aria-describedby', tip.id);
+  document.body.append(tip);
+  const r = anchor.getBoundingClientRect();
+  tip.style.left = Math.max(12, Math.min(innerWidth - tip.offsetWidth - 12, r.left + r.width/2 - tip.offsetWidth/2)) + 'px';
+  tip.style.top = (r.top > tip.offsetHeight + 12 ? r.top - tip.offsetHeight - 8 : r.bottom + 8) + 'px';
+}
+for (const event of ['pointerover','focusin','click']) {
+  document.addEventListener(event, e => {
+    const anchor = e.target.closest?.('[data-tip]');
+    if (!anchor) {
+      if (event !== 'pointerover') hideHelp();
+      return;
+    }
+    if (event === 'click' && pinnedTip === anchor) return hideHelp();
+    showHelp(anchor);
+    if (event === 'click') pinnedTip = anchor;
+  }, true);
+}
+for (const event of ['pointerout','focusout']) {
+  document.addEventListener(event, e => {
+    if (tipAnchor?.contains(e.target) && !tipAnchor.contains(e.relatedTarget) && (!pinnedTip || event === 'focusout')) hideHelp();
+  });
+}
+window.addEventListener('scroll', hideHelp, true);
+window.addEventListener('resize', hideHelp);
 function renderSidebarViewer(b) {
   const photo = state.cfgViewMode === 'photo';
   const expanded = state.modal?.type === 'viewer3d';
@@ -2495,7 +2544,7 @@ function renderSidebarViewer(b) {
         <button data-act="set_cfg_view" data-val="3d" aria-pressed="${!photo}">3D</button>
         <button data-act="set_cfg_view" data-val="photo" aria-pressed="${photo}">Фото</button>
       </div>
-      ${!photo ? `<span class="cfg-viewer-info" title="Модель показывает примерное расположение комплектующих">${uiSvg('info', 16)}</span>` : ''}
+      ${!photo ? helpButton('О модели 3D', 'Модель показывает примерное расположение комплектующих. Ваш ПК может выглядеть иначе. Чтобы повернуть модель, перетащите её мышью.') : ''}
       <button class="btn-ghost-link cfg-viewer-expand" data-act="open_viewer_modal">Развернуть</button>
     </div>
     ${photo ? renderCasePhoto(findPart('case', b.case)) : `
@@ -2550,7 +2599,7 @@ function renderConfigurator() {
       check: 'pill-check',
       advice: 'pill-advice'
     };
-    const statusBlock = `<button class="status-detail ${st.level === 'ok' ? 'status-inline' : `pill ${pillMap[st.level] || 'pill-check'} pill-click`}" data-act="open_issue" data-slot="${s.key}">${st.level === 'ok' ? '<span class="dot-6 dot-green"></span>' : ''}${esc(compatibilityTitle(st.level))} ›</button>`;
+    const statusBlock = `<button class="status-detail ${st.level === 'ok' ? 'status-inline' : `pill ${pillMap[st.level] || 'pill-check'} pill-click`}" data-act="open_issue" data-slot="${s.key}">${st.level === 'ok' ? '<span class="dot-6 dot-green"></span>' : ''}${esc(compatibilityTitle(st.level))}${uiSvg('right',14)}</button>`;
 
     return `
       <div class="slot-row ${st.level === 'conflict' ? 'slot-conflict' : ''}">
@@ -2649,31 +2698,30 @@ function renderConfigurator() {
   } else {
     const compatSummaryText = confCnt
       ? `Есть конфликты (${confCnt})`
-      : chkCnt ? `${ev.totalItemsCount} деталей, требуется проверка` : 'Все детали совместимы';
-    const compatSummaryIssue = ev.issues.find(issue => issue.level === 'check');
+      : ev.issues.some(i => ['unknown','manual'].includes(i.level)) ? 'Совместимость проверена частично'
+      : chkCnt && ev.issues.some(i => i.level === 'check' && i.checkType !== 'tight_cooler') ? 'Требуется проверка'
+      : `${ev.totalItemsCount} из ${ev.totalItemsCount} деталей совместимы`;
+    const compatSummaryIssue = ev.issues.find(issue => issue.level === (confCnt ? 'conflict' : 'check'));
     const compatRowBg = confCnt ? '#FEEAEA' : chkCnt ? '#fff6dc' : '#e8f6e8';
-    const compatExpanded = state.acc.compatDetails || confCnt > 0;
+    const compatExpanded = Boolean(state.acc.compatDetails);
 
     topSidebarCard = `
       <div class="card side-buy-compact">
         <div class="side-totals configuration-total">
-          <div><strong>${ev.totalItemsCount} товаров</strong><div class="side-sub">Тестовый каталог</div></div>
-          <div class="side-price-lg">${fmt(ev.totalWithService)}</div>
+          <div><strong>${ev.totalItemsCount} ${['товар','товара','товара','товара'][ev.totalItemsCount-1] || 'товаров'}</strong><div class="side-sub">При заказе <span class="dns-link">завтра</span></div></div>
+          <div class="side-price-lg">${fmt(ev.totalWithService)}<div class="side-sub">от ${fmt(Math.floor(ev.totalWithService/10))}/мес.</div></div>
         </div>
         <div class="side-row-split">
-          <span style="display:inline-flex; align-items:center; gap:6px; font-size:13px;">
-            <span>Услуга сборки 5 099 ₽</span>
-            <span style="color:var(--dns-text-muted);">${uiSvg('info', 15)}</span>
-          </span>
+          <div class="cfg-service">Услуга сборки 5 099 ₽ ${helpButton('Об услуге сборки',ev.dnsBlockedReason || 'Специалисты DNS соберут компьютер из выбранных деталей. Стоимость услуги добавится к сумме заказа.')}</div>
           <label class="dns-toggle" title="${ev.dnsBlockedReason ? esc(ev.dnsBlockedReason) : 'Включить сборку DNS'}">
-            <input type="checkbox" id="chk-dns-asm-cfg" ${state.brief.dnsAssembly && !ev.dnsBlockedReason ? 'checked' : ''} ${ev.dnsBlockedReason ? 'disabled' : ''}>
+            <input type="checkbox" id="chk-dns-asm-cfg" aria-label="Услуга сборки" ${state.brief.dnsAssembly && !ev.dnsBlockedReason ? 'checked' : ''} ${ev.dnsBlockedReason ? 'disabled' : ''}>
             <span class="dns-toggle-track"></span>
           </label>
         </div>
-        ${ev.dnsBlockedReason ? `<div style="padding:7px 14px; background:var(--dns-bg-subtle); font-size:11px; color:var(--dns-text-muted); border-bottom:1px solid var(--dns-border-subtle);">${esc(ev.dnsBlockedReason)}</div>` : ''}
-        <button class="pass-row cfg-compat-summary" style="background:${compatRowBg};" data-act="toggle_acc" data-key="compatDetails">
-          <span><strong>${compatSummaryText}</strong>${compatSummaryIssue ? `<small>${esc(compatSummaryIssue.short)}</small>` : ''}</span>
-          <span class="dns-link" style="font-size:12px; font-weight:700;">${compatExpanded ? 'Свернуть ▴' : 'Детали ▾'}</span>
+        ${ev.dnsBlockedReason && !confCnt ? `<div style="padding:0 16px 12px; font-size:13px; color:var(--dns-text-secondary);">${esc(ev.dnsBlockedReason)}</div>` : ''}
+        <button class="pass-row cfg-compat-summary" aria-expanded="${compatExpanded}" style="background:${compatRowBg};" data-act="toggle_acc" data-key="compatDetails">
+          <span><strong>${compatSummaryText}</strong>${compatSummaryIssue ? `<small>${!confCnt && compatSummaryIssue.checkType === 'tight_cooler' ? `Проверьте зазор кулера: ${compatSummaryIssue.gapMm} мм` : esc(compatSummaryIssue.short)}</small>` : ''}</span>
+          <span class="dns-link cfg-details">${compatExpanded ? 'Свернуть' : 'Детали'}<img src="./home-assets/figma/314f9fd18b6ef67b.svg" alt=""></span>
         </button>
         ${compatExpanded ? `
           <div class="pass-row">
@@ -2693,9 +2741,9 @@ function renderConfigurator() {
         <div class="side-checkout-body">
           <button class="btn btn-primary btn-l" data-act="open_cart">Перейти к оформлению</button>
           <div class="side-sec-btns">
-            <button class="btn btn-soft" style="height:34px; font-size:13px;" data-act="copy_link">Сохранить</button>
-            <button class="btn btn-soft" style="height:34px; font-size:13px;" data-act="clear_build">Очистить</button>
-            <button class="icon-btn" style="width:34px; height:34px;" data-act="open_club" title="Обсудить в Клубе DNS">${uiSvg('more', 17)}</button>
+            <button class="btn btn-soft" data-act="copy_link">Сохранить</button>
+            <button class="btn btn-soft" data-act="clear_build">Очистить</button>
+            <button class="icon-btn" data-act="open_club" title="Обсудить в Клубе DNS">${uiSvg('more', 17)}</button>
           </div>
         </div>
       </div>
@@ -2704,19 +2752,16 @@ function renderConfigurator() {
 
   const compatPassportHtml = '';
 
-  const performanceKey = Object.keys(PRESET_BUILDS).find(key => {
-    const p = PRESET_BUILDS[key].parts;
-    return ['cpu', 'gpu', 'ram'].every(slot => p[slot] === b[slot]);
-  });
-  const blenderKey = Object.keys(PRESET_BUILDS).find(key => PRESET_BUILDS[key].parts.gpu === b.gpu);
+  const performanceKey = Object.keys(PRESET_BUILDS).find(key => PRESET_BUILDS[key].parts.gpu === b.gpu)
+    || (ev.gpu?.fps2k >= 100 ? 'pro' : ev.gpu?.fps2k >= 85 ? 'opt' : ev.gpu?.fps2k >= 60 ? 'eco' : 'lowfit');
   const game = comparisonGames.find(([key]) => key === state.selectedGame);
   const fps = fpsForScenario(performanceKey, state.selectedGame, state.brief.gameRes);
-  const blender = comparisonBlender.classroom[blenderKey];
+  const blender = comparisonBlender.classroom[performanceKey];
   const perfHtml = !ev.gpu ? '' : `
     <div class="card cfg-performance">
       <div class="cfg-perf-heading">
         <h2>Производительность</h2>
-        <label><span class="a11y-hidden">Выбрать игру</span><select data-game-select="1">
+        <label class="cfg-game">Выбрать игру<select aria-label="Выбрать игру" data-game-select="1">
           ${comparisonGames.map(([id, name]) => `<option value="${id}" ${id === state.selectedGame ? 'selected' : ''}>${name}</option>`).join('')}
         </select></label>
       </div>
@@ -2734,7 +2779,7 @@ function renderConfigurator() {
           <h1>${hasAny && confCnt ? 'Конфигуратор ПК — есть конфликт' : hasAny && state.prevSnapshot ? 'Конфигуратор ПК — после замены' : 'Конфигуратор ПК'}</h1>
         </div>
         ${hasAny ? `<div class="cfg-head-actions">
-          <button class="btn-ghost-link" data-act="jump" data-to="results">← К 3 вариантам</button>
+          <button class="btn-ghost-link" data-act="jump" data-to="results">${uiSvg('left',16)}К 3 вариантам</button>
           <button class="btn-ghost-link" data-act="copy_link">Поделиться</button>
         </div>` : ''}
       </div>
@@ -2747,7 +2792,7 @@ function renderConfigurator() {
               <h2>Обязательные комплектующие</h2>
               <div class="slot-group-right">
                 <span>${filledCount}/${mandatory.length}</span>
-                <span style="color:var(--dns-text-muted);">${uiSvg('info', 16)}</span>
+                ${helpButton('Обязательные комплектующие', 'Счётчик показывает, сколько обязательных комплектующих вы выбрали. Совместимость проверяется отдельно.')}
               </div>
             </div>
             <div class="slot-progress-track">
@@ -2767,17 +2812,17 @@ function renderConfigurator() {
           ${hasAny ? `<div class="card">
             <button class="acc-row-btn" data-act="toggle_acc" data-key="power">
               <span>Потребление сборки</span>
-              <span style="color:var(--dns-text-muted);">${uiSvg('info', 16)}</span>
+              ${uiSvg('right', 16)}
             </button>
             ${state.acc.power ? `<div class="acc-panel"><div>Нагрузка системы: ~${ev.estWatts} Вт</div><div>Мощность блока питания: ${ev.psuWatt || 'не выбран'} Вт</div></div>` : ''}
             <button class="acc-row-btn" data-act="toggle_acc" data-key="connectors">
               <span>Слоты и разъёмы</span>
-              <span style="color:var(--dns-text-muted);">${uiSvg('info', 16)}</span>
+              ${uiSvg('right', 16)}
             </button>
             ${state.acc.connectors ? `<div class="acc-panel"><div>M.2 NVMe: ${b.ssd ? 1 : 0} из 2 занято</div><div>ОЗУ: ${b.ram ? 2 : 0} из 4 слотов занято</div></div>` : ''}
             <button class="acc-row-btn" data-act="open_club">
               <span>Обсудить сборку в Клубе DNS</span>
-              <span style="color:var(--dns-text-muted);">${uiSvg('info', 16)}</span>
+              ${uiSvg('right', 16)}
             </button>
           </div>` : ''}
         </aside>
@@ -2901,8 +2946,10 @@ function renderCatalog() {
 
       const statusClass = ({ ok: 'status-inline', conflict: 'pill pill-conflict', check: 'pill pill-check', advice: 'pill pill-advice' })[st.level] || 'pill pill-manual';
       const statusText = compatibilityTitle(st.level);
-      const statusTitle = st.level === 'ok' ? '<img src="./home-assets/figma/aeae608f4ed5efd2.svg" alt="">' : st.level === 'check' ? '<img src="./home-assets/figma/824d9517982cc293.svg" alt="">' : st.level === 'conflict' ? '!' : '↗';
-      const statusBadge = `<button class="${statusClass} status-detail catalog-status-badge" data-act="preview_issue" data-slot="${slot}" data-id="${part.id}" aria-label="${statusText}" title="${statusText}">${statusTitle}</button>`;
+      const statusTitle = st.level === 'ok' ? '<img src="./home-assets/figma/aeae608f4ed5efd2.svg" alt="">' : st.level === 'check' ? '<img src="./home-assets/figma/824d9517982cc293.svg" alt="">' : uiSvg(st.level === 'conflict' ? 'warning' : 'info', 16);
+      const statusAction = st.level === 'conflict' ? 'open_conflict' :
+        slot === 'case' && iss?.checkType === 'tight_cooler' ? 'open_clearance' : 'preview_issue';
+      const statusBadge = `<button class="${statusClass} status-detail catalog-status-badge" data-act="${statusAction}" data-slot="${slot}" data-id="${part.id}" aria-label="${statusText}" title="${statusText}">${statusTitle}</button>`;
       const specs = slot === 'case' ? [
         `Поддержка Standard-ATX: ${part.supportsAtx ? 'есть' : 'нет'}`,
         `Типоразмер: ${part.formFactor}`,
@@ -2911,34 +2958,9 @@ function renderCatalog() {
         Number.isFinite(part.fans) && `Вентиляторы в комплекте: ${part.fans}`
       ].filter(Boolean) : [part.specs];
 
-      let mmHtml = '';
-      if (iss && iss.limitMm && iss.partMm) {
-        const ratio = iss.gapMm < 0 ? 100 : Math.min(97, Math.round((iss.partMm / iss.limitMm) * 100));
-        const ov = iss.gapMm < 0;
-        mmHtml = `
-          <div style="width:100%; margin-top:6px;">
-            <div class="bar-track"><div class="${ov ? 'bar-fill-red' : 'bar-fill-amber'}" style="width:${ratio}%"></div></div>
-            <div style="font-size:12px; margin-top:4px; color:${ov ? 'var(--dns-red)' : 'var(--dns-amber-text)'};">
-              ${ov ? `${iss.partMm} / ${iss.limitMm} мм — не поместится (${Math.abs(iss.gapMm)} мм)` : `${iss.partMm} / ${iss.limitMm} мм — зазор ${iss.gapMm} мм`}
-            </div>
-          </div>
-        `;
-      }
-
-      let actionBtn = '';
-      if (isCurrent) {
-        actionBtn = `<button class="btn btn-primary" data-act="back_to_cfg">В сборке</button>`;
-      } else if (st.level === 'conflict') {
-        actionBtn = `<button class="btn btn-danger" data-act="open_conflict" data-slot="${slot}" data-id="${part.id}">Показать замены</button>`;
-      } else if (st.level === 'check' && iss.checkType === 'tight_cooler') {
-        actionBtn = `<button class="btn" data-act="open_clearance" data-id="${part.id}">Схема зазора</button>`;
-      } else if (st.level === 'unknown') {
-        actionBtn = `<button class="btn" data-act="confirm_unknown" data-slot="${slot}" data-id="${part.id}">Заменить</button>`;
-      } else if (st.level === 'check') {
-        actionBtn = `<button class="btn" data-act="preview_issue" data-slot="${slot}" data-id="${part.id}">Проверить</button>`;
-      } else {
-        actionBtn = `<button class="btn" data-act="select_part" data-slot="${slot}" data-id="${part.id}">${currentPart ? 'Заменить' : 'Выбрать'}</button>`;
-      }
+      const actionBtn = isCurrent
+        ? '<button class="btn btn-primary" data-act="back_to_cfg">В сборке</button>'
+        : `<button class="btn" data-act="${st.level === 'unknown' ? 'confirm_unknown' : 'select_part'}" data-slot="${slot}" data-id="${part.id}">${currentPart ? 'Заменить' : 'Добавить'}</button>`;
 
       return `
         ${filters.groupBy === 'brand' && items[index-1]?.brand !== brand ? `<h3 class="catalog-group">${esc(brand)}</h3>` : ''}
@@ -2952,7 +2974,6 @@ function renderCatalog() {
             ${card ? catalogMetrics(card) : ''}
             <div class="catalog-specs">${card ? card.specs.map(([k,v])=>`<div><span>${esc(k)}</span> ${esc(v)}</div>`).join('') :
                 specs.map(line => `<div>${esc(line)}</div>`).join('')}</div>
-            ${mmHtml}
           </div>
           <div class="catalog-offer">
             <strong title="${esc(diffStr)}"><img src="./home-assets/figma/4b177a3736780d90.svg" alt="">${fmt(part.price)}</strong>
@@ -4163,6 +4184,7 @@ document.addEventListener('input', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && tipAnchor) { hideHelp(); return; }
   if (e.key === 'Enter' && e.target && e.target.id === 'global-search-inp') {
     e.preventDefault();
     const q = state.globalSearch.trim();
