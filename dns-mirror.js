@@ -16,7 +16,7 @@
     return out;
   }
   function model(){
-    const ui=select(state,'screen quizOpen quizStep catalogMenuOpen catalogMenuTab homeFeedTab cfgViewMode pc3dSelected build openPopover perfTab performance manualParts acc');
+    const ui=select(state,'screen quizOpen quizStep catalogMenuOpen catalogMenuTab homeFeedTab cfgViewMode pc3dSelected build openPopover perfTab performance manualParts acc updateNoticeVisible');
     ui.brief=brief(state.brief);
     ui.resultDraft=brief(state.resultDraft);
     ui.catalog=select(state.catalog,'slot aquarium groupBy onlyCompat statusFilter brandFilter compactOnly lowRamOnly inStockOnly sortBy formFilter colorFilter windowOnly fansOnly spacious similarTo own rated reliable review usbC game stock');

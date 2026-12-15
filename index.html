@@ -1480,15 +1480,15 @@
   .side-buy-compact .pass-row{padding:9px 14px;font-size:12.5px;}
   .modal-3d{max-width:820px;padding:0;overflow:hidden;}
 </style>
-<link rel="stylesheet" href="./dns-release.css?v=233">
+<link rel="stylesheet" href="./dns-release.css?v=234">
 </head>
 <body>
 <div id="app"></div>
 
-<script src="./dns-parts-data.js?v=233"></script>
-<script src="./dns-performance.js?v=233"></script>
-<script src="./dns-compatibility.js?v=233"></script>
-<script src="./dns-study.js?v=233"></script>
+<script src="./dns-parts-data.js?v=234"></script>
+<script src="./dns-performance.js?v=234"></script>
+<script src="./dns-compatibility.js?v=234"></script>
+<script src="./dns-study.js?v=234"></script>
 <script src="./dns-menu-data.js?v=2.3.0"></script>
 <script>
 // ==================== DATA CATALOG ====================
@@ -1554,6 +1554,7 @@ const state = {
   loadedPresetName: null,
   build: { cpu: null, mb: null, case: null, gpu: null, ram: null, cooler: null, ssd: null, psu: null, ssd2: null, fans: null, paste: null, os: null, monitor: null, periph: null },
   prevSnapshot: null,
+  updateNoticeVisible: false,
   verifiedChecks: new Set(),
   drawer: null,
   modal: null,
@@ -1598,6 +1599,14 @@ function fmt(num) {
 function fmtSigned(num) {
   if (num === 0) return '0 ₽';
   return (num > 0 ? '+' : '−') + fmt(Math.abs(num));
+}
+let updateNoticeTimer = 0;
+function scheduleUpdateNoticeHide(ms = 6000) {
+  clearTimeout(updateNoticeTimer);
+  updateNoticeTimer = setTimeout(() => {
+    state.updateNoticeVisible = false;
+    document.querySelector('.update-notice')?.remove();
+  }, ms);
 }
 function showToast(msg) {
   state.toast = msg;
@@ -2660,7 +2669,7 @@ function renderConfigurator() {
           ${isGroup ? `data-key="extraSlots" aria-expanded="${state.acc.extraSlots}"` : `data-slot="${slot}"`}>${isGroup && state.acc.extraSlots ? 'Свернуть' : 'Добавить'}</button>
       </div>
     </div>`;
-  const recalcBanner = state.prevSnapshot && hasAny ? `
+  const recalcBanner = state.updateNoticeVisible && state.prevSnapshot && hasAny ? `
     <div class="update-notice"><span role="status">Сборка обновлена${ev.partsTotal === state.prevSnapshot.totalPrice ? '' : `, ${fmtSigned(ev.partsTotal - state.prevSnapshot.totalPrice)}`}</span>
       <button data-act="revert_snapshot">Отменить замену</button>
     </div>` : '';
@@ -2881,7 +2890,6 @@ function renderConfigurator() {
 
       <div class="cols-cfg">
         <div>
-          ${recalcBanner}
           <div class="card figma-slots-card">
             <div class="slot-group-hdr">
               <h2>Обязательные комплектующие</h2>
@@ -2922,6 +2930,7 @@ function renderConfigurator() {
           </div>` : ''}
         </aside>
       </div>
+      ${recalcBanner}
     </div>
   `;
 }
@@ -3498,6 +3507,8 @@ function applyReplacement(entries, keep = false) {
   if (!valid.length) return;
   const previous = evaluateBuild(state.build);
   state.prevSnapshot = { build: { ...state.build }, manualParts: { ...state.manualParts }, totalPrice: previous.partsTotal };
+  state.updateNoticeVisible = true;
+  scheduleUpdateNoticeHide(6000);
   for (const [slot, id] of valid) {
     state.build[slot] = id;
     if (keep) state.manualParts[slot] = id;
@@ -3859,7 +3870,7 @@ document.addEventListener('click', (e) => {
     state.brief = { tasks: ['games', '3d'], gameRes: '2K (1440p)', d3Level: 'Рабочий рендер', caseSize: 'Обычный', priority: 'Баланс', budget: 230000, dnsAssembly: false };
     state.budgetManuallyEdited = false; state.loadedPresetName = null;
     state.build = { cpu: null, mb: null, case: null, gpu: null, ram: null, cooler: null, ssd: null, psu: null, ssd2: null, fans: null, paste: null, os: null, monitor: null, periph: null };
-    state.prevSnapshot = null; state.verifiedChecks = new Set();
+    state.prevSnapshot = null; state.updateNoticeVisible = false; clearTimeout(updateNoticeTimer); state.verifiedChecks = new Set();
     state.drawer = null; state.modal = null; state.openPopover = null;
     window.scrollTo(0, 0);
     render(); return;
@@ -3938,7 +3949,7 @@ document.addEventListener('click', (e) => {
       state.performance = null;
       state.loadedPresetName = p.name;
       state.build = { ...p.parts };
-      state.prevSnapshot = null; state.verifiedChecks = new Set();
+      state.prevSnapshot = null; state.updateNoticeVisible = false; clearTimeout(updateNoticeTimer); state.verifiedChecks = new Set();
       state.screen = 'configurator'; state.openPopover = null; state.manualParts = {};
       window.scrollTo(0, 0); render();
     }
@@ -3947,7 +3958,7 @@ document.addEventListener('click', (e) => {
 
   if (act === 'clear_build') {
     state.build = { cpu: null, mb: null, case: null, gpu: null, ram: null, cooler: null, ssd: null, psu: null, ssd2: null, fans: null, paste: null, os: null, monitor: null, periph: null };
-    state.prevSnapshot = null; state.manualParts = {}; state.verifiedChecks = new Set(); state.pc3dSelected = null; state.loadedPresetName = null;
+    state.prevSnapshot = null; state.updateNoticeVisible = false; clearTimeout(updateNoticeTimer); state.manualParts = {}; state.verifiedChecks = new Set(); state.pc3dSelected = null; state.loadedPresetName = null;
     render(); return;
   }
   if (act === 'copy_link') {
@@ -3964,7 +3975,7 @@ document.addEventListener('click', (e) => {
     state.build[el.dataset.slot] = null;
     state.verifiedChecks = new Set();
     delete state.manualParts[el.dataset.slot];
-    state.prevSnapshot = null;
+    state.prevSnapshot = null; state.updateNoticeVisible = false; clearTimeout(updateNoticeTimer);
     render(); return;
   }
   if (act === 'toggle_acc') { state.acc[el.dataset.key] = !state.acc[el.dataset.key]; render(); return; }
@@ -4075,7 +4086,7 @@ document.addEventListener('click', (e) => {
     setPerformanceOption(state.modal.tab === 'games' ? 'game' : 'scene', el.dataset.id);
     render(); return;
   }
-  if (act === 'dismiss_update') { state.prevSnapshot = null; render(); return; }
+  if (act === 'dismiss_update') { clearTimeout(updateNoticeTimer); state.updateNoticeVisible = false; state.prevSnapshot = null; render(); return; }
 
   if (act === 'select_part' || act === 'keep_without_check') {
     applyReplacement([[el.dataset.slot, el.dataset.id]], act === 'keep_without_check');
@@ -4179,6 +4190,8 @@ document.addEventListener('click', (e) => {
   }
   if (act === 'revert_snapshot') {
     if (state.prevSnapshot) {
+      clearTimeout(updateNoticeTimer);
+      state.updateNoticeVisible = false;
       state.build = { ...state.prevSnapshot.build };
       state.manualParts = { ...state.prevSnapshot.manualParts };
       state.prevSnapshot = null;
@@ -4358,9 +4371,16 @@ for (const { key } of ALL_SLOTS) {
   const part = findPart(key, sharedParts.get(key));
   if (part) state.build[key] = part.id;
 }
+document.addEventListener('mouseover', (e) => {
+  if (e.target.closest?.('.update-notice')) clearTimeout(updateNoticeTimer);
+});
+document.addEventListener('mouseout', (e) => {
+  const notice = e.target.closest?.('.update-notice');
+  if (notice && !notice.contains(e.relatedTarget) && state.updateNoticeVisible) scheduleUpdateNoticeHide(2500);
+});
 if (Object.values(state.build).some(Boolean)) state.screen = 'configurator';
 render();
 </script>
-<script src="./dns-mirror.js?v=233"></script>
+<script src="./dns-mirror.js?v=234"></script>
 </body>
 </html>

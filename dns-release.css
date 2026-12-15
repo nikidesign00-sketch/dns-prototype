@@ -58,9 +58,11 @@ html:has(.scrim, .drawer-scrim) { overflow: hidden; }
 .result-budget-alert { background: #fff7da; border-color: #f59e0b; padding: 16px; font-size: 14px; line-height: 20px; flex-wrap: wrap; }
 .result-budget-alert strong { display: block; font-size: 16px; line-height: 20px; margin-bottom: 4px; }
 .result-budget-alert .btn { min-width: 228px; padding: 0 20px; border-radius: 8px; height: 40px; font-size: 14px; line-height: 20px; }
-.update-notice { position: static; margin-bottom: 12px; background: #333; color: white; padding: 12px 16px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: var(--dns-shadow-card); }
-.update-notice button { color: inherit; text-decoration: underline; min-height: 28px; font-weight: 700; }
+.update-notice { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 125; max-width: calc(100vw - 32px); background: #333; color: white; padding: 12px 16px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 16px; font-size: 14px; line-height: 20px; box-shadow: var(--dns-shadow-modal); animation: updateNoticeIn 180ms ease-out; }
+.update-notice button { color: inherit; text-decoration: underline; min-height: 28px; font-weight: 700; white-space: nowrap; }
 .update-notice button:hover { color: #ffa218; }
+@keyframes updateNoticeIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .update-notice { animation: none; } }
 .work-dialog { display: block; width: min(640px, calc(100vw - 32px)); max-width: none; padding: 0; overflow: auto; }
 .work-dialog-head { min-height: 64px; }
 .work-dialog-body { padding-top: 16px; font-size: 14px; }
