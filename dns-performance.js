@@ -53,8 +53,10 @@ function renderPerformanceDialog(modal) {
   if (modal.inBuild) {
     const current = rows.find(row => row.key === preset);
     const build = evaluateBuild(state.build);
-    current.price = build.totalWithService;
-    current.label = build.gpu.name.match(/(?:RTX|GTX|RX)\s*\d+(?:\s*Ti)?/i)?.[0] || 'Ваша сборка';
+    if (current) {
+      current.price = build.totalWithService;
+      current.label = build.gpu?.name.match(/(?:RTX|GTX|RX)\s*\d+(?:\s*Ti)?/i)?.[0] || 'Ваша сборка';
+    }
   }
   const max = Math.max(1, ...rows.map(row => row.value ?? 0));
   const index = rows.findIndex(row => row.key === preset);
@@ -106,8 +108,9 @@ function renderPerformanceDialog(modal) {
               </li>`).join('')}
             </ul>
             <div class="perf-explainer"><strong>${comparison}</strong><span>Разница в цене: ${fmt(Math.abs(selected.price - neighbor.price))}</span></div>
-            <div class="perf-method">${games ? 'FPS показывает, сколько кадров в секунду выводит игра. Значения условные, без трассировки лучей.'
-              : keys.includes('lowfit') ? 'Для RTX 3050 показан условный результат. Чем больше сэмплов в минуту, тем быстрее рендер.' : 'Медиана по каждой видеокарте. Чем больше сэмплов в минуту, тем быстрее рендер. <a href="https://opendata.blender.org/" target="_blank" rel="noopener noreferrer">Blender Open Data</a>'}</div>
+            ${games ? '' : `<div class="perf-method">${keys.includes('lowfit')
+              ? 'Для RTX 3050 показан условный результат. Чем больше сэмплов в минуту, тем быстрее рендер.'
+              : 'Медиана по каждой видеокарте. Чем больше сэмплов в минуту, тем быстрее рендер. <a href="https://opendata.blender.org/" target="_blank" rel="noopener noreferrer">Blender Open Data</a>'}</div>`}
           </div>
         </div>
       </section>

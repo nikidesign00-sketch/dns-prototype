@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const version = 'dns-2.3.2';
+  const version = 'dns-2.3.3';
   const mode = new URLSearchParams(location.search).get('test');
   const live = mode === '1';
   if (!live && mode !== 'manual') {
