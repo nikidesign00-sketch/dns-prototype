@@ -1,7 +1,7 @@
 const get=id=>document.getElementById(id);
 const box=get('stage'), glass=get('glass'), cursor=get('cursor'), frame=glass.querySelector('iframe');
 const streams=new Map();
-let selected='',active='',ready=false,shown,freeze=0,painted='',delay;
+let selected='',active='',ready=false,shown,freeze=0,painted='',delay,noKeyMsg='';
 function layout(){
   if(!shown)return;
   const {w,h,point}=shown;
@@ -30,7 +30,7 @@ function display(){
   const current=streams.get(target);
   if(!current||now-current.received>11000){
     get('waiting').hidden=false;
-    get('waiting').textContent=selected?'Участник сейчас не на странице':'Ожидаем участника';
+    get('waiting').textContent=noKeyMsg||(selected?'Участник сейчас не на странице':'Ожидаем участника');
     glass.style.visibility='hidden';get('live').hidden=true;active='';painted='';
     return;
   }
@@ -39,7 +39,11 @@ function display(){
     glass.style.visibility='hidden';
     glass.querySelectorAll('.tap').forEach(el=>el.remove());
   }
-  if(!ready)return;
+  if(!ready){
+    get('waiting').hidden=false;
+    get('waiting').textContent='Загружаем экран участника…';
+    return;
+  }
   const data=current.data;
   if(now<freeze&&!data.click){
     clearTimeout(delay);delay=setTimeout(display,freeze-now+5);return;
@@ -50,7 +54,7 @@ function display(){
   layout();
   frame.contentWindow.postMessage({mirror:data,token:painted},'*');
   if(data.click&&data.point&&now-current.received<1000){
-    freeze=now+380;flash();
+    freeze=now+240;flash();
   }
 }
 window.addEventListener('message',e=>{
@@ -67,6 +71,8 @@ get('enlarge').onclick=()=>box.requestFullscreen();
 setInterval(display,1000);
 display();
 export const stage={
+  preload(){if(!frame.hasAttribute('src'))frame.src='./?mirror'},
+  setMissingKey(msg){noKeyMsg=msg||'';display()},
   receive(id,at,data){
     if(!(data.w>0&&data.w<=10000&&data.h>0&&data.h<=10000&&Array.isArray(data.scroll)&&data.ui))return;
     if(/[<>"'`\\]/.test(JSON.stringify(data.ui).replace(/(?<!\\)"/g,'')))return;

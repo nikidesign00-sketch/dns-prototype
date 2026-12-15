@@ -1,5 +1,5 @@
-import {reader,observe} from './dns-channel.js?v=231';
-import {stage} from './dns-stage.js?v=231';
+import {reader,observe} from './dns-channel.js?v=237';
+import {stage} from './dns-stage.js?v=237';
 const byId=id=>document.getElementById(id);
 const network=byId('network'), people=byId('people'), follow=byId('follow');
 const sessions=new Map(), events=new Map(), seen=new Set();
@@ -40,25 +40,36 @@ function render(){
 }
 function store(){return db.transaction('packets','readwrite').objectStore('packets')}
 function valid(row,id){
-  return row.session_id===id && /^[a-f0-9-]{36}$/.test(row.event_id) && ['dns-2.3.0','dns-2.3.1','dns-2.3.2','dns-2.3.3','dns-2.3.4','dns-2.3.5','dns-2.3.6'].includes(row.version) && row.task_id==='DNS-01' &&
+  return row.session_id===id && /^[a-f0-9-]{36}$/.test(row.event_id) && ['dns-2.3.0','dns-2.3.1','dns-2.3.2','dns-2.3.3','dns-2.3.4','dns-2.3.5','dns-2.3.6','dns-2.3.7'].includes(row.version) && row.task_id==='DNS-01' &&
     [row.screen,row.action,row.surface,row.attempt_id,row.visit_id].every(v=>typeof v==='string' && /^[a-zA-Z0-9][a-zA-Z0-9_/-]{0,90}$/.test(v)) &&
     Number.isFinite(Date.parse(row.time)) && new Date(row.time).toISOString()===row.time &&
     numberNames.every(k=>row[k]==null||Number.isSafeInteger(row[k])&&row[k]>=0&&row[k]<1e10);
 }
 async function boot(){
-  const [d,since]=(location.hash.slice(1)||sessionStorage.getItem('dns-view')||'').split('.');
+  const rawHash=location.hash.slice(1)||sessionStorage.getItem('dns-view')||localStorage.getItem('dns-view')||'';
+  const [d,since]=rawHash.split('.');
   cutoff=Math.max(cutoff,Number(since)||0);
-  if(!d)return;
+  const authForm=byId('auth');
+  if(!d){
+    if(authForm)authForm.hidden=false;
+    stage.setMissingKey('Откройте панель через личный файл DNS.html или вставьте ссылку с ключом');
+    return;
+  }
+  if(authForm)authForm.hidden=true;
+  stage.setMissingKey('');
   history.replaceState(null,'',location.pathname);
   const open=await reader(d);
-  sessionStorage.setItem('dns-view',d+'.'+cutoff);
-  network.textContent='Подключение…';
+  stage.preload();
+  const savedView=d+'.'+cutoff;
+  sessionStorage.setItem('dns-view',savedView);
+  try{localStorage.setItem('dns-view',savedView)}catch{}
+  network.textContent='Подключено… проверка канала';
   async function receive(packet,live=false,serverTime=0,cached=false){
     try{
       if(seen.has(packet))return;
       const {id,at,away,rows,mirror}=await open(packet);
       if(mirror){
-        if(live && at>=cutoff && Math.abs(Date.now()-at)<30000 && /^[a-f0-9-]{36}$/.test(id))stage.receive(id,at,mirror);
+        if(live && at>=cutoff && Math.abs(Date.now()-at)<300000 && /^[a-f0-9-]{36}$/.test(id))stage.receive(id,at,mirror);
         return;
       }
       if(!/^[a-f0-9-]{36}$/.test(id)||!Array.isArray(rows)||!Number.isFinite(at)||at<Math.max(Date.now()-retention,cutoff)||at>Date.now()+60000||!rows.every(r=>valid(r,id)))return;
@@ -119,4 +130,13 @@ byId('clear').onclick=()=>{
   cutoff=Date.now();localStorage.setItem('dns-cutoff',cutoff+'');
   if(db)store().clear();stage.clear();events.clear();sessions.clear();seen.clear();render();
 };
-boot().catch(()=>network.textContent='Не удалось открыть панель. Проверьте личную ссылку.');
+byId('auth')?.addEventListener('submit',e=>{
+  e.preventDefault();
+  const val=(byId('auth-key')?.value||'').trim();
+  const m=val.match(/#([A-Za-z0-9_-]+(?:\.\d+)?)/);
+  const hash=m?m[1]:val.replace(/^#/,'');
+  if(!hash)return;
+  location.hash=hash;
+  boot().catch(()=>{network.textContent='Не удалось открыть панель. Проверьте личную ссылку.';stage.setMissingKey('Неверный ключ. Откройте личный файл DNS.html')});
+});
+boot().catch(()=>{network.textContent='Не удалось открыть панель. Проверьте личную ссылку.';stage.setMissingKey('Неверный ключ. Откройте личный файл DNS.html')});

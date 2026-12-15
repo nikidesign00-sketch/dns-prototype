@@ -78,7 +78,8 @@
           if(state.prevSnapshot)state.prevSnapshot.totalPrice=evaluateBuild(state.prevSnapshot.build).partsTotal;
           state.drawer=hydrate(ui.drawer);state.modal=hydrate(ui.modal);
           render();last=key;
-          setTimeout(align,300);
+          requestAnimationFrame(align);
+          setTimeout(align,120);
         }
         align();
         parent.postMessage({token:e.data.token,painted:latest.seq},location.origin);
@@ -88,25 +89,35 @@
   }
   if(new URLSearchParams(location.search).get('test')!=='1')return;
   window.startDNSMirror=send=>{
-    let point=null, seq=0, previous='',last=0, ui, dirty=true;
-    const update=()=>{dirty=true};
+    let point=null, seq=0, previous='',last=0, ui, dirty=true, timer=0, lastSent=0;
+    const update=()=>{dirty=true;schedule(16)};
     const mutation=new MutationObserver(update);
     mutation.observe(document.getElementById('app'),{childList:true});
     function frame(click=false){
+      clearTimeout(timer);timer=0;
       if(document.hidden)return;
       if(dirty){ui=model();dirty=false}
       const data={w:innerWidth,h:innerHeight,x:scrollX,y:scrollY,scroll:coords(),point,ui,pose:pcViewer?.mirrorPose()||null};
       const key=JSON.stringify(data);
-      if(!click&&previous===key&&Date.now()-last<4000)return;
-      previous=key;last=Date.now();
+      const now=Date.now();
+      if(!click&&previous===key&&now-last<3000)return;
+      previous=key;last=now;lastSent=now;
       send({...data,seq:++seq,click});
     }
-    function move(e){point=[e.clientX,e.clientY]}
+    function schedule(delay=40){
+      if(timer||document.hidden)return;
+      const wait=Math.max(0,Math.min(delay,lastSent+delay-Date.now()));
+      timer=setTimeout(()=>frame(),wait);
+    }
+    function move(e){point=[e.clientX,e.clientY];schedule(40)}
+    function onScroll(){schedule(40)}
     function press(e){if(e.isTrusted&&!e.target.closest('#dns-study-controls')){move(e);frame(true)}}
     frame();
-    const timer=setInterval(()=>frame(),125);
+    const keepalive=setInterval(()=>{if(!document.hidden&&Date.now()-last>=2500)frame()},500);
     document.addEventListener('pointermove',move,true);
+    document.addEventListener('scroll',onScroll,true);
+    document.addEventListener('wheel',onScroll,{capture:true,passive:true});
     document.addEventListener('click',press,true);
-    return ()=>{clearInterval(timer);mutation.disconnect();document.removeEventListener('pointermove',move,true);document.removeEventListener('click',press,true)};
+    return ()=>{clearTimeout(timer);clearInterval(keepalive);mutation.disconnect();document.removeEventListener('pointermove',move,true);document.removeEventListener('scroll',onScroll,true);document.removeEventListener('wheel',onScroll,true);document.removeEventListener('click',press,true)};
   };
 })();

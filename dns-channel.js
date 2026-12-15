@@ -33,7 +33,7 @@ export async function reader(d) {
   };
 }
 function connect(online,offline) {
-  const c=window.mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:3500,connectTimeout:10000,queueQoSZero:false});
+  const c=window.mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:1500,connectTimeout:8000,queueQoSZero:false});
   c.on('error',offline);
   c.on('close',offline);
   c.on('connect',online);
@@ -46,7 +46,7 @@ export function observe(receive,status) {
     c.publish(channel+'/sync','sync');
   }),()=>status(false));
   const watch=()=>{if(c.connected)c.publish(channel+'/watch','watch')};
-  c.on('connect',watch);setInterval(watch,8000);
+  c.on('connect',watch);setInterval(watch,4000);
   c.on('message',(_,v)=>receive(v.toString(),true));
   return async ()=>{
     const r=await fetch(buffer+'/json?poll=1&since=all',{cache:'no-store',referrerPolicy:'no-referrer'});
@@ -78,13 +78,8 @@ export async function stream(rows,id,stopped) {
       } while(sent<rows.length && c.connected);
     } finally {busy=false;if(!document.hidden)farewell=await seal(payload([],true))}
   }
-  const c=connect(()=>{sent=0;c.subscribe([channel+'/sync',channel+'/watch']);sync()},()=>{});
-  let watchUntil=Date.now()+10000, stopMirror;
-  c.on('message',topic=>{
-    watchUntil=Date.now()+20000;
-    if(topic.endsWith('/sync') && Date.now()-lastSync>5000){lastSync=Date.now();sent=0;sync()}
-  });
-  const watching=setInterval(()=>{
+  let watchUntil=Date.now()+15000, stopMirror;
+  function ensureMirror() {
     if(stopped()||!c.connected||Date.now()>watchUntil){
       stopMirror?.();stopMirror=null;
     }else if(!stopMirror){
@@ -93,7 +88,14 @@ export async function stream(rows,id,stopped) {
         if(!stopped()&&packet.length<16000)publish(packet);
       });
     }
-  },400);
+  }
+  const c=connect(()=>{sent=0;c.subscribe([channel+'/sync',channel+'/watch']);sync();ensureMirror()},()=>{});
+  c.on('message',topic=>{
+    watchUntil=Date.now()+20000;
+    ensureMirror();
+    if(topic.endsWith('/sync') && Date.now()-lastSync>4000){lastSync=Date.now();sent=0;sync()}
+  });
+  const watching=setInterval(ensureMirror,500);
   const pending=new Map();
   function store(k,v) {
     pending.set(k,v);
@@ -144,7 +146,7 @@ export async function stream(rows,id,stopped) {
   let timer;
   function change(){
     clearTimeout(timer);
-    timer=setTimeout(()=>{sync();prepare()},60);
+    timer=setTimeout(()=>{sync();prepare()},20);
   }
   const pulse=setInterval(()=>{if(!document.hidden)sync()},10000);
   let idle=0;
@@ -166,7 +168,7 @@ export async function stream(rows,id,stopped) {
     // If the tab stays alive in the background, send the precise departure.
     seal(payload([],true)).then(p=>{publish(p);post(prefix+Date.now()+'-away',p)});
   };
-  function visibility(){if(document.hidden)hide();else {hidden=false;departed=0;sync();prepare()}}
+  function visibility(){if(document.hidden)hide();else {hidden=false;departed=0;sync();prepare();ensureMirror()}}
   document.addEventListener('visibilitychange',visibility);
   window.addEventListener('pagehide',hide);
   window.addEventListener('pageshow',visibility);

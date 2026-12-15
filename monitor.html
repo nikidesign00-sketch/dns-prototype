@@ -62,6 +62,10 @@
         <svg id="cursor" hidden width="26" height="32" viewBox="0 0 26 32"><path d="M3 2L22 19L13 19L9 28Z" fill="#ff5400" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>
       </div>
       <span id="waiting">Ожидаем участника</span>
+      <form id="auth" hidden style="position:relative;z-index:2;margin-top:64px;display:flex;gap:8px;align-items:center;background:#fff;padding:8px 12px;border-radius:10px;border:1px solid #ccd5de">
+        <input id="auth-key" type="password" placeholder="Вставьте ссылку из DNS.html или ключ" style="width:280px" autocomplete="off">
+        <button type="submit">Открыть</button>
+      </form>
       <div id="live" hidden></div>
     </div>
     <details><summary>Подробности теста</summary>
@@ -117,6 +121,6 @@
   </main>
   <script src="./dns-study-review.js"></script>
   <script src="./vendor/mqtt.min.js"></script>
-  <script type="module" src="./dns-monitor.js?v=236"></script>
+  <script type="module" src="./dns-monitor.js?v=237"></script>
 </body>
 </html>

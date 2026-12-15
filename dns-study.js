@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const version = 'dns-2.3.6';
+  const version = 'dns-2.3.7';
   const mode = new URLSearchParams(location.search).get('test');
   const live = mode === '1';
   if (!live && mode !== 'manual') {
@@ -57,7 +57,18 @@
   let searchView = null;
   let minimized = Boolean(data.active);
 
-  let transport, stopped=false, left=0;
+  let transport, stopped=false, left=0, mqttReady=null;
+  if(live){
+    mqttReady=new Promise(resolve=>{
+      const script=document.createElement('script');
+      script.src='./vendor/mqtt.min.js';
+      script.onload=async()=>{
+        try{resolve(await import('./dns-channel.js?v=237'))}catch{resolve(null)}
+      };
+      script.onerror=()=>resolve(null);
+      document.head.append(script);
+    });
+  }
   const lastKey='dns-auto-last';
   function touch(away=false) {
     if(!live||stopped||!data.active||(left && Date.now()-left>=300000))return;
@@ -155,14 +166,11 @@
         data.active=resume?last.active:{task:'DNS-01',started:Date.now(),id:crypto.randomUUID()};
         view.visit=crypto.randomUUID();
         record(resume?'resume':'task_start');
-        const script=document.createElement('script');
-        script.src='./vendor/mqtt.min.js';
-        script.onload=async()=>{
-          const {stream}=await import('./dns-channel.js?v=231');
-          transport=await stream(data.rows,data.session,()=>stopped);
+        mqttReady?.then(async mod=>{
+          if(!mod||stopped)return;
+          transport=await mod.stream(data.rows,data.session,()=>stopped);
           if(stopped)transport.stop();
-        };
-        document.head.append(script);
+        });
       }
       startVisit();
     } else {
