@@ -95,7 +95,8 @@ function createPcViewer(options={}) {
     whiteCase: false,
     glassRemoved: false,
     darkStudio: false,
-    selected: 'gpu'
+    selected: 'gpu',
+    focused: null
   };
 
   const PART_INFO = {
@@ -2829,15 +2830,15 @@ function createPcViewer(options={}) {
     const parts={case:[matCaseOuter],mb:[matMbPcb,mbTop],gpu:[gpuShell],cooler:coolerFinishes,ram:[matRamBody],psu:[matPsu,psuLabel],cpu:[cpuLid],ssd:[ssdArmor]};
     for(const [part,mats] of Object.entries(parts)) {
       const cls=infos[part].cls;
-      const isErr=cls==='pill-err',isWarn=cls==='pill-warn',sel=part===state.selected;
+      const isErr=cls==='pill-err',isWarn=cls==='pill-warn',sel=part===(state.focused||(!embedded&&state.selected));
       const showOnlyCollision=part==='cooler'&&coolingFit?.level==='conflict'||
         (part==='gpu'||part==='case')&&(gpuConflictAxis||longCard)||
         part==='case'&&coolingFit?.level==='conflict'||
         part==='case'&&activeChassis;
-      const color=showOnlyCollision?0:isErr?0xd32a22:isWarn?0xf2991e:sel?0xfc8507:0;
+      const color=showOnlyCollision?0:isErr?0xd32a22:isWarn?0xf2991e:sel?selectionColor:0;
       for(const mat of mats) {
         mat.emissive.setHex(color).convertSRGBToLinear();
-        mat.emissiveIntensity=detailView?(isErr?.06:isWarn?.012:.004):(isErr?(part==='case'?.048:.24):isWarn?.022:sel?.045:0);
+        mat.emissiveIntensity=detailView?(isErr?.06:isWarn?.012:.004):(isErr?(part==='case'?.048:.24):isWarn?.022:sel?.18:0);
       }
       if(embedded)continue;
       const dot=document.getElementById('dot-'+part);
@@ -2845,8 +2846,9 @@ function createPcViewer(options={}) {
       dot.textContent=isErr?'!':isWarn?'!':'';
       dot.parentElement.setAttribute('aria-label',[dot.nextElementSibling.textContent,infos[part].pill].filter(Boolean).join(', '));
     }
-    accent.color.setHex(state.selected==='gpu'?0xff8500:longCard?0xc82424:0x77797a);
-    accent.emissive.setHex(state.selected==='gpu'?0xff8200:0);
+    const selGpu=(state.focused||(!embedded&&state.selected))==='gpu';
+    accent.color.setHex(selGpu?selectionColor:longCard?0xc82424:0x77797a);
+    accent.emissive.setHex(selGpu?selectionColor:0);
     accent.emissiveIntensity=.36;
     if(longCard&&!measuredGpu){
       const center=gpuGrp.position.clone();
@@ -3240,9 +3242,10 @@ function createPcViewer(options={}) {
     if(!embedded&&!detailView&&!installation&&(moving||pinDirty)){positionPin();pinDirty=moving;}
     raf=requestAnimationFrame(animate);
   }
-  // Render alerted parts only, using the same geometry and world transforms as the PC.
+  // Render alerted and user-focused parts only, using the same geometry and world transforms as the PC.
   // Alpha encodes slot identity so neighboring parts of the same color keep their edges.
-  const alertColors = { conflict: 0xff3838, check: 0xff9d00, unknown: 0xff9d00, advice: 0x007de3 };
+  const alertColors = { conflict: 0xff3838, check: 0xff9d00, unknown: 0xff9d00, advice: 0x148cff };
+  const selectionColor = 0x0fd4a8;
   let alertPass;
   function createHalo(){
     const mask = new THREE.WebGLRenderTarget(1,1);
@@ -3263,8 +3266,8 @@ function createPcViewer(options={}) {
       screen.add(mesh);
       return screen;
     }
-    // Compute a thin, premultiplied edge on the supersampled silhouette.
-    // The chassis has the lowest ID, so a part in front keeps its own alert color.
+    // Compute a slim, smooth premultiplied edge on the supersampled silhouette (B1: 16-angle two-ring contour).
+    // The chassis has the lowest ID, so a part in front keeps its own alert or selection color.
     const outline=pass({mask:{value:mask.texture},pixel:{value:pixel}},`
       uniform sampler2D mask;
       uniform vec2 pixel;
@@ -3273,13 +3276,16 @@ function createPcViewer(options={}) {
         vec4 c=texture2D(mask,v);
         vec4 top=c;
         float coverage=0.;
-        for(int i=0;i<12;i++){
-          float a=float(i)*0.52359878;
-          vec4 n=texture2D(mask,v+vec2(cos(a),sin(a))*pixel*.78);
+        for(int i=0;i<16;i++){
+          float a=float(i)*0.39269908;
+          vec4 n=texture2D(mask,v+vec2(cos(a),sin(a))*pixel*0.90);
           coverage+=smoothstep(.012,.065,abs(n.a-c.a));
           if(n.a>top.a)top=n;
+          vec4 n2=texture2D(mask,v+vec2(cos(a+0.19634954),sin(a+0.19634954))*pixel*1.50);
+          coverage+=0.30*smoothstep(.012,.065,abs(n2.a-c.a));
+          if(n2.a>top.a)top=n2;
         }
-        float t=smoothstep(.35,4.7,coverage);
+        float t=smoothstep(.45,5.8,coverage);
         gl_FragColor=vec4(top.rgb*t,t);
       }`);
     // Separable Gaussian glow. The narrow, unblurred core remains independent.
@@ -3297,34 +3303,49 @@ function createPcViewer(options={}) {
       }`;
     const spread=pass({source:{value:edge.texture},pixel:{value:pixel}},blur+`
       void main(){gl_FragColor=soften(vec2(pixel.x,0.));}`);
-    const overlay=pass({source:{value:horizontal.texture},core:{value:edge.texture},pixel:{value:pixel}},blur+`
+    const overlay=pass({source:{value:horizontal.texture},core:{value:edge.texture},mask:{value:mask.texture},pixel:{value:pixel}},blur+`
       uniform sampler2D core;
+      uniform sampler2D mask;
       void main(){
+        vec4 m=texture2D(mask,v);
+        float inside=smoothstep(0.01,0.04,m.a);
         vec4 mist=soften(vec2(0.,pixel.y));
         vec2 d=.23*pixel;
         vec4 line=.25*(texture2D(core,v+d)+texture2D(core,v-d)
                       +texture2D(core,v+vec2(-d.x,d.y))+texture2D(core,v+vec2(d.x,-d.y)));
-        float base=min(.58,mist.a*1.65);
+        float base=min(0.60,pow(max(mist.a,0.0),1.25)*1.85);
+        float fill=inside*0.14;
         vec3 glow=mist.rgb/max(mist.a,.001);
         vec3 ink=line.rgb/max(line.a,.001);
-        float a=line.a+base*(1.-line.a);
-        vec3 rgb=mix(glow,mix(ink,vec3(1.),.14),line.a/max(a,.001));
+        vec3 coreCol=mix(ink,vec3(1.),0.28);
+        vec3 fillCol=mix(m.rgb,vec3(1.),0.12);
+        float a12=base+fill*(1.-base);
+        vec3 c12=a12>0.001?(glow*base+fillCol*fill*(1.-base))/a12:vec3(0.);
+        float a=clamp(line.a+a12*(1.-line.a),0.,1.);
+        vec3 rgb=a>0.001?(coreCol*line.a+c12*a12*(1.-line.a))/a:vec3(0.);
         gl_FragColor=vec4(rgb,a);
       }`,true);
     return {mask,edge,horizontal,pixel,outline,spread,overlay,flat:new THREE.Scene(),sources:[],materials:new Map()};
   }
   function updateHalo(){
     if(!embedded || !liveInfo)return;
-    const active=installationOrder.filter(key=>slotPresent(key)&&hardware[key]&&alertColors[liveInfo[key]?.level]);
+    const active=installationOrder.filter(key=>{
+      if(!slotPresent(key)||!hardware[key])return false;
+      if(alertColors[liveInfo[key]?.level])return true;
+      return Boolean(state.focused&&key===state.focused);
+    });
     if(!active.length&&!alertPass)return;
     alertPass ||= createHalo();
     alertPass.flat.clear();
     alertPass.sources.length=0;
     for(const key of active){
-      const level=liveInfo[key].level;
-      const code=key+level;
+      const rawLevel=liveInfo[key]?.level;
+      const isAlert=Boolean(alertColors[rawLevel]);
+      const level=isAlert?rawLevel:'selected';
+      const colorHex=isAlert?alertColors[level]:selectionColor;
+      const code=`${key}:${level}:${colorHex.toString(16)}`;
       if(!alertPass.materials.has(code)){
-        const material=new THREE.MeshBasicMaterial({color:alertColors[level],side:THREE.DoubleSide,
+        const material=new THREE.MeshBasicMaterial({color:colorHex,side:THREE.DoubleSide,
           depthWrite:key!=='case',toneMapped:false,transparent:true,blending:THREE.NoBlending,
           opacity:(installationOrder.indexOf(key)+1)/12});
         alertPass.materials.set(code,material);
@@ -3379,6 +3400,7 @@ function createPcViewer(options={}) {
     }
     liveInfo=payload.status;contactShadow.visible=false;
     state.selected=payload.selected;
+    state.focused=payload.focused||null;
     if(!assemblyBuilder||!previous||previous.case!==configured.case){
       state.whiteCase=configured.case?.color==='white';
       state.glassRemoved=configured.case?.glass===false;
