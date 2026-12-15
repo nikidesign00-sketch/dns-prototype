@@ -334,7 +334,7 @@
       id: 'opt',
       name: 'Оптимальный выбор',
       best: true,
-      parts: { cpu: 'cpu_14400f', mb: 'mb_msi_b760_ddr5', case: 'case_dc_cg530', gpu: 'gpu_5060ti_msi16', ram: 'ram_lancer_b_5600_d5', cooler: 'cl_ak400', ssd: 'ssd_legend900_1tb', psu: 'psu_gec750' },
+      parts: { cpu: 'cpu_14400f', mb: 'mb_msi_b760_ddr5', case: 'case_dc_cg530', gpu: 'gpu_5060ti_msi16', ram: 'ram_lancer_b_5600_d5', cooler: 'cl_ag400_argb', ssd: 'ssd_legend900_1tb', psu: 'psu_gec750' },
       why: ['16 ГБ GDDR7 видеопамяти: комфортно для рабочих сцен в Blender и 4K-текстур', 'Новинки в 2K (1440p) на высоких и ультра настройках ~85–95 FPS', 'Все размеры проверены по базе, корпус с 4 вентиляторами']
     },
     pro: {
