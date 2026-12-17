@@ -23,6 +23,15 @@ function comparisonImage(id) {
   return `./home-assets/performance/${id}.${id === 'classroom' ? 'png' : 'jpg'}`;
 }
 
+function shortCpuLabel(cpu) {
+  if (!cpu?.name) return '';
+  return cpu.name
+    .replace(/^Процессор\s+/i, '')
+    .replace(/^(AMD|Intel)\s+/i, '')
+    .replace(/\s+(OEM|BOX)$/i, '')
+    .trim();
+}
+
 function fpsMultipliers(game, resolution, quality = 'high') {
   const scene = { cyberpunk: 1, bg3: 1.32, cs2: 3.2, alanwake: .78, rdr2: 1.18, fortnite: 1.54 };
   const pixels = { 'Full HD': 1.45, '2K (1440p)': 1, '4K': .56 };
@@ -74,20 +83,34 @@ function renderPerformanceDialog(modal) {
   const games = tab === 'games';
   const cards = games ? comparisonGames.slice(offset, offset + 5) : comparisonScenes;
   const activeCard = games ? game : scene;
-  const rows = keys.map(key => ({
-    key, label: comparisonGpu[key], price: evaluateBuild(PRESET_BUILDS[key].parts, null, new Set()).totalWithService,
-    value: games ? fpsForScenario(key, game, resolution, quality) : comparisonBlender[scene][key] ?? null,
-    isCurrentBuild: false
-  }));
+  const isGpuOnly = Boolean(modal.inBuild);
+
+  const rows = keys.map(key => {
+    const presetParts = PRESET_BUILDS[key].parts;
+    const gpuPart = findPart('gpu', presetParts.gpu);
+    const cpuPart = findPart('cpu', presetParts.cpu);
+    const price = isGpuOnly
+      ? (gpuPart?.price || 0)
+      : evaluateBuild(presetParts, null, new Set()).totalWithService;
+    return {
+      key,
+      label: comparisonGpu[key],
+      cpu: isGpuOnly ? '' : shortCpuLabel(cpuPart),
+      price,
+      value: games ? fpsForScenario(key, game, resolution, quality) : comparisonBlender[scene][key] ?? null,
+      isCurrentBuild: false
+    };
+  });
+
   let customGpuUsed = false;
-  if (modal.inBuild) {
+  if (isGpuOnly) {
     const current = rows.find(row => row.key === preset);
     const build = evaluateBuild(state.build);
-    if (current) {
-      current.price = build.totalWithService;
+    if (current && build.gpu) {
+      current.price = build.gpu.price;
       current.isCurrentBuild = true;
-      current.label = build.gpu?.name.match(/(?:RTX|GTX|RX)\s*\d+(?:\s*(?:Ti|XT|SUPER))?/i)?.[0] || 'Ваша сборка';
-      if (build.gpu && !exactPresetForGpu(build.gpu)) {
+      current.label = build.gpu.name.match(/(?:RTX|GTX|RX)\s*\d+(?:\s*(?:Ti|XT|SUPER))?/i)?.[0] || 'Ваша карта';
+      if (!exactPresetForGpu(build.gpu)) {
         customGpuUsed = true;
         current.value = games
           ? gpuScenarioFps(build.gpu, preset, game, resolution, quality)
@@ -95,20 +118,27 @@ function renderPerformanceDialog(modal) {
       }
     }
   }
+
   const max = Math.max(1, ...rows.map(row => row.value ?? 0));
   const index = rows.findIndex(row => row.key === preset);
   const selected = rows[index];
   const neighbor = rows[index === 0 ? 1 : index - 1];
-  let comparison = 'Для этой пары сборок нет сопоставимых данных.';
+  let comparison = 'Для этой пары нет сопоставимых данных.';
   if (selected.value !== null && neighbor.value !== null) {
     const difference = selected.value - neighbor.value;
     const relative = Math.round(difference / neighbor.value * 100);
-    comparison = games
-      ? `У ${selected.label} на ${Math.abs(difference)} FPS ${difference >= 0 ? 'больше' : 'меньше'}, чем у ${neighbor.label}.`
-      : `У ${selected.label} скорость рендера на ${Math.abs(relative)}% ${relative >= 0 ? 'выше' : 'ниже'}, чем у ${neighbor.label}.`;
+    if (isGpuOnly) {
+      comparison = games
+        ? `У ${selected.label} на ${Math.abs(difference)} FPS ${difference >= 0 ? 'больше' : 'меньше'}, чем у ${neighbor.label}.`
+        : `У ${selected.label} скорость рендера на ${Math.abs(relative)}% ${relative >= 0 ? 'выше' : 'ниже'}, чем у ${neighbor.label}.`;
+    } else {
+      comparison = games
+        ? `У сборки с ${selected.label} на ${Math.abs(difference)} FPS ${difference >= 0 ? 'больше' : 'меньше'}, чем с ${neighbor.label}.`
+        : `У сборки с ${selected.label} скорость рендера на ${Math.abs(relative)}% ${relative >= 0 ? 'выше' : 'ниже'}, чем с ${neighbor.label}.`;
+    }
   }
   const priceDelta = selected.price - neighbor.price;
-  const priceSubject = modal.inBuild ? 'Ваша сборка' : 'Сборка';
+  const priceSubject = isGpuOnly ? 'Видеокарта' : 'Сборка';
   const priceCompare = priceDelta === 0
     ? 'Цена одинаковая'
     : `${priceSubject} ${priceDelta > 0 ? 'дороже' : 'дешевле'} на ${fmt(Math.abs(priceDelta))}`;
@@ -116,11 +146,22 @@ function renderPerformanceDialog(modal) {
   const options = (values, active) => values.map(([key, title]) =>
     `<option value="${key}" ${key === active ? 'selected' : ''}>${title}</option>`).join('');
 
+  const dialogTitle = isGpuOnly ? 'Производительность видеокарты' : 'Производительность сборок';
+  const methodNote = games
+    ? (isGpuOnly
+        ? 'Ориентир по видеокарте. Итоговый FPS зависит также от процессора и памяти.'
+        : 'Ориентир для связки видеокарты и процессора. Реальный FPS зависит от настроек игры.')
+    : (customGpuUsed
+        ? 'Рендер в Blender (OptiX) идёт на видеокарте, показан расчётный ориентир. Чем больше сэмплов в минуту, тем быстрее рендер.'
+        : hasRtx3050
+          ? 'Рендер в Blender (OptiX) идёт на видеокарте; для RTX 3050 показан условный результат. Чем больше сэмплов в минуту, тем быстрее рендер.'
+          : 'Рендер идёт на видеокарте (медианы по моделям). Чем больше сэмплов в минуту, тем быстрее рендер. <a href="https://opendata.blender.org/" target="_blank" rel="noopener noreferrer">Blender Open Data</a>');
+
   return `
     <div class="scrim perf-scrim" data-act="close_modal_scrim">
       <section class="modal performance-modal" role="dialog" aria-modal="true" aria-labelledby="performance-title">
         <header class="perf-dialog-head">
-          <h2 id="performance-title">Производительность сборок</h2>
+          <h2 id="performance-title">${dialogTitle}</h2>
           <button class="icon-btn" data-act="close_modal" aria-label="Закрыть">${uiSvg('close', 18)}</button>
         </header>
         <div class="perf-dialog-body">
@@ -145,17 +186,17 @@ function renderPerformanceDialog(modal) {
             </div>
             <ul class="perf-bars" aria-label="${games ? 'Сравнение FPS' : 'Сравнение скорости рендера'}">
               ${rows.map(row => `<li class="perf-bar-row ${row.key === preset ? 'is-selected' : ''}" ${row.key === preset ? 'aria-current="true"' : ''}>
-                <span><strong>${row.label}${row.isCurrentBuild ? '<em class="perf-own-badge">Ваша сборка</em>' : ''}</strong><small>${fmt(row.price)}</small></span>
+                <span>
+                  <strong>${row.label}${row.isCurrentBuild ? '<em class="perf-own-badge">В вашей сборке</em>' : ''}</strong>
+                  ${row.cpu ? `<span class="perf-cpu">${esc(row.cpu)}</span>` : ''}
+                  <small>${isGpuOnly ? fmt(row.price) : `Сборка за ${fmt(row.price)}`}</small>
+                </span>
                 <span class="perf-track" aria-hidden="true">${row.value !== null ? `<span style="width:${row.value / max * 100}%"></span>` : ''}</span>
                 <strong class="perf-value">${row.value === null ? '<small>Нет данных</small>' : games ? `≈ ${row.value} FPS` : integerFormat.format(row.value)}</strong>
               </li>`).join('')}
             </ul>
             <div class="perf-explainer"><strong>${comparison}</strong><span>${priceCompare}</span></div>
-            ${games ? '' : `<div class="perf-method">${customGpuUsed
-              ? 'Для выбранной видеокарты показан расчётный ориентир. Чем больше сэмплов в минуту, тем быстрее рендер.'
-              : hasRtx3050
-                ? 'Для RTX 3050 показан условный результат. Чем больше сэмплов в минуту, тем быстрее рендер.'
-                : 'Медиана по каждой видеокарте. Чем больше сэмплов в минуту, тем быстрее рендер. <a href="https://opendata.blender.org/" target="_blank" rel="noopener noreferrer">Blender Open Data</a>'}</div>`}
+            <div class="perf-method">${methodNote}</div>
           </div>
         </div>
       </section>

@@ -1480,15 +1480,15 @@
   .side-buy-compact .pass-row{padding:9px 14px;font-size:12.5px;}
   .modal-3d{max-width:820px;padding:0;overflow:hidden;}
 </style>
-<link rel="stylesheet" href="./dns-release.css?v=238">
+<link rel="stylesheet" href="./dns-release.css?v=239">
 </head>
 <body>
 <div id="app"></div>
 
-<script src="./dns-parts-data.js?v=238"></script>
-<script src="./dns-performance.js?v=238"></script>
-<script src="./dns-compatibility.js?v=238"></script>
-<script src="./dns-study.js?v=238"></script>
+<script src="./dns-parts-data.js?v=239"></script>
+<script src="./dns-performance.js?v=239"></script>
+<script src="./dns-compatibility.js?v=239"></script>
+<script src="./dns-study.js?v=239"></script>
 <script src="./dns-menu-data.js?v=2.3.0"></script>
 <script>
 // ==================== DATA CATALOG ====================
@@ -3586,7 +3586,7 @@ function loadViewerScripts(){
       script.src=src;script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
     });
   }
-  return Promise.all([load('vendor/three.min.js'),load('pc-viewer.js?v=238')]);
+  return Promise.all([load('vendor/three.min.js'),load('pc-viewer.js?v=239')]);
 }
 let pendingInstalls=[];
 let lastViewerState='';
@@ -4447,6 +4447,6 @@ document.addEventListener('mouseout', (e) => {
 if (Object.values(state.build).some(Boolean)) state.screen = 'configurator';
 render();
 </script>
-<script src="./dns-mirror.js?v=238"></script>
+<script src="./dns-mirror.js?v=239"></script>
 </body>
 </html>
