@@ -35,7 +35,9 @@ html:has(.scrim, .drawer-scrim) { overflow: hidden; }
 .perf-pick-art { display: block; position: relative; height: 84px; border-radius: var(--dns-radius-sm); overflow: hidden; }
 .perf-pick-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .perf-pick[aria-pressed="true"] .perf-pick-art::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--dns-orange-500); border-radius: inherit; }
-.perf-carousel { position: absolute; top: 24px; right: -16px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--dns-border-subtle); background: white; color: var(--dns-text-secondary); font-size: 20px; }
+.perf-carousel { position: absolute; top: 24px; right: -16px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--dns-border-subtle); background: white; color: var(--dns-text-secondary); font-size: 20px; box-shadow: 0 2px 8px rgba(0, 0, 0, .08); }
+.perf-carousel.is-prev { left: -16px; right: auto; }
+.slot-extra-nested { padding-left: 44px; background: #fafafa; }
 .perf-settings { display: flex; align-items: center; gap: 24px; min-height: 60px; padding-bottom: 4px; border-bottom: 1px solid var(--dns-border-subtle); }
 .perf-settings label:first-child { min-width: 256px; }
 .perf-settings select { min-height: 44px; border: 0; background-color: transparent; color: var(--dns-link); }
@@ -93,6 +95,7 @@ button.work-dialog-row:hover, .work-dialog-row[data-act]:hover { background: #ff
 @media (max-width: 680px) {
   .perf-picks-games { grid-template-columns: repeat(5,minmax(76px,1fr)); overflow: auto; padding: 4px; }
   .perf-carousel { position: sticky; right: 0; grid-column: 5; grid-row: 1; justify-self: end; }
+  .perf-carousel.is-prev { left: 0; right: auto; grid-column: 1; justify-self: start; }
   .perf-settings, .perf-explainer, .perf-method { flex-wrap: wrap; gap: 4px 12px; }
   .perf-settings label:first-child { min-width: 0; }
   .perf-bar-row { grid-template-columns: 84px minmax(0,1fr) 75px; gap: 8px; }

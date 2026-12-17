@@ -1,5 +1,5 @@
-import {reader,observe} from './dns-channel.js?v=240';
-import {stage} from './dns-stage.js?v=240';
+import {reader,observe} from './dns-channel.js?v=241';
+import {stage} from './dns-stage.js?v=241';
 const byId=id=>document.getElementById(id);
 const network=byId('network'), people=byId('people'), follow=byId('follow');
 const sessions=new Map(), events=new Map(), seen=new Set();
@@ -40,7 +40,7 @@ function render(){
 }
 function store(){return db.transaction('packets','readwrite').objectStore('packets')}
 function valid(row,id){
-  return row.session_id===id && /^[a-f0-9-]{36}$/.test(row.event_id) && ['dns-2.3.0','dns-2.3.1','dns-2.3.2','dns-2.3.3','dns-2.3.4','dns-2.3.5','dns-2.3.6','dns-2.3.7','dns-2.3.8','dns-2.3.9','dns-2.4.0'].includes(row.version) && row.task_id==='DNS-01' &&
+  return row.session_id===id && /^[a-f0-9-]{36}$/.test(row.event_id) && ['dns-2.3.0','dns-2.3.1','dns-2.3.2','dns-2.3.3','dns-2.3.4','dns-2.3.5','dns-2.3.6','dns-2.3.7','dns-2.3.8','dns-2.3.9','dns-2.4.0','dns-2.4.1'].includes(row.version) && row.task_id==='DNS-01' &&
     [row.screen,row.action,row.surface,row.attempt_id,row.visit_id].every(v=>typeof v==='string' && /^[a-zA-Z0-9][a-zA-Z0-9_/-]{0,90}$/.test(v)) &&
     Number.isFinite(Date.parse(row.time)) && new Date(row.time).toISOString()===row.time &&
     numberNames.every(k=>row[k]==null||Number.isSafeInteger(row[k])&&row[k]>=0&&row[k]<1e10);

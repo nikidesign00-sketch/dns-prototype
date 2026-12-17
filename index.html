@@ -1480,15 +1480,15 @@
   .side-buy-compact .pass-row{padding:9px 14px;font-size:12.5px;}
   .modal-3d{max-width:820px;padding:0;overflow:hidden;}
 </style>
-<link rel="stylesheet" href="./dns-release.css?v=240">
+<link rel="stylesheet" href="./dns-release.css?v=241">
 </head>
 <body>
 <div id="app"></div>
 
-<script src="./dns-parts-data.js?v=240"></script>
-<script src="./dns-performance.js?v=240"></script>
-<script src="./dns-compatibility.js?v=240"></script>
-<script src="./dns-study.js?v=240"></script>
+<script src="./dns-parts-data.js?v=241"></script>
+<script src="./dns-performance.js?v=241"></script>
+<script src="./dns-compatibility.js?v=241"></script>
+<script src="./dns-study.js?v=241"></script>
 <script src="./dns-menu-data.js?v=2.3.0"></script>
 <script>
 // ==================== DATA CATALOG ====================
@@ -1504,7 +1504,7 @@ const SLOTS = [
 ];
 
 const EXTRA_SLOTS = [
-  { key: 'sound', label: 'Звуковая карта' },
+  { key: 'sound', label: 'Звуковая карта', hint: 'Дискретная звуковая карта для студийного звука' },
   { key: 'ssd2', label: 'Дополнительный накопитель', hint: '2-й SSD или HDD под игры и проекты' },
   { key: 'fans', label: 'Корпусные вентиляторы', hint: 'Дополнительный продув и подсветка корпуса' },
   { key: 'paste', label: 'Термопаста', hint: 'Если нужна улучшенная вместо комплектной' },
@@ -1512,6 +1512,7 @@ const EXTRA_SLOTS = [
   { key: 'monitor', label: 'Монитор', hint: 'Full HD, 2K или 4K под задачи сборки' },
   { key: 'periph', label: 'Периферия', hint: 'Клавиатура, мышь или гарнитура' }
 ];
+const NESTED_EXTRA_KEYS = ['ssd2', 'fans', 'paste', 'monitor'];
 
 const ALL_SLOTS = [...SLOTS, ...EXTRA_SLOTS];
 const VIEWER_SLOTS = [...SLOTS, ...EXTRA_SLOTS.filter(s => ['ssd2', 'fans'].includes(s.key))];
@@ -2379,8 +2380,8 @@ function recommendationReasons(key, brief) {
   if (video && code) lines.push([
     'Подойдёт для учёбы, кода и монтажа коротких роликов.',
     'Хватит памяти для монтажа в Full HD и редактора кода.',
-    'Видеопамять пригодится для эффектов и моделей ИИ.',
-    'На SSD хватит места для исходников видео и моделей ИИ.'
+    'Видеопамять пригодится для эффектов и тяжёлых проектов.',
+    'На SSD хватит места для исходников видео и рабочих проектов.'
   ][row]);
   else if (video) lines.push([
     'Можно обрабатывать фото и собирать короткие ролики.',
@@ -2391,7 +2392,7 @@ function recommendationReasons(key, brief) {
   else if (code) lines.push([
     'Можно учиться писать код и запускать небольшие проекты.',
     'Хватит памяти для редактора кода, браузера и базы данных.',
-    'В видеопамять поместится более крупная модель ИИ.',
+    'Хватит запаса памяти и процессора для контейнеров и крупных проектов.',
     'Процессор поможет быстрее собрать большой проект.'
   ][row]);
   if (office) lines.push([
@@ -2496,7 +2497,7 @@ function renderResults() {
       ['Процессор', findPart('cpu', p.parts.cpu).name.replace(/^Процессор | OEM$/g, '')],
       ['Видеокарта', `GeForce ${comparisonGpu[key]}${key === 'lowfit' || gpu.vramGb >= 12 ? `, ${gpu.vramGb} ГБ` : ''}`],
       ['Память', `${ram.gb} ГБ ${ram.ramType}`],
-      ['SSD', drive.name.replace(/^.*?накопитель /, '') + (drive.gb >= 2000 ? `, ${drive.gb / 1000} ТБ` : '')]
+      ['SSD', drive.name.replace(/^.*?накопитель /, '') + (drive.gb >= 1000 ? `, ${drive.gb / 1000} ТБ` : `, ${drive.gb} ГБ`)]
     ];
     const why = recommendationReasons(key, b);
     const role = isRecommended ? 'Рекомендуем для ваших задач' : key === 'lowfit' ? 'Базовый Full HD' :
@@ -2510,7 +2511,7 @@ function renderResults() {
           <span class="preset-tag">${role}</span>
           <div class="preset-cost">
             <strong class="result-price">${fmt(price)}</strong>
-            <div class="result-match ${delta < 0 ? 'price-over' : ''}">${delta < 0 ? `${fmt(-delta)} сверх бюджета` : `${fmt(delta)} ниже бюджета`}${ev.dnsServiceFee ? ', со сборкой' : ''}</div>
+            <div class="result-match ${delta < 0 ? 'price-over' : ''}">${delta < 0 ? `${fmt(-delta)} сверх бюджета` : `${fmt(delta)} ниже бюджета`}${ev.dnsServiceFee ? ', с услугой сборки' : ''}</div>
           </div>
           <div class="status-inline"><span class="dot-6 dot-green"></span>Комплектующие в наличии и совместимы</div>
         </div>
@@ -2522,8 +2523,8 @@ function renderResults() {
         <div class="preset-perf">
           <strong>Производительность</strong>
           <div class="preset-metrics">
-            <div class="perf-subblock"><span>Cyberpunk 2077: ${esc(resolution)}, высокие, без RT</span><strong>${fps === null ? 'Нет данных' : `≈${fps} FPS`}</strong></div>
-            <div class="perf-subblock"><span>Blender, Classroom</span><strong>${blender ? `${integerFormat.format(blender)} сэмплов/мин` : 'Нет данных'}</strong></div>
+            <div class="perf-subblock"><span>Cyberpunk 2077: ${esc(resolution)}, высокие, без трассировки</span><strong>${fps === null ? 'Нет данных' : `≈${fps} FPS`}</strong></div>
+            ${b.tasks.includes('3d') ? `<div class="perf-subblock"><span>Blender, Classroom</span><strong>${blender ? `${integerFormat.format(blender)} сэмплов/мин` : 'Нет данных'}</strong></div>` : ''}
           </div>
           <button class="result-disclosure" data-act="open_comparison" data-id="${key}">Проверить на других настройках</button>
         </div>
@@ -2713,15 +2714,15 @@ function renderConfigurator() {
     `;
   }).join('');
 
-  const extraSlotsHtml = EXTRA_SLOTS.map(s => {
+  const renderExtraRow = s => {
     const p = findPart(s.key, b[s.key]);
     if (!p) {
       return `
-        <div class="slot-row slot-empty">
+        <div class="slot-row slot-empty slot-extra-nested">
           ${hwSvg(s.key, 38, '#8C8C8C')}
           <div>
             <div style="font-size:15px; color:var(--dns-text-primary);">${s.label}</div>
-            <div style="font-size:12px; color:var(--dns-text-muted);">${s.hint}</div>
+            ${s.hint ? `<div style="font-size:12px; color:var(--dns-text-muted);">${s.hint}</div>` : ''}
           </div>
           <div style="display:flex; align-items:center; gap:14px;">
             <span style="font-size:12px; color:var(--dns-text-muted);">По желанию</span>
@@ -2749,7 +2750,9 @@ function renderConfigurator() {
         </div>
       </div>
     `;
-  }).join('');
+  };
+  const nestedExtraSlots = EXTRA_SLOTS.filter(s => NESTED_EXTRA_KEYS.includes(s.key));
+  const nestedExtraHtml = nestedExtraSlots.map(s => (state.acc.extraSlots || b[s.key]) ? renderExtraRow(s) : '').join('');
 
   // Compatibility counters
   const confCnt = ev.issues.filter(i => i.level === 'conflict').length;
@@ -2913,8 +2916,11 @@ function renderConfigurator() {
               <div class="slot-progress-fill" style="width:${progressPct}%"></div>
             </div>
             ${slotsHtml}
-            ${groupedSlots.map(([key,label]) => b[key] ? '' : blankRow(key,label,false,key === 'extra')).join('')}
-            ${state.acc.extraSlots || EXTRA_SLOTS.some(slot => b[slot.key]) ? extraSlotsHtml : ''}
+            ${groupedSlots.map(([key, label]) => {
+              if (key === 'extra') return blankRow(key, label, false, true) + nestedExtraHtml;
+              if (b[key]) return renderExtraRow(EXTRA_SLOTS.find(s => s.key === key));
+              return blankRow(key, label, false, false);
+            }).join('')}
           </div>
         </div>
 
@@ -3306,7 +3312,7 @@ function renderQuizModal() {
       </div>
       <div class="modal-foot">
         <button class="btn quiz-secondary" data-act="close_quiz">Собрать самому с нуля</button>
-        <button class="btn btn-primary btn-m" data-act="quiz_next">Далее: ${hasLoadQuestions(b) ? 'нагрузка' : 'пожелания'}</button>
+        <button class="btn btn-primary btn-m" data-act="quiz_next" ${b.tasks.length ? '' : 'disabled'}>${b.tasks.length ? `Далее: ${hasLoadQuestions(b) ? 'нагрузка' : 'пожелания'}` : 'Выберите задачу'}</button>
       </div>
     `;
   } else if (step === 2) {
@@ -3356,7 +3362,7 @@ function renderQuizModal() {
         <strong class="quiz-section-label">Что важнее при подборе</strong>
         <div class="quiz-choice-list">
           ${[['Баланс', 'Цена и производительность', 'Хватит мощности для ваших задач без переплаты за запас'],
-             ['Мощность', 'Максимальная производительность', 'Больше FPS в играх и быстрее рендер в пределах бюджета'],
+             ['Мощность', 'Максимальная производительность', b.tasks.includes('3d') ? 'Больше FPS в играх и быстрее рендер в пределах бюджета' : 'Больше FPS и запас мощности в пределах бюджета'],
              ['Потише', 'Тихая работа', 'Меньше шума под нагрузкой, даже если сборка будет чуть медленнее']].map(([value, name, hint]) =>
               `<button class="quiz-choice ${b.priority === value ? 'selected' : ''}" aria-pressed="${b.priority === value}" data-act="set_pref" data-field="priority" data-val="${value}">
                 <span class="quiz-radio" aria-hidden="true"></span><span><strong>${name}</strong><small>${hint}</small></span>
@@ -3586,7 +3592,7 @@ function loadViewerScripts(){
       script.src=src;script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
     });
   }
-  return Promise.all([load('vendor/three.min.js'),load('pc-viewer.js?v=240')]);
+  return Promise.all([load('vendor/three.min.js'),load('pc-viewer.js?v=241')]);
 }
 let pendingInstalls=[];
 let lastViewerState='';
@@ -3911,14 +3917,21 @@ document.addEventListener('click', (e) => {
     render(); return;
   }
 
-  if (act === 'open_quiz') { state.quizStep = 1; state.quizOpen = true; state.justEnteredQuiz = true; state.budgetManuallyEdited = false; state.openPopover = null; render(); return; }
-  if (act === 'close_quiz' || act === 'close_quiz_scrim') { state.quizOpen = false; render(); return; }
+  if (act === 'open_quiz') {
+    if (!state.quizCompleted) state.brief.tasks = [];
+    state.quizStep = 1; state.quizOpen = true; state.justEnteredQuiz = true; state.budgetManuallyEdited = false; state.openPopover = null; render(); return;
+  }
+  if (act === 'close_quiz' || act === 'close_quiz_scrim') {
+    if (!state.brief.tasks.length) state.brief.tasks = ['games'];
+    state.quizOpen = false; render(); return;
+  }
 
   if (act === 'quiz_task' || act === 'toggle_task') {
     const val = el.dataset.val;
-    const brief = state.openPopover ? state.resultDraft : state.brief;
+    const inPop = Boolean(state.openPopover);
+    const brief = inPop ? state.resultDraft : state.brief;
     const arr = brief.tasks;
-    if (arr.includes(val)) { if (arr.length > 1) brief.tasks = arr.filter(x => x !== val); }
+    if (arr.includes(val)) { if (!inPop || arr.length > 1) brief.tasks = arr.filter(x => x !== val); }
     else brief.tasks = [...arr, val];
     render(); return;
   }
@@ -3942,6 +3955,7 @@ document.addEventListener('click', (e) => {
 
   if (act === 'quiz_next') {
     if (state.quizStep === 1) {
+      if (!state.brief.tasks.length) return;
       state.quizStep = hasLoadQuestions(state.brief) ? 2 : 3;
     } else if (state.quizStep < 4) {
       state.quizStep++;
@@ -3994,7 +4008,7 @@ document.addEventListener('click', (e) => {
 
   if (act === 'clear_build') {
     state.build = { cpu: null, mb: null, case: null, gpu: null, ram: null, cooler: null, ssd: null, psu: null, ssd2: null, fans: null, paste: null, os: null, monitor: null, periph: null };
-    state.prevSnapshot = null; state.updateNoticeVisible = false; clearTimeout(updateNoticeTimer); state.manualParts = {}; state.verifiedChecks = new Set(); state.pc3dSelected = null; state.loadedPresetName = null; state.quizCompleted = false;
+    state.prevSnapshot = null; state.updateNoticeVisible = false; clearTimeout(updateNoticeTimer); state.manualParts = {}; state.verifiedChecks = new Set(); state.pc3dSelected = null; state.loadedPresetName = null; state.quizCompleted = false; state.brief.dnsAssembly = false;
     render(); return;
   }
   if (act === 'copy_link') {
@@ -4447,6 +4461,6 @@ document.addEventListener('mouseout', (e) => {
 if (Object.values(state.build).some(Boolean)) state.screen = 'configurator';
 render();
 </script>
-<script src="./dns-mirror.js?v=240"></script>
+<script src="./dns-mirror.js?v=241"></script>
 </body>
 </html>

@@ -136,8 +136,8 @@ function renderPerformanceDialog(modal) {
   const dialogTitle = isGpuOnly ? 'Производительность видеокарты' : 'Производительность сборок';
   const methodNote = games
     ? (isGpuOnly
-        ? 'Ориентир по видеокарте. Итоговый FPS зависит также от процессора и памяти.'
-        : 'Ориентир для связки видеокарты и процессора. Реальный FPS зависит от настроек игры.')
+        ? 'Ориентир по тестам видеокарты (без DLSS и трассировки). Итоговый FPS зависит также от процессора и памяти.'
+        : 'Ориентир по тестам связки видеокарты и процессора (без DLSS и трассировки). Реальный FPS зависит от настроек игры.')
     : (customGpuUsed
         ? 'Рендер в Blender (OptiX) идёт на видеокарте, показан расчётный ориентир. Чем больше сэмплов в минуту, тем быстрее рендер.'
         : hasRtx3050
@@ -161,7 +161,7 @@ function renderPerformanceDialog(modal) {
               ${cards.map(([id, title]) => `<button class="perf-pick" data-act="comparison_pick" data-id="${id}" aria-pressed="${id === activeCard}">
                 <span class="perf-pick-art"><img src="${comparisonImage(id)}" alt=""></span><span>${title}${!games && modal.inBuild ? `<small class="scene-level">${sceneLevels[id]}</small>` : ''}</span>
               </button>`).join('')}
-              ${games ? `<button class="perf-carousel" data-act="comparison_carousel" aria-label="${offset ? 'Предыдущая игра' : 'Следующая игра'}">${uiSvg(offset ? 'left' : 'right', 20)}</button>` : ''}
+              ${games ? `<button class="perf-carousel${offset ? ' is-prev' : ''}" data-act="comparison_carousel" aria-label="${offset ? 'Предыдущая игра' : 'Следующая игра'}">${uiSvg(offset ? 'left' : 'right', 20)}</button>` : ''}
             </div>
             <div class="perf-settings">
               ${games ? `<label>Разрешение: <select id="comparison-resolution">${options(comparisonResolutions, resolution)}</select></label>

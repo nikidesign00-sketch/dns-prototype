@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const version = 'dns-2.4.0';
+  const version = 'dns-2.4.1';
   const mode = new URLSearchParams(location.search).get('test');
   const live = mode === '1';
   if (!live && mode !== 'manual') {
@@ -63,7 +63,7 @@
       const script=document.createElement('script');
       script.src='./vendor/mqtt.min.js';
       script.onload=async()=>{
-        try{resolve(await import('./dns-channel.js?v=240'))}catch{resolve(null)}
+        try{resolve(await import('./dns-channel.js?v=241'))}catch{resolve(null)}
       };
       script.onerror=()=>resolve(null);
       document.head.append(script);
