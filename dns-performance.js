@@ -122,29 +122,16 @@ function renderPerformanceDialog(modal) {
   const max = Math.max(1, ...rows.map(row => row.value ?? 0));
   const index = rows.findIndex(row => row.key === preset);
   const selected = rows[index];
-  const neighbor = rows[index === 0 ? 1 : index - 1];
-  let comparison = 'Для этой пары нет сопоставимых данных.';
-  if (selected.value !== null && neighbor.value !== null) {
-    const difference = selected.value - neighbor.value;
-    const relative = Math.round(difference / neighbor.value * 100);
-    if (isGpuOnly) {
-      comparison = games
-        ? `У ${selected.label} на ${Math.abs(difference)} FPS ${difference >= 0 ? 'больше' : 'меньше'}, чем у ${neighbor.label}.`
-        : `У ${selected.label} скорость рендера на ${Math.abs(relative)}% ${relative >= 0 ? 'выше' : 'ниже'}, чем у ${neighbor.label}.`;
-    } else {
-      comparison = games
-        ? `У сборки с ${selected.label} на ${Math.abs(difference)} FPS ${difference >= 0 ? 'больше' : 'меньше'}, чем с ${neighbor.label}.`
-        : `У сборки с ${selected.label} скорость рендера на ${Math.abs(relative)}% ${relative >= 0 ? 'выше' : 'ниже'}, чем с ${neighbor.label}.`;
-    }
-  }
-  const priceDelta = selected.price - neighbor.price;
-  const priceSubject = isGpuOnly ? 'Видеокарта' : 'Сборка';
-  const priceCompare = priceDelta === 0
-    ? 'Цена одинаковая'
-    : `${priceSubject} ${priceDelta > 0 ? 'дороже' : 'дешевле'} на ${fmt(Math.abs(priceDelta))}`;
   const hasRtx3050 = rows.some(row => row.label === 'RTX 3050');
   const options = (values, active) => values.map(([key, title]) =>
     `<option value="${key}" ${key === active ? 'selected' : ''}>${title}</option>`).join('');
+
+  const priceDeltaText = row => {
+    if (!selected || row.key === preset || !selected.price) return '';
+    const pct = Math.round((row.price - selected.price) / selected.price * 100);
+    if (pct === 0) return '<span class="perf-delta">та же цена</span>';
+    return `<span class="perf-delta">${pct > 0 ? `дороже на ${pct}%` : `дешевле на ${Math.abs(pct)}%`}</span>`;
+  };
 
   const dialogTitle = isGpuOnly ? 'Производительность видеокарты' : 'Производительность сборок';
   const methodNote = games
@@ -189,13 +176,12 @@ function renderPerformanceDialog(modal) {
                 <span>
                   <strong>${row.label}${row.isCurrentBuild ? '<em class="perf-own-badge">В вашей сборке</em>' : ''}</strong>
                   ${row.cpu ? `<span class="perf-cpu">${esc(row.cpu)}</span>` : ''}
-                  <small>${isGpuOnly ? fmt(row.price) : `Сборка за ${fmt(row.price)}`}</small>
+                  <small>${isGpuOnly ? fmt(row.price) : `Сборка ${fmt(row.price)}`}${priceDeltaText(row)}</small>
                 </span>
                 <span class="perf-track" aria-hidden="true">${row.value !== null ? `<span style="width:${row.value / max * 100}%"></span>` : ''}</span>
                 <strong class="perf-value">${row.value === null ? '<small>Нет данных</small>' : games ? `≈ ${row.value} FPS` : integerFormat.format(row.value)}</strong>
               </li>`).join('')}
             </ul>
-            <div class="perf-explainer"><strong>${comparison}</strong><span>${priceCompare}</span></div>
             <div class="perf-method">${methodNote}</div>
           </div>
         </div>
