@@ -1480,15 +1480,15 @@
   .side-buy-compact .pass-row{padding:9px 14px;font-size:12.5px;}
   .modal-3d{max-width:820px;padding:0;overflow:hidden;}
 </style>
-<link rel="stylesheet" href="./dns-release.css?v=237">
+<link rel="stylesheet" href="./dns-release.css?v=238">
 </head>
 <body>
 <div id="app"></div>
 
-<script src="./dns-parts-data.js?v=237"></script>
-<script src="./dns-performance.js?v=237"></script>
-<script src="./dns-compatibility.js?v=237"></script>
-<script src="./dns-study.js?v=237"></script>
+<script src="./dns-parts-data.js?v=238"></script>
+<script src="./dns-performance.js?v=238"></script>
+<script src="./dns-compatibility.js?v=238"></script>
+<script src="./dns-study.js?v=238"></script>
 <script src="./dns-menu-data.js?v=2.3.0"></script>
 <script>
 // ==================== DATA CATALOG ====================
@@ -1530,6 +1530,7 @@ const PRESET_BUILDS = (typeof window !== 'undefined' && window.DNS_PRESETS_DATA)
 const state = {
   screen: 'home',
   quizOpen: false,
+  quizCompleted: false,
   justEnteredQuiz: false,
   quizStep: 1,
   catalogMenuOpen: false,
@@ -1569,7 +1570,13 @@ const state = {
   toast: null
 };
 
-const KNOWN_BRANDS = ['Palit', 'MSI', 'GIGABYTE', 'ASUS', 'ASRock', 'PowerColor', 'Intel', 'AMD', 'ARDOR GAMING', 'DEEPCOOL', 'Cougar', 'ZALMAN', 'DEXP', 'MONTECH', 'Corsair', 'Kingston', 'ADATA', 'Patriot', 'ID-COOLING', 'Thermalright', 'Samsung', 'WD', 'Crucial', 'Chieftec', 'Thermaltake', 'AeroCool', 'Team Group', 'Sapphire', 'ARCTIC', 'Thermal Grizzly', 'Microsoft', 'Kaspersky', 'Logitech', 'HyperX'];
+const KNOWN_BRANDS = ['Palit', 'MSI', 'GIGABYTE', 'ASUS', 'ASRock', 'PowerColor', 'ZOTAC', 'Intel', 'AMD', 'ARDOR GAMING', 'DEEPCOOL', 'Cougar', 'ZALMAN', 'DEXP', 'MONTECH', 'Corsair', 'Kingston', 'ADATA', 'Patriot', 'G.Skill', 'Apacer', 'ID-COOLING', 'Thermalright', 'Noctua', 'Samsung', 'WD', 'Crucial', 'Chieftec', 'Thermaltake', 'AeroCool', 'Team Group', 'Sapphire', 'ARCTIC', 'Thermal Grizzly', 'Microsoft', 'Kaspersky', 'Logitech', 'HyperX'];
+function selectedBrands() {
+  const bf = state.catalog.brandFilter;
+  if (Array.isArray(bf)) return bf.filter(x => x && x !== 'all');
+  if (typeof bf === 'string' && bf !== 'all') return [bf];
+  return [];
+}
 function extractBrand(name) {
   const low = (name || '').toLowerCase();
   for (const b of KNOWN_BRANDS) {
@@ -1601,9 +1608,10 @@ function fmtSigned(num) {
   return (num > 0 ? '+' : '−') + fmt(Math.abs(num));
 }
 let updateNoticeTimer = 0;
-function scheduleUpdateNoticeHide(ms = 6000) {
+function scheduleUpdateNoticeHide(ms = 10000) {
   clearTimeout(updateNoticeTimer);
   updateNoticeTimer = setTimeout(() => {
+    if (state.modal || state.drawer) return;
     state.updateNoticeVisible = false;
     document.querySelector('.update-notice')?.remove();
   }, ms);
@@ -2650,8 +2658,10 @@ function renderConfigurator() {
   const ev = evaluateBuild(b);
   const hasAny = SLOTS.some(slot => b[slot.key]);
   const mandatory = ev.requiredSlots;
-  const filledCount = mandatory.length - ev.emptyRequired.length;
-  const progressPct = mandatory.length ? Math.round(filledCount / mandatory.length * 100) : 0;
+  const showGpuInCounter = Boolean(b.gpu) && !mandatory.some(s => s.key === 'gpu');
+  const counterTotal = mandatory.length + (showGpuInCounter ? 1 : 0);
+  const filledCount = (mandatory.length - ev.emptyRequired.length) + (showGpuInCounter ? 1 : 0);
+  const progressPct = counterTotal ? Math.round(filledCount / counterTotal * 100) : 0;
   const displayOrder = ['cpu', 'mb', 'psu', 'case', 'gpu', 'cooler', 'ram', 'ssd'];
   const slotIcon = {
     cpu: '28cf6379192f73c3.svg', mb: '5500d76529256bb8.svg', psu: 'f6c20b17d50e5e30.svg',
@@ -2669,7 +2679,7 @@ function renderConfigurator() {
           ${isGroup ? `data-key="extraSlots" aria-expanded="${state.acc.extraSlots}"` : `data-slot="${slot}"`}>${isGroup && state.acc.extraSlots ? 'Свернуть' : 'Добавить'}</button>
       </div>
     </div>`;
-  const recalcBanner = state.updateNoticeVisible && state.prevSnapshot && hasAny ? `
+  const recalcBanner = state.updateNoticeVisible && state.prevSnapshot && hasAny && !state.modal && !state.drawer ? `
     <div class="update-notice"><span role="status">Сборка обновлена${ev.partsTotal === state.prevSnapshot.totalPrice ? '' : `, ${fmtSigned(ev.partsTotal - state.prevSnapshot.totalPrice)}`}</span>
       <button data-act="revert_snapshot">Отменить замену</button>
     </div>` : '';
@@ -2843,6 +2853,7 @@ function renderConfigurator() {
             <div class="chip-wrap cfg-more">
               <button class="icon-btn" aria-label="Другие действия со сборкой" aria-expanded="${state.openPopover === 'build'}" data-act="build_actions">${uiSvg('more', 17)}</button>
               ${state.openPopover === 'build' ? `<div class="popover">
+                ${state.prevSnapshot ? '<button data-act="revert_snapshot">Отменить последнюю замену</button>' : ''}
                 <button data-act="copy_link">Скопировать ссылку</button>
                 <button data-act="copy_parts">Скопировать список деталей</button>
               </div>` : ''}
@@ -2861,8 +2872,8 @@ function renderConfigurator() {
   const game = comparisonGames.find(([key]) => key === prefs.game);
   const scene = comparisonScenes.find(([key]) => key === prefs.scene);
   const quality = comparisonSettings.find(([key]) => key === prefs.quality)[1];
-  const fps = fpsForScenario(performanceKey, prefs.game, prefs.resolution, prefs.quality);
-  const blender = comparisonBlender[prefs.scene][performanceKey];
+  const fps = gpuScenarioFps(ev.gpu, performanceKey, prefs.game, prefs.resolution, prefs.quality);
+  const blender = gpuSceneBlender(ev.gpu, performanceKey, prefs.scene);
   const perfHtml = !ev.gpu ? '' : `
     <div class="card cfg-performance">
       <div class="cfg-perf-heading">
@@ -2880,10 +2891,10 @@ function renderConfigurator() {
     <div class="wrap cfg-wrap">
       <div class="section-head">
         <div class="section-title-group">
-          <h1>${hasAny && confCnt ? 'Конфигуратор ПК — есть конфликт' : hasAny && state.prevSnapshot ? 'Конфигуратор ПК — после замены' : 'Конфигуратор ПК'}</h1>
+          <h1>Конфигуратор ПК</h1>
         </div>
         ${hasAny ? `<div class="cfg-head-actions">
-          <button class="btn-ghost-link" data-act="jump" data-to="results">${uiSvg('left',16)}К 3 вариантам</button>
+          ${state.quizCompleted ? `<button class="btn-ghost-link" data-act="jump" data-to="results">${uiSvg('left',16)}К 3 вариантам</button>` : ''}
           <button class="btn-ghost-link" data-act="copy_link">${uiSvg('share',16)}Поделиться</button>
         </div>` : ''}
       </div>
@@ -2894,7 +2905,7 @@ function renderConfigurator() {
             <div class="slot-group-hdr">
               <h2>Обязательные комплектующие</h2>
               <div class="slot-group-right">
-                <span>${filledCount}/${mandatory.length}</span>
+                <span>${filledCount}/${counterTotal}</span>
                 ${helpButton('Обязательные комплектующие', 'Счётчик показывает, сколько обязательных комплектующих вы выбрали. Совместимость проверяется отдельно.')}
               </div>
             </div>
@@ -2952,6 +2963,27 @@ function catalogCompatible(slot, st) {
     (slot === 'case' && st.level === 'check' && st.mainIssue?.checkType === 'tight_cooler'
       && Number.isFinite(st.mainIssue.gapMm) && st.mainIssue.gapMm >= 0);
 }
+function priceBandsForSlot(slot, allRows) {
+  const presets = {
+    case: [[null, 3000], [3001, 4500], [4501, 6000], [6001, 10000], [10001, 15000], [15001, null]],
+    cpu: [[null, 10000], [10001, 15000], [15001, 25000], [25001, 45000], [45001, null]],
+    mb: [[null, 8000], [8001, 15000], [15001, 22000], [22001, null]],
+    gpu: [[null, 50000], [50001, 80000], [80001, 130000], [130001, 200000], [200001, null]],
+    ram: [[null, 8000], [8001, 15000], [15001, 30000], [30001, null]],
+    cooler: [[null, 2000], [2001, 4000], [4001, 7000], [7001, null]],
+    ssd: [[null, 5000], [5001, 10000], [10001, 18000], [18001, null]],
+    ssd2: [[null, 5000], [5001, 10000], [10001, 18000], [18001, null]],
+    psu: [[null, 4000], [4001, 6500], [6501, 9000], [9001, null]]
+  };
+  if (presets[slot]) return presets[slot];
+  const prices = allRows.map(r => r.part.price).sort((a, b) => a - b);
+  if (prices.length < 3 || prices[0] === prices[prices.length - 1]) return [];
+  const step = prices[prices.length - 1] >= 10000 ? 5000 : 1000;
+  const q1 = Math.ceil(prices[Math.floor(prices.length / 3)] / step) * step;
+  const q2 = Math.ceil(prices[Math.floor(prices.length * 2 / 3)] / step) * step;
+  if (q1 >= q2) return [[null, q1], [q1 + 1, null]];
+  return [[null, q1], [q1 + 1, q2], [q2 + 1, null]];
+}
 function renderCatalog() {
   const slot = state.catalog.slot;
   const slotObj = ALL_SLOTS.find(s => s.key === slot) || { label: slot };
@@ -2967,7 +2999,8 @@ function renderCatalog() {
     return { part: p, st, brand: extractBrand(p.name) };
   });
   const slotBrands = Array.from(new Set(baseItems.map(x => x.brand)));
-  const priceBands = [[null, 3000], [3001, 4500], [4501, 6000], [6001, 10000], [10001, 15000], [15001, null]];
+  const brandsSelected = selectedBrands();
+  const priceBands = priceBandsForSlot(slot, baseItems);
   const selectedBand = priceBands.findIndex(([min,max]) => state.catalog.minPrice === min && state.catalog.maxPrice === max);
 
   if (state.catalog.search.trim()) {
@@ -2976,8 +3009,8 @@ function renderCatalog() {
   }
   if (state.catalog.minPrice != null) baseItems = baseItems.filter(row => row.part.price >= state.catalog.minPrice);
   if (state.catalog.maxPrice != null) baseItems = baseItems.filter(row => row.part.price <= state.catalog.maxPrice);
-  if (state.catalog.brandFilter && state.catalog.brandFilter !== 'all') {
-    baseItems = baseItems.filter(it => it.brand === state.catalog.brandFilter);
+  if (brandsSelected.length) {
+    baseItems = baseItems.filter(it => brandsSelected.includes(it.brand));
   }
   if (slot === 'case') {
     const { formFilter, colorFilter, windowOnly, fansOnly } = state.catalog;
@@ -3046,7 +3079,7 @@ function renderCatalog() {
   const caseOptions = addedFilter || slot === 'case' && Boolean(
     (state.catalog.formFilter && state.catalog.formFilter !== 'all') || (state.catalog.colorFilter && state.catalog.colorFilter !== 'all') ||
     state.catalog.windowOnly || state.catalog.fansOnly);
-  const hasActiveFilter = filters.aquarium || caseOptions || Boolean(state.catalog.spacious || state.catalog.similarTo || state.catalog.minPrice != null || state.catalog.maxPrice != null) || !!(state.catalog.search.trim() || state.catalog.onlyCompat || state.catalog.statusFilter !== 'all' || state.catalog.brandFilter !== 'all' || state.catalog.compactOnly || state.catalog.lowRamOnly);
+  const hasActiveFilter = filters.aquarium || caseOptions || Boolean(state.catalog.spacious || state.catalog.similarTo || state.catalog.minPrice != null || state.catalog.maxPrice != null) || !!(state.catalog.search.trim() || state.catalog.onlyCompat || state.catalog.statusFilter !== 'all' || brandsSelected.length || state.catalog.compactOnly || state.catalog.lowRamOnly);
 
   const itemsHtml = items.length === 0
     ? `<div class="card card-pad" style="display:flex; justify-content:space-between; align-items:center; gap:12px;"><span>Под выбранные фильтры ничего не нашлось.</span><button class="btn" data-act="reset_cat_filters">Сбросить фильтры</button></div>`
@@ -3120,7 +3153,7 @@ function renderCatalog() {
     filters.similarTo && chip('similar',slot==='case'?'Похожие корпуса':'Похожие модели'),
     filters.compactOnly && chip('compactOnly','Компактные до 380 мм'),
     filters.lowRamOnly && chip('lowRamOnly','Низкие до 40 мм'),
-    filters.brandFilter !== 'all' && chip('brand',filters.brandFilter)
+    ...brandsSelected.map(b => `<button class="dns-chip active" data-act="remove_catalog_filter" data-filter="brand" data-val="${esc(b)}" aria-label="Снять фильтр «${esc(b)}»">${esc(b)}<img src="./home-assets/figma/917036d52e48101c.svg" alt=""></button>`)
   ].filter(Boolean).join('');
   const priceFilter = [state.catalog.minPrice == null ? '' : `от ${fmt(state.catalog.minPrice)}`,
     state.catalog.maxPrice == null ? '' : `до ${fmt(state.catalog.maxPrice)}`].filter(Boolean).join(' ');
@@ -3153,7 +3186,7 @@ function renderCatalog() {
             <div class="catalog-sidebar-price">
               <label><span class="a11y-hidden">Цена от</span><input class="input" type="number" min="0" id="cat-min-price" placeholder="от ${baseItems.length ? integerFormat.format(Math.min(...baseItems.map(row => row.part.price))) : ''}" value="${state.catalog.minPrice ?? ''}"></label>
               <label><span class="a11y-hidden">Цена до</span><input class="input" type="number" min="0" id="cat-max-price" placeholder="до ${baseItems.length ? integerFormat.format(Math.max(...baseItems.map(row => row.part.price))) : ''}" value="${state.catalog.maxPrice ?? ''}"></label>
-              <button class="btn" data-act="apply_catalog_price" hidden>Применить</button>
+              <button class="btn btn-primary" data-act="apply_catalog_price" hidden>Применить</button>
             </div>
             ${priceBands.map(([min,max], index) => {
               const label = min === null ? `До ${fmt(max)}` : max === null ? `От ${fmt(min)}` : `${integerFormat.format(min)} – ${fmt(max)}`;
@@ -3171,19 +3204,18 @@ function renderCatalog() {
             <strong>Статус совместимости</strong>
             ${[
               ['all', `Все модели (${cntAll})`],
-              ['no_conflict', `Без конфликтов (${cntNoConf})`],
-              ['ok_only', `Совместимые товары (${cntOk})`],
-              ['issues_only', `С конфликтами и проверками (${cntIssues})`]
+              ['ok_only', `Совместимые (${cntOk})`],
+              ['issues_only', `С замечаниями и конфликтами (${cntIssues})`]
             ].map(([k, l]) => `
-              <label class="flt-opt"><span class="flt-opt-l"><input type="radio" name="flt-st" value="${k}" ${(state.catalog.onlyCompat ? 'ok_only' : state.catalog.statusFilter) === k ? 'checked' : ''}> ${l}</span></label>
+              <label class="flt-opt"><span class="flt-opt-l"><input type="radio" name="flt-st" value="${k}" ${(state.catalog.onlyCompat ? 'ok_only' : (state.catalog.statusFilter === 'no_conflict' ? 'ok_only' : state.catalog.statusFilter)) === k ? 'checked' : ''}> ${l}</span></label>
             `).join('')}
           </div>
 
           <div class="flt-group">
             <strong style="font-size:13px;">Бренд</strong>
             <div class="flt-brand-grid">
-              <button class="flt-brand-chip ${state.catalog.brandFilter === 'all' ? 'active' : ''}" data-act="set_brand_filter" data-brand="all">Все</button>
-              ${slotBrands.map(b => `<button class="flt-brand-chip ${state.catalog.brandFilter === b ? 'active' : ''}" data-act="set_brand_filter" data-brand="${esc(b)}">${esc(b)}</button>`).join('')}
+              <button class="flt-brand-chip ${!brandsSelected.length ? 'active' : ''}" data-act="set_brand_filter" data-brand="all">Все</button>
+              ${slotBrands.map(b => `<button class="flt-brand-chip ${brandsSelected.includes(b) ? 'active' : ''}" data-act="set_brand_filter" data-brand="${esc(b)}">${esc(b)}</button>`).join('')}
             </div>
           </div>
 
@@ -3225,7 +3257,7 @@ function renderCatalog() {
             </div>
             ${activeFilters || priceFilter || caseOptions ? `<div class="catalog-filter-actions">
               ${activeFilters}
-              ${priceFilter ? `<span class="dns-chip">${priceFilter}</span>` : ''}
+              ${priceFilter ? chip('price', priceFilter) : ''}
               ${caseOptions ? `<button class="dns-chip" data-act="open_all_filters">Параметры корпуса</button>` : ''}
               <button class="dns-chip" data-act="reset_cat_filters">Сбросить фильтры <img src="./home-assets/figma/8463e1d686c29ab3.svg" alt=""></button>
             </div>` : ''}
@@ -3250,7 +3282,7 @@ function renderQuizModal() {
   const steps = ['Для чего нужен компьютер?', 'Уточнение нагрузки', 'Пожелания к ПК', 'Комфортный бюджет'];
   const stepperHtml = `<div class="quiz-progress">
     <div class="quiz-progress-title"><strong>Шаг ${step} из 4 — ${steps[step - 1]}</strong>
-      <span>${step === 1 ? 'Можно выбрать несколько' : step >= 3 ? 'Влияет на 3 варианта' : ''}</span></div>
+      <span>${step === 1 ? 'Можно выбрать несколько' : step >= 3 ? 'Учтём при подборе сборок' : ''}</span></div>
     <div class="quiz-progress-bars">${steps.map((_, i) => `<span class="${i < step ? 'active' : ''}"></span>`).join('')}</div>
   </div>`;
 
@@ -3351,10 +3383,13 @@ function renderQuizModal() {
           <div class="quiz-budget-chip-list">${chips.map(val => `<button class="dns-chip" aria-pressed="${b.budget === val}" data-act="set_budget" data-val="${val}">${fmt(val)}</button>`).join('')}</div>
         </div>
       </div>
-      <label class="quiz-assembly">
-        <input type="checkbox" id="chk-dns-asm-quiz" ${b.dnsAssembly ? 'checked' : ''}>
-        <span>Услуга сборки 5 099 ₽</span><img src="./home-assets/figma/5d74546d28d875b1.svg" alt="" title="Стоимость сборки добавится к сумме заказа">
-      </label>
+      <div class="quiz-assembly">
+        <label style="display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;">
+          <input type="checkbox" id="chk-dns-asm-quiz" ${b.dnsAssembly ? 'checked' : ''}>
+          <span>Услуга сборки 5 099 ₽</span>
+        </label>
+        ${helpButton('Об услуге сборки', 'Специалисты DNS соберут компьютер в магазине, проверят запуск и выдадут готовый ПК. Стоимость 5 099 ₽ добавится к сумме заказа.')}
+      </div>
       <div class="modal-foot">
         <button class="btn btn-m quiz-secondary" data-act="quiz_prev">Назад</button>
         <button class="btn btn-primary btn-m" data-act="quiz_finish">Показать 3 сборки</button>
@@ -3508,7 +3543,7 @@ function applyReplacement(entries, keep = false) {
   const previous = evaluateBuild(state.build);
   state.prevSnapshot = { build: { ...state.build }, manualParts: { ...state.manualParts }, totalPrice: previous.partsTotal };
   state.updateNoticeVisible = true;
-  scheduleUpdateNoticeHide(6000);
+  scheduleUpdateNoticeHide(10000);
   for (const [slot, id] of valid) {
     state.build[slot] = id;
     if (keep) state.manualParts[slot] = id;
@@ -3551,7 +3586,7 @@ function loadViewerScripts(){
       script.src=src;script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
     });
   }
-  return Promise.all([load('vendor/three.min.js'),load('pc-viewer.js?v=237')]);
+  return Promise.all([load('vendor/three.min.js'),load('pc-viewer.js?v=238')]);
 }
 let pendingInstalls=[];
 let lastViewerState='';
@@ -3864,7 +3899,7 @@ document.addEventListener('click', (e) => {
   }
 
   if (act === 'reset_all') {
-    state.screen = 'home'; state.quizOpen = false; state.justEnteredQuiz = false; state.quizStep = 1;
+    state.screen = 'home'; state.quizOpen = false; state.quizCompleted = false; state.justEnteredQuiz = false; state.quizStep = 1;
     state.catalogMenuOpen = false; state.catalogMenuTab = 'created_dns'; state.homeFeedTab = 'all';
     state.cfgViewMode = '3d'; state.pc3dSelected = null; state.pc3dYaw = 0.52; state.pc3dPitch = -0.18; state.pc3dZoom = 1;
     state.brief = { tasks: ['games', '3d'], gameRes: '2K (1440p)', d3Level: 'Рабочий рендер', caseSize: 'Обычный', priority: 'Баланс', budget: 230000, dnsAssembly: false };
@@ -3928,7 +3963,7 @@ document.addEventListener('click', (e) => {
     const input = document.getElementById('quiz-budget-inp');
     if (!input.reportValidity()) return;
     state.brief.budget = Number(input.value);
-    state.quizOpen = false; state.screen = 'results';
+    state.quizOpen = false; state.quizCompleted = true; state.screen = 'results';
     window.scrollTo(0, 0); render(); return;
   }
 
@@ -3947,6 +3982,7 @@ document.addEventListener('click', (e) => {
     const p = PRESET_BUILDS[el.dataset.id];
     if (p) {
       state.performance = null;
+      state.quizCompleted = true;
       state.loadedPresetName = p.name;
       state.build = { ...p.parts };
       state.prevSnapshot = null; state.updateNoticeVisible = false; clearTimeout(updateNoticeTimer); state.verifiedChecks = new Set(); state.pc3dSelected = null;
@@ -3958,7 +3994,7 @@ document.addEventListener('click', (e) => {
 
   if (act === 'clear_build') {
     state.build = { cpu: null, mb: null, case: null, gpu: null, ram: null, cooler: null, ssd: null, psu: null, ssd2: null, fans: null, paste: null, os: null, monitor: null, periph: null };
-    state.prevSnapshot = null; state.updateNoticeVisible = false; clearTimeout(updateNoticeTimer); state.manualParts = {}; state.verifiedChecks = new Set(); state.pc3dSelected = null; state.loadedPresetName = null;
+    state.prevSnapshot = null; state.updateNoticeVisible = false; clearTimeout(updateNoticeTimer); state.manualParts = {}; state.verifiedChecks = new Set(); state.pc3dSelected = null; state.loadedPresetName = null; state.quizCompleted = false;
     render(); return;
   }
   if (act === 'copy_link') {
@@ -4021,13 +4057,29 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (act === 'set_brand_filter') {
-    state.catalog.brandFilter = el.dataset.brand || 'all';
+    const brand = el.dataset.brand || 'all';
+    if (brand === 'all') {
+      state.catalog.brandFilter = 'all';
+    } else {
+      const cur = selectedBrands();
+      const next = cur.includes(brand) ? cur.filter(b => b !== brand) : [...cur, brand];
+      state.catalog.brandFilter = next.length ? next : 'all';
+    }
     render(); return;
   }
   if (act === 'remove_catalog_filter') {
     const key = el.dataset.filter;
     if (key === 'similar') state.catalog.similarTo = null;
-    else if (key === 'brand') state.catalog.brandFilter = 'all';
+    else if (key === 'brand') {
+      const val = el.dataset.val;
+      if (val) {
+        const next = selectedBrands().filter(b => b !== val);
+        state.catalog.brandFilter = next.length ? next : 'all';
+      } else {
+        state.catalog.brandFilter = 'all';
+      }
+    }
+    else if (key === 'price') { state.catalog.minPrice = null; state.catalog.maxPrice = null; }
     else if (['aquarium','spacious','compactOnly','lowRamOnly'].includes(key)) state.catalog[key] = false;
     else { state.catalog.onlyCompat = false; state.catalog.statusFilter = 'all'; }
     render(); return;
@@ -4039,14 +4091,8 @@ document.addEventListener('click', (e) => {
     render(); return;
   }
   if (act === 'apply_catalog_price') {
-    const min = document.getElementById('cat-min-price');
-    const max = document.getElementById('cat-max-price');
-    max.setCustomValidity('');
-    if (min.value && max.value && min.valueAsNumber > max.valueAsNumber) max.setCustomValidity('Верхняя граница должна быть больше нижней');
-    if (!min.reportValidity() || !max.reportValidity()) return;
-    state.catalog.minPrice = min.value ? min.valueAsNumber : null;
-    state.catalog.maxPrice = max.value ? max.valueAsNumber : null;
-    render(); return;
+    applyCatalogPriceInputs();
+    return;
   }
   if (act === 'clear_cat_search') {
     state.catalog.search = '';
@@ -4222,7 +4268,7 @@ document.addEventListener('click', (e) => {
       ev.issues.filter(item => item !== st.mainIssue && item.slots.includes(el.dataset.slot)));
     render(); return;
   }
-  if (act === 'close_drawer' || act === 'close_drawer_scrim') { state.drawer = null; render(); return; }
+  if (act === 'close_drawer' || act === 'close_drawer_scrim') { state.drawer = null; if (state.updateNoticeVisible) scheduleUpdateNoticeHide(6000); render(); return; }
   if (act === 'find_spacious_case') { showCompatibleCatalog('case', { spacious: true }); return; }
   if (act === 'find_low_ram') { showCompatibleCatalog('ram', { lowRamOnly: true }); return; }
 
@@ -4235,8 +4281,21 @@ document.addEventListener('click', (e) => {
   }
   if (act === 'open_club') { state.modal = { type: 'club' }; render(); return; }
   if (act === 'publish_club') { state.modal = null; render(); showToast('Демонстрация отправки вопроса'); return; }
-  if (act === 'close_modal' || act === 'close_modal_scrim') { state.modal = null; render(); return; }
+  if (act === 'close_modal' || act === 'close_modal_scrim') { state.modal = null; if (state.updateNoticeVisible) scheduleUpdateNoticeHide(6000); render(); return; }
 });
+
+function applyCatalogPriceInputs() {
+  const min = document.getElementById('cat-min-price');
+  const max = document.getElementById('cat-max-price');
+  if (!min || !max) return;
+  max.setCustomValidity('');
+  if (min.value && max.value && min.valueAsNumber > max.valueAsNumber) max.setCustomValidity('Верхняя граница должна быть больше нижней');
+  if (!min.reportValidity() || !max.reportValidity()) return;
+  state.catalog.minPrice = min.value ? min.valueAsNumber : null;
+  state.catalog.maxPrice = max.value ? max.valueAsNumber : null;
+  dnsStudy.action('catalog_filter');
+  render();
+}
 
 document.addEventListener('submit', (e) => {
   if (e.target.id !== 'catalog-filter-form') return;
@@ -4284,6 +4343,8 @@ document.addEventListener('change', (e) => {
     dnsStudy.action('comparison_setting');
     setPerformanceOption(t.id === 'comparison-resolution' ? 'resolution' : 'quality', t.value); render();
     document.getElementById(t.id).focus();
+  } else if (t.id === 'cat-min-price' || t.id === 'cat-max-price') {
+    applyCatalogPriceInputs();
   } else if (t.id === 'quiz-budget-inp' || t.id === 'pop-budget-inp') {
     if (t.validity.valid) dnsStudy.action('budget_change');
   }
@@ -4327,6 +4388,11 @@ document.addEventListener('input', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && tipAnchor) { hideHelp(); return; }
+  if (e.key === 'Enter' && e.target && (e.target.id === 'cat-min-price' || e.target.id === 'cat-max-price')) {
+    e.preventDefault();
+    applyCatalogPriceInputs();
+    return;
+  }
   if (e.key === 'Enter' && e.target && e.target.id === 'global-search-inp') {
     e.preventDefault();
     const q = state.globalSearch.trim();
@@ -4357,8 +4423,8 @@ document.addEventListener('keydown', (e) => {
     if (state.drawer || state.modal || state.openPopover) dnsStudy.action('overlay_close');
     else if (state.quizOpen) dnsStudy.action('quiz_cancel');
     if (state.globalSearchOpen) { state.globalSearchOpen = false; render(); }
-    else if (state.drawer) { state.drawer = null; render(); }
-    else if (state.modal) { state.modal = null; render(); }
+    else if (state.drawer) { state.drawer = null; if (state.updateNoticeVisible) scheduleUpdateNoticeHide(6000); render(); }
+    else if (state.modal) { state.modal = null; if (state.updateNoticeVisible) scheduleUpdateNoticeHide(6000); render(); }
     else if (state.openPopover) { state.openPopover = null; state.resultDraft = null; render(); }
     else if (state.catalogMenuOpen) { state.catalogMenuOpen = false; render(); }
     else if (state.quizOpen) { state.quizOpen = false; render(); }
@@ -4381,6 +4447,6 @@ document.addEventListener('mouseout', (e) => {
 if (Object.values(state.build).some(Boolean)) state.screen = 'configurator';
 render();
 </script>
-<script src="./dns-mirror.js?v=237"></script>
+<script src="./dns-mirror.js?v=238"></script>
 </body>
 </html>

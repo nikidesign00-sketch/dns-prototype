@@ -23,11 +23,19 @@ async function sender() {
 }
 export async function reader(d) {
   const secret=await crypto.subtle.importKey('jwk',{...receiver,d},ec,false,['deriveKey']);
+  const keyCache=new Map();
   return async packet=>{
     if(typeof packet!=='string'||packet.length>16000) throw Error();
     const raw=decode(packet);
-    const pub=await crypto.subtle.importKey('raw',raw.slice(0,65),ec,false,[]);
-    const key=await keyFor(secret,pub,'decrypt');
+    let pubId='';
+    for(let i=0;i<65;i++)pubId+=String.fromCharCode(raw[i]);
+    let key=keyCache.get(pubId);
+    if(!key){
+      const pub=await crypto.subtle.importKey('raw',raw.slice(0,65),ec,false,[]);
+      key=await keyFor(secret,pub,'decrypt');
+      if(keyCache.size>64)keyCache.delete(keyCache.keys().next().value);
+      keyCache.set(pubId,key);
+    }
     const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(65,77)},key,raw.slice(77));
     return JSON.parse(new TextDecoder().decode(await transform(data,new DecompressionStream('gzip'))));
   };
@@ -48,7 +56,7 @@ export function observe(receive,status) {
   const watch=()=>{if(c.connected)c.publish(channel+'/watch','watch')};
   c.on('connect',watch);setInterval(watch,4000);
   c.on('message',(_,v)=>receive(v.toString(),true));
-  return async ()=>{
+  const pull=async ()=>{
     const r=await fetch(buffer+'/json?poll=1&since=all',{cache:'no-store',referrerPolicy:'no-referrer'});
     if(!r.ok)throw Error();
     for(const line of (await r.text()).split('\n').filter(Boolean)) {
@@ -56,6 +64,8 @@ export function observe(receive,status) {
       if(row.event==='message')receive(row.message,false,row.time*1000);
     }
   };
+  pull.sync=()=>{if(c.connected)c.publish(channel+'/sync','sync')};
+  return pull;
 }
 const prefix='dns-ux-out-';
 export async function stream(rows,id,stopped) {
@@ -78,21 +88,41 @@ export async function stream(rows,id,stopped) {
       } while(sent<rows.length && c.connected);
     } finally {busy=false;if(!document.hidden)farewell=await seal(payload([],true))}
   }
-  let watchUntil=Date.now()+15000, stopMirror;
-  function ensureMirror() {
+  let watchUntil=Date.now()+15000, stopMirror, mirrorBusy=false, pendingMirror=null;
+  async function sendMirror(mirror) {
+    if(stopped()||!c.connected)return;
+    if(mirrorBusy){
+      if(pendingMirror){
+        if(pendingMirror.click&&!mirror.click)mirror={...mirror,click:true};
+        if(pendingMirror.ui&&!mirror.ui)mirror={...mirror,ui:pendingMirror.ui,uiVer:pendingMirror.uiVer};
+      }
+      pendingMirror=mirror;
+      return;
+    }
+    mirrorBusy=true;
+    try{
+      let cur=mirror;
+      while(cur&&!stopped()&&c.connected){
+        const packet=await seal({id,at:Date.now(),mirror:cur});
+        if(!stopped()&&c.connected&&packet.length<16000)publish(packet);
+        cur=pendingMirror;
+        pendingMirror=null;
+      }
+    }finally{mirrorBusy=false}
+  }
+  function ensureMirror(forceFull=false) {
     if(stopped()||!c.connected||Date.now()>watchUntil){
-      stopMirror?.();stopMirror=null;
+      stopMirror?.();stopMirror=null;pendingMirror=null;
     }else if(!stopMirror){
-      stopMirror=window.startDNSMirror?.(async mirror=>{
-        const packet=await seal({id,at:Date.now(),mirror});
-        if(!stopped()&&packet.length<16000)publish(packet);
-      });
+      stopMirror=window.startDNSMirror?.(sendMirror);
+    }else if(forceFull){
+      stopMirror.sync?.();
     }
   }
-  const c=connect(()=>{sent=0;c.subscribe([channel+'/sync',channel+'/watch']);sync();ensureMirror()},()=>{});
+  const c=connect(()=>{sent=0;c.subscribe([channel+'/sync',channel+'/watch']);sync();ensureMirror(true)},()=>{});
   c.on('message',topic=>{
     watchUntil=Date.now()+20000;
-    ensureMirror();
+    ensureMirror(topic.endsWith('/sync'));
     if(topic.endsWith('/sync') && Date.now()-lastSync>4000){lastSync=Date.now();sent=0;sync()}
   });
   const watching=setInterval(ensureMirror,500);

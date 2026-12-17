@@ -152,25 +152,60 @@ function renderCaseConflict(modal, part, issue) {
     </div>`);
 }
 
+function compatibleCoolers(build, requireGap = false) {
+  return (PARTS.cooler || []).filter(part => part.id !== build.cooler && !part.radiator).filter(part => {
+    const ev = evaluateBuild({ ...build, cooler: part.id }, {}, new Set());
+    return !ev.issues.some(issue => issue.slots.includes('cooler') &&
+      (['conflict', 'unknown'].includes(issue.level) || (requireGap && issue.level === 'check')));
+  });
+}
+
 function renderClearanceDialog(modal) {
   const { issue } = modal;
   const cooler = findPart('cooler', state.build.cooler);
   const current = findPart('case', modal.caseId);
+  const ram = findPart('ram', state.build.ram);
+  const lowRam = Number.isFinite(ram?.heightMm) && ram.heightMm <= 36;
   const list = compatibleCases({ ...state.build, case: current.id }, true);
   const recommended = list.find(part => part.id === 'case_fv150_blk') || list[0];
   const fit = recommended && window.measureCpuCooling(cooler, recommended);
+  const coolerList = compatibleCoolers({ ...state.build, case: current.id }, true)
+    .sort((a, b) => Math.abs((b.tdpMax || 0) - (cooler?.tdpMax || 0)) - Math.abs((a.tdpMax || 0) - (cooler?.tdpMax || 0)) || Math.abs(a.price - (cooler?.price || 0)) - Math.abs(b.price - (cooler?.price || 0)));
+  // Prefer high-TDP air cooler close to current cooler's class
+  const altCooler = coolerList.find(p => (p.tdpMax || 0) >= Math.min(cooler?.tdpMax || 200, 220)) || coolerList[0];
+  const altCoolerFit = altCooler && window.measureCpuCooling(altCooler, current);
   const currentPrice = findPart('case', state.build.case)?.price || 0;
+  const currentCoolerPrice = cooler?.price || 0;
+  const fromCooler = modal.slot === 'cooler';
   const fraction = Math.min(100, issue.partMm / issue.limitMm * 100);
   if (modal.from === 'configurator') {
-    const { gapMm, limitMm } = issue;
+    const { gapMm } = issue;
+    const gapExplain = lowRam
+      ? `По характеристикам кулер помещается, а выбранная память имеет низкий профиль (${nbspMm(ram.heightMm)}), поэтому поднимать вентилятор обычно не требуется. Небольшой запас (${nbspMm(gapMm)}) остаётся на допуски установки и крышку корпуса.`
+      : `По характеристикам кулер помещается, но запас ${nbspMm(gapMm)} небольшой. Если передний вентилятор придётся приподнять над высокими планками памяти, боковая стенка корпуса может не закрыться.`;
+    const checkBefore = 'Сверьте в характеристиках кулера, перекрывает ли он слоты оперативной памяти. Если нужен гарантированный запас без риска, выберите более низкий кулер или более просторный корпус.';
+    const coolerRow = altCooler
+      ? proposalRow(altCooler, 'cooler', `Высота ${nbspMm(altCooler.heightMm)}, зазор ${nbspMm(altCoolerFit.gapMm)}, ${fmtSigned(altCooler.price - currentCoolerPrice)} к сборке`)
+      : '';
+    const caseRow = recommended
+      ? proposalRow(recommended, 'case', `Зазор ${nbspMm(fit.gapMm)}, ${fmtSigned(recommended.price - currentPrice)} к сборке`)
+      : '';
+    const proposalsHtml = fromCooler
+      ? `${altCooler ? `<div class="work-dialog-section"><strong>Заменить кулер на более низкий</strong><button type="button" class="btn-ghost-link" data-act="filter_compat_slot" data-slot="cooler">Другие кулеры</button></div>${coolerRow}` : ''}
+         ${recommended ? `<div class="work-dialog-section"><strong>Или заменить корпус</strong><button type="button" class="btn-ghost-link" data-act="find_spacious_case">Показать похожие</button></div>${caseRow}` : ''}`
+      : `${recommended ? `<div class="work-dialog-section"><strong>Заменить корпус</strong><button type="button" class="btn-ghost-link" data-act="find_spacious_case">Показать похожие</button></div>${caseRow}` : ''}
+         ${altCooler ? `<div class="work-dialog-section"><strong>Или выбрать более низкий кулер</strong><button type="button" class="btn-ghost-link" data-act="filter_compat_slot" data-slot="cooler">Другие кулеры</button></div>${coolerRow}` : ''}`;
+    const primaryAction = fromCooler && altCooler
+      ? `<button class="btn btn-primary" data-act="select_part" data-slot="cooler" data-id="${altCooler.id}">Заменить кулер</button>`
+      : recommended
+        ? `<button class="btn btn-primary" data-act="select_part" data-slot="case" data-id="${recommended.id}">Заменить корпус</button>`
+        : `<button class="btn btn-primary" data-act="filter_compat_slot" data-slot="${fromCooler ? 'cooler' : 'case'}">Показать совместимые</button>`;
     return statusPanel(modal, `До стенки корпуса останется ${nbspMm(gapMm)}`,
       sizeDetails(issue, 'Высота кулера', 'Максимальная высота в корпусе') +
-      section(`На что хватит ${nbspMm(gapMm)}`, `По размерам кулер помещается. Если из-за высоких планок памяти придётся поднять вентилятор больше чем на ${nbspMm(gapMm)}, он может упереться в стенку.`) +
-      section('Что измерить', `Измерьте высоту кулера с вентилятором в рабочем положении. Если она больше ${nbspMm(limitMm)}, боковая стенка корпуса может не закрыться.`) +
-      (recommended ? `<div class="work-dialog-section"><strong>Если нужен больший зазор</strong><button type="button" class="btn-ghost-link" data-act="find_spacious_case">Показать похожие</button></div>
-        ${proposalRow(recommended, 'case', `Зазор ${nbspMm(fit.gapMm)}, ${fmtSigned(recommended.price - currentPrice)} к сборке`)}` : ''),
-      recommended ? `<button class="btn btn-primary" data-act="select_part" data-slot="case" data-id="${recommended.id}">Заменить корпус</button>` :
-        '<button class="btn btn-primary" data-act="filter_compat_slot" data-slot="case">Показать совместимые</button>');
+      section(`На что хватит ${nbspMm(gapMm)}`, gapExplain) +
+      section('Что проверить до покупки', checkBefore) +
+      proposalsHtml,
+      primaryAction);
   }
   return workDialog(`Зазор над кулером: ${nbspMm(issue.gapMm)}`, 'check', `
     <h3>${esc(current.name.replace(/^Корпус /, ''))} + ${esc(cooler.name.replace(/^Кулер для процессора /, 'кулер '))}</h3>
@@ -407,9 +442,14 @@ function renderCatalogOk({ slot, partId }) {
     }
   } else if (slot === 'psu') {
     title = 'Блок питания подходит к сборке';
+    const reserveW = part.watt - ev.estWatts;
+    const reservePct = ev.estWatts > 0 ? Math.round((part.watt - ev.estWatts) / ev.estWatts * 100) : 0;
+    const reserveLine = ev.estWatts > 0 && reserveW > 0
+      ? ` Запас мощности: +${reserveW}\u00A0Вт (+${reservePct}%).`
+      : '';
     checks.push(section(
       `Мощности ${part.watt}\u00A0Вт хватает для сборки`,
-      `Расчётная нагрузка выбранных комплектующих: ~${ev.estWatts}\u00A0Вт.`
+      `Расчётная нагрузка выбранных комплектующих: ~${ev.estWatts}\u00A0Вт.${reserveLine}`
     ));
     if (Number.isFinite(part.psuDepthMm)) {
       checks.push(section(
@@ -738,7 +778,7 @@ function renderCatalogFilters() {
               <div>
                 ${isCase ? check('own','Создано DNS') : ''}
                 <details><summary>Бренд</summary>
-                  <select class="input" aria-label="Бренд" id="all-filter-brand">${options([['all', 'Все бренды'], ...brands.map(brand => [brand, brand])], c.brandFilter)}</select>
+                  <select class="input" aria-label="Бренд" id="all-filter-brand">${options([['all', 'Все бренды'], ...brands.map(brand => [brand, brand])], Array.isArray(c.brandFilter) ? (c.brandFilter.length === 1 ? c.brandFilter[0] : 'all') : (c.brandFilter || 'all'))}</select>
                 </details>
                 <div class="unavailable-filter" title="Нет данных">Гарантия</div>
               </div>`)}
@@ -756,9 +796,9 @@ function renderCatalogFilters() {
               <label>Цвет корпуса<select class="input" id="all-filter-color">${options([['all','Все'],['black','Чёрный'],['white','Белый']], c.colorFilter || 'all')}</select></label>
               <label class="catalog-filter-check"><input id="all-filter-window" type="checkbox" ${c.windowOnly ? 'checked' : ''}> Стеклянная панель</label>`) : ''}
             ${fieldset('compatibility', `<label>Статус совместимости<select class="input" id="all-filter-status">${options([
-              ['all', 'Все модели'], ['no_conflict', 'Без конфликтов'], ['ok_only', 'Только совместимые'],
-              ['issues_only', 'С замечаниями']
-            ], c.onlyCompat ? 'ok_only' : c.statusFilter)}</select></label>`)}
+              ['all', 'Все модели'], ['ok_only', 'Совместимые'],
+              ['issues_only', 'С замечаниями и конфликтами']
+            ], c.onlyCompat ? 'ok_only' : (c.statusFilter === 'no_conflict' ? 'ok_only' : c.statusFilter))}</select></label>`)}
             ${isCase ? fieldset('cooling', `<label class="catalog-filter-check"><input id="all-filter-fans" type="checkbox" ${c.fansOnly ? 'checked' : ''}> Вентиляторы в комплекте</label>`) : ''}
             ${isCase ? fieldset('ports', check('usbC','Порты USB Type-C')) : ''}
           </form>

@@ -23,13 +23,41 @@ function comparisonImage(id) {
   return `./home-assets/performance/${id}.${id === 'classroom' ? 'png' : 'jpg'}`;
 }
 
-function fpsForScenario(preset, game, resolution, quality = 'high') {
-  // D-014. Коэффициенты для ЮТ, не результаты замеров.
+function fpsMultipliers(game, resolution, quality = 'high') {
   const scene = { cyberpunk: 1, bg3: 1.32, cs2: 3.2, alanwake: .78, rdr2: 1.18, fortnite: 1.54 };
   const pixels = { 'Full HD': 1.45, '2K (1440p)': 1, '4K': .56 };
   const detail = { medium: 1.24, high: 1, ultra: .8 };
-  const value = comparisonFps[preset] * scene[game] * pixels[resolution] * detail[quality];
+  return (scene[game] ?? 1) * (pixels[resolution] ?? 1) * (detail[quality] ?? 1);
+}
+
+function fpsForScenario(preset, game, resolution, quality = 'high') {
+  // D-014. Коэффициенты для ЮТ, не результаты замеров.
+  const value = comparisonFps[preset] * fpsMultipliers(game, resolution, quality);
   return Number.isFinite(value) ? Math.round(value) : null;
+}
+
+function exactPresetForGpu(gpu) {
+  if (!gpu) return null;
+  return Object.keys(PRESET_BUILDS).find(key => PRESET_BUILDS[key].parts.gpu === gpu.id) || null;
+}
+
+function gpuScenarioFps(gpu, presetFallback, game, resolution, quality = 'high') {
+  const exact = exactPresetForGpu(gpu);
+  if (exact) return fpsForScenario(exact, game, resolution, quality);
+  if (gpu && Number.isFinite(gpu.fps2k) && gpu.fps2k > 0) {
+    const base2k = comparisonFps.eco * (gpu.fps2k / 76);
+    return Math.round(base2k * fpsMultipliers(game, resolution, quality));
+  }
+  return fpsForScenario(presetFallback, game, resolution, quality);
+}
+
+function gpuSceneBlender(gpu, presetFallback, scene) {
+  const exact = exactPresetForGpu(gpu);
+  if (exact) return comparisonBlender[scene]?.[exact] ?? null;
+  if (gpu && Number.isFinite(gpu.blender) && gpu.blender > 0 && comparisonBlender[scene]?.eco) {
+    return Math.round(comparisonBlender[scene].eco * (gpu.blender / 2350));
+  }
+  return comparisonBlender[scene]?.[presetFallback] ?? null;
 }
 
 function defaultPerformance() {
@@ -48,14 +76,23 @@ function renderPerformanceDialog(modal) {
   const activeCard = games ? game : scene;
   const rows = keys.map(key => ({
     key, label: comparisonGpu[key], price: evaluateBuild(PRESET_BUILDS[key].parts, null, new Set()).totalWithService,
-    value: games ? fpsForScenario(key, game, resolution, quality) : comparisonBlender[scene][key] ?? null
+    value: games ? fpsForScenario(key, game, resolution, quality) : comparisonBlender[scene][key] ?? null,
+    isCurrentBuild: false
   }));
+  let customGpuUsed = false;
   if (modal.inBuild) {
     const current = rows.find(row => row.key === preset);
     const build = evaluateBuild(state.build);
     if (current) {
       current.price = build.totalWithService;
-      current.label = build.gpu?.name.match(/(?:RTX|GTX|RX)\s*\d+(?:\s*Ti)?/i)?.[0] || 'Ваша сборка';
+      current.isCurrentBuild = true;
+      current.label = build.gpu?.name.match(/(?:RTX|GTX|RX)\s*\d+(?:\s*(?:Ti|XT|SUPER))?/i)?.[0] || 'Ваша сборка';
+      if (build.gpu && !exactPresetForGpu(build.gpu)) {
+        customGpuUsed = true;
+        current.value = games
+          ? gpuScenarioFps(build.gpu, preset, game, resolution, quality)
+          : gpuSceneBlender(build.gpu, preset, scene);
+      }
     }
   }
   const max = Math.max(1, ...rows.map(row => row.value ?? 0));
@@ -70,6 +107,12 @@ function renderPerformanceDialog(modal) {
       ? `У ${selected.label} на ${Math.abs(difference)} FPS ${difference >= 0 ? 'больше' : 'меньше'}, чем у ${neighbor.label}.`
       : `У ${selected.label} скорость рендера на ${Math.abs(relative)}% ${relative >= 0 ? 'выше' : 'ниже'}, чем у ${neighbor.label}.`;
   }
+  const priceDelta = selected.price - neighbor.price;
+  const priceSubject = modal.inBuild ? 'Ваша сборка' : 'Сборка';
+  const priceCompare = priceDelta === 0
+    ? 'Цена одинаковая'
+    : `${priceSubject} ${priceDelta > 0 ? 'дороже' : 'дешевле'} на ${fmt(Math.abs(priceDelta))}`;
+  const hasRtx3050 = rows.some(row => row.label === 'RTX 3050');
   const options = (values, active) => values.map(([key, title]) =>
     `<option value="${key}" ${key === active ? 'selected' : ''}>${title}</option>`).join('');
 
@@ -102,15 +145,17 @@ function renderPerformanceDialog(modal) {
             </div>
             <ul class="perf-bars" aria-label="${games ? 'Сравнение FPS' : 'Сравнение скорости рендера'}">
               ${rows.map(row => `<li class="perf-bar-row ${row.key === preset ? 'is-selected' : ''}" ${row.key === preset ? 'aria-current="true"' : ''}>
-                <span><strong>${row.label}</strong><small>${fmt(row.price)}</small></span>
+                <span><strong>${row.label}${row.isCurrentBuild ? '<em class="perf-own-badge">Ваша сборка</em>' : ''}</strong><small>${fmt(row.price)}</small></span>
                 <span class="perf-track" aria-hidden="true">${row.value !== null ? `<span style="width:${row.value / max * 100}%"></span>` : ''}</span>
                 <strong class="perf-value">${row.value === null ? '<small>Нет данных</small>' : games ? `≈ ${row.value} FPS` : integerFormat.format(row.value)}</strong>
               </li>`).join('')}
             </ul>
-            <div class="perf-explainer"><strong>${comparison}</strong><span>Разница в цене: ${fmt(Math.abs(selected.price - neighbor.price))}</span></div>
-            ${games ? '' : `<div class="perf-method">${keys.includes('lowfit')
-              ? 'Для RTX 3050 показан условный результат. Чем больше сэмплов в минуту, тем быстрее рендер.'
-              : 'Медиана по каждой видеокарте. Чем больше сэмплов в минуту, тем быстрее рендер. <a href="https://opendata.blender.org/" target="_blank" rel="noopener noreferrer">Blender Open Data</a>'}</div>`}
+            <div class="perf-explainer"><strong>${comparison}</strong><span>${priceCompare}</span></div>
+            ${games ? '' : `<div class="perf-method">${customGpuUsed
+              ? 'Для выбранной видеокарты показан расчётный ориентир. Чем больше сэмплов в минуту, тем быстрее рендер.'
+              : hasRtx3050
+                ? 'Для RTX 3050 показан условный результат. Чем больше сэмплов в минуту, тем быстрее рендер.'
+                : 'Медиана по каждой видеокарте. Чем больше сэмплов в минуту, тем быстрее рендер. <a href="https://opendata.blender.org/" target="_blank" rel="noopener noreferrer">Blender Open Data</a>'}</div>`}
           </div>
         </div>
       </section>
